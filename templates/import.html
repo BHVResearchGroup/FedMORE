@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    .tag {
+      background-color: #356692;
+      color: white;
+      border-radius: 20px;
+      padding: 0.3rem 0.8rem;
+      font-size: 0.8rem;
+      margin-right: 8px;
+      margin-bottom: 8px;
+    }
+
+    .tag:hover {
+      background-color:  #23DB94;
+      color: white;
+      cursor: pointer;
+    }
+
+    /* Card Footer */
+    .card-footer {
+      background-color: #427FB6;
+      font-size: 0.85rem;
+    }
+
+    /* Ensure cards are all the same height */
+    .card {
+      transition: box-shadow 0.2s ease-in-out;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      max-width: 55rem; /* Increased max-width to make cards wider */
+    }
+    .card:hover {
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+      cursor: pointer;
+
+    }
+
+    .card-body {
+      flex-grow: 1;  /* Makes the card body grow to fill remaining space */
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .card-header{
+        background-color: #23DB94;
+    }
+    /* Apply the changes only to the study-cards-container div */
+    #study-cards-container {
+      display: flex;
+      justify-content: center;  /* Horizontally center the row items */
+      flex-wrap: wrap;  /* Allow cards to wrap */
+      gap: 1rem;  /* Gap between the cards */
+      overflow-y: auto;  /* Enable vertical scrolling if content overflows */
+      max-height: 75vh;  /* Limit the height to 90% of the viewport */
+    }
+
+    /* Responsiveness for large screens */
+    @media (min-width: 1200px) {
+      #study-cards-container {
+        justify-content: center;  /* Center the cards horizontally on large screens */
+      }
+    }
+
+    /* Adjust grid to have more cards per row on large screens */
+    @media (min-width: 1200px) {
+      .row-cols-lg-3 {
+        grid-template-columns: repeat(3, 1fr);  /* More space for cards on large screens */
+      }
+    }
+
+  </style>
+  <!-- Modal -->
+<div class="modal fade" id="staticBackdrop" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="staticBackdropLabel">Modal title</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        ...
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        <button type="button" class="btn btn-primary">Understood</button>
+      </div>
+    </div>
+  </div>
+</div>
+  <div class="z-3 container-fluid d-flex min-vh-100 flex-column bg-light mt-2">
+    <div class='row-fluid'>
+    <!-- Title Section -->
+    <div class="mb-4 text-center">
+      <h1>PREPARE Studies</h1>
+      <p class="lead">Explore various studies and their datasources & analyses</p>
+    </div>
+    <hr>
+    <!-- Row for Cards -->
+    <div id="study-cards-container" class="row row-cols-3 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
+      <div class="spinner-grow text-primary" role="status">
+        <span class="sr-only"></span>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  // Example: Fetch studies and populate cards
+  $.get("/api/studies", function(studies, status) {
+    $('#study-cards-container').html('');
+
+    studies.forEach(study => {
+      if (study.status.name === "Active") {
+        const cardHtml = `
+          <div class="col">
+            <div class="card" id="study-card-${study.id}" style="max-width: 22rem;" data-bs-toggle="modal" data-bs-target="#staticBackdrop">
+              <div class="card-header text-light">
+                <h5 class="card-title">${study.title}</h5>
+              </div>
+              <div class="card-body">
+                <!-- Datasources Tags -->
+                <h6 class="card-subtitle mb-2 text-muted">Datasources:</h6>
+                <div id="datasources-list-${study.id}" class="d-flex flex-wrap gap-2">
+                  <!-- Dynamic content will be injected here -->
+                </div>
+
+                <!-- Analyses Tags -->
+                <h6 class="card-subtitle mb-2 text-muted">Analyses:</h6>
+                <div id="analyses-list-${study.id}" class="d-flex flex-wrap gap-2">
+                  <!-- Dynamic content will be injected here -->
+                </div>
+              </div>
+              <div class="card-footer text-light">
+                <a href="${study.arachne_url}" class="text-light" target="_blank">View in Arachne Central</a>
+              </div>
+            </div>
+          </div>
+        `;
+        
+        // Append the generated card to the container
+        document.getElementById('study-cards-container').insertAdjacentHTML('beforeend', cardHtml);
+
+        // Populate Datasources List with clickable tags
+        const datasourcesList = document.getElementById(`datasources-list-${study.id}`);
+        study.datasources.forEach(datasource => {
+          if (datasource.status === "APPROVED") {
+            const link = document.createElement('a');
+            link.className = 'tag text-decoration-none';
+            link.href = datasource.arachne_url;
+            link.textContent = `${datasource.dataNode.name}.${datasource.name}`;
+            link.target = '_blank';
+            datasourcesList.appendChild(link);
+          }
+        });
+
+        // Populate Analyses List with clickable tags
+        const analysesList = document.getElementById(`analyses-list-${study.id}`);
+        study.analyses.forEach(analysis => {
+          const link = document.createElement('a');
+          link.className = 'tag text-decoration-none';
+          link.href = analysis.arachne_url;
+          link.textContent = analysis.title;
+          link.target = '_blank';
+          analysesList.appendChild(link);
+        });
+      }
+    });
+  });
+
+  $
+</script>
+
+
+{% endblock%}
+

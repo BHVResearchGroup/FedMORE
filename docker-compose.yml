@@ -1,0 +1,61 @@
+version: '3'
+
+services:
+  web:
+    build: .
+    command: bash -c "python manage.py makemigrations && python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+    container_name: lamp
+    image: lamp:latest
+    volumes:
+      - .:/app
+      - /home/volpym/Desktop/projects/work/llama_ui/models/models/:/app/models
+    expose:
+      - "8000"
+    restart: always
+  db: 
+    image: postgres:14-alpine
+    restart: always
+    ports:
+      - 5431:5432
+    volumes:
+      - ~/apps/postgres:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_USER=postgres
+      - POSTGRES_DB=lamp
+  nginx:
+    restart: always
+    build: ./nginx
+    ports:
+      - "1001:443"
+      - "1000:80"
+    volumes:
+      - .:/app
+    links:
+      - web:web
+  redis:
+    restart: unless-stopped
+    image: redis:latest
+    expose:
+    - "6379"
+
+  worker:
+    image: lamp:latest
+    command: celery -A LaMP worker --loglevel=info
+    volumes:
+      - .:/code
+      - /home/volpym/Desktop/projects/work/llama_ui/models/models/:/app/models
+    depends_on:
+      - redis
+      - web
+
+  # beat:
+  #   build:
+  #     context: .
+  #   command: celery -A LaMP beat --loglevel=info
+  #   volumes:
+  #     - .:/code
+  #     - /home/volpym/Desktop/projects/work/llama_ui/models/models/:/app/models
+  #   depends_on:
+  #     - redis
+  #     - web

@@ -1,0 +1,52 @@
+{% load static %}
+<style>
+  .nav-item{
+    color: #23DB94;
+  }
+</style>
+<nav class="navbar navbar-expand-lg navbar-light bg-light sticky-top shadow">
+  <div class="container-fluid">
+      <!-- Logo and Brand Name -->
+      <a class="navbar-brand d-flex align-items-center" href="/">
+          <img src="https://prepare-rehab.eu/wp-content/uploads/2023/08/Prepare-Rehab-Logo.png" alt="Logo" width="144" height="50" class="d-inline-block align-text-top me-2">
+      </a>
+
+      <!-- Toggler for Mobile View -->
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+          <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <!-- Navbar Links -->
+      <div class="collapse navbar-collapse" id="navbarNav">
+          <ul class="navbar-nav me-auto">
+            <li class="nav-item ">
+              <a class="nav-link bg-light fw-bold " href="import">Import <i class="bi bi-node-plus"></i></a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link bg-light fw-bold " href="#">Models <i class="bi bi-binoculars"></i></a>
+            </li>
+          </ul>
+
+          <!-- Login Button -->
+          {% comment %} <div class="d-flex">
+            {% if user.is_authenticated %}
+            <div class="dropdown">
+                <button class="btn btn-dark dropdown-toggle text-light" type="button" id="dropdownMenuButton2" data-bs-toggle="dropdown" aria-expanded="false">
+                  {{user.username}}
+                </button>
+                <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end" aria-labelledby="dropdownMenuButton2">
+                  <li><a class="dropdown-item active" href="#">My Account</a></li>
+                  <li><a class="dropdown-item" href="{% url 'pipeline:my_pipelines' user_uuid=user.id%}">My Pipelines</a></li>
+                  <li><hr class="dropdown-divider"></li>
+                  <li><a class="dropdown-item" href="/logout/">Logout</a></li>
+                </ul>
+              </div>
+            {% else %}
+              <span>not auth</span>
+              <a class="nav-link bg-dark fw-bold" aria-current="page" href="#" style='color:#b6f717' id='loginButton'>Log In <i class="bi bi-person-circle text-light"></i></a>
+
+            {% endif %}
+            </div> {% endcomment %}
+      </div>
+  </div>
+</nav>
