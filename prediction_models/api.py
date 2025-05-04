@@ -17,3 +17,17 @@ def get_organizations(request):
 def get_studies(request):
     external_response = client.get_studies()
     return Response(external_response)
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def get_analysis_submissions(request, analysis_id):
+    external_response = client.get_analysis_submission(analysis_id)
+    return Response(external_response)
+
+@api_view(['GET'])
+@permission_classes({AllowAny})
+def preview_analysis_results(request, submission_id):
+    external_response = client.preview_temp_submission(submission_id)
+    print(f"this is an external_response: {external_response}")
+    return Response(external_response)

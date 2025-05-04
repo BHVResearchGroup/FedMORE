@@ -1,9 +1,13 @@
 import requests
 import time
+import os   
 from PREPARE_predictions.settings import ARACHNE_USERNAME, ARACHNE_PASSWORD, ARACHNE_URL
 import logging
 logger = logging.getLogger(__name__)
 import jwt
+import tempfile
+import zipfile
+import re
 from django.core.cache import cache
 
 
@@ -21,7 +25,8 @@ class Importer:
         self.token = None
         self.token_expiry_time = None
         self.authenticate()
-        
+        self.temp_dir = tempfile.mkdtemp(prefix='prepare_tmp_', dir=os.getcwd())
+
         
     def logout(self):
         try:
@@ -105,15 +110,101 @@ class Importer:
         analyses = information["analyses"]
         for analysis in analyses:
             analysis["arachne_url"] = f"{ARACHNE_URL}/analysis-execution/analyses/{analysis['id']}"
+            analysis['valis_submissions'] = self.get_analysis_submission(analysis_id=analysis['id'])
         print(f"study: {study_id} has {len(datasources)}")
         
         return datasources, analyses
         
+    def get_analysis_submission(self, analysis_id):
+        endpoint = f"/api/v1/analysis-management/analyses/{analysis_id}/submission-groups"
+        results = self.session.get(f'{self.base_url}{endpoint}', headers=self.get_headers('json'),verify=False,)
+        contents = results.json()['content']
+        valid_submissions = []
+        for content in contents:
+            for submission in content['submissions']:
+                valid_submission = {}
+                if submission['status']['value'] == 'IN_PROGRESS' or submission['status']['value'] == 'COMPLETED':
+                    valid_submission['id'] = submission["id"]
+                    valid_submission['datasource'] = f"{submission['dataSource']['dataNode']['name']}.{submission['dataSource']['name']}"
+                if "resultFilesCount" in submission.keys() and submission["resultFilesCount"]:
+                    valid_submissions.append(valid_submission)
+        print(f"these are the valid submissions: {valid_submissions}") 
+        
+        return valid_submissions
 
+    def download_temp_submission(self, submission_id):
+        endpoint = f"/api/v1/analysis-management/submissions/{submission_id}/results/all"
+        results = self.session.get(f'{self.base_url}{endpoint}', headers=self.get_headers('zip'),verify=False,)
 
-    def get_study_analysis_list(self, study_id):
-        pass
+        try:
+            zip_path = os.path.join(self.temp_dir, f"{submission_id}.zip")
 
+            # Save the downloaded ZIP to a temporary file
+            with open(zip_path, "wb") as f:
+                f.write(results.content)
+
+            # Extract contents
+            with zipfile.ZipFile(zip_path, 'r') as zip_ref:
+                zip_ref.extractall(self.temp_dir)
+                extracted_paths = zip_ref.namelist()
+                print(extracted_paths)
+
+            return zip_path, extracted_paths    
+        except Exception as e: 
+            print(e)
     
+    
+    def preview_temp_submission(self, submission_id):
+        """
+            this endpoint will be used to retrieve information about the submissions 
+            of a study. Information that should be desplayd is the following:
+            - datasource that was used for training. 
+            - population settings
+                - TargeCohort (preferable name)
+                - OutcomeCohort (preferable name)
+                - TAR 
+            - Base Estimator
+                - Name 
+                - Settings
+
+            once imported the user will be able to revicew
+            multiple metrics concenting the performacnce of the trained model 
+        """
+
+        temp_submission_zip_dir, zip_contents = self.download_temp_submission(submission_id)
+        analysis_list = self.extract_unique_analysis_tags(zip_contents)
+        return analysis_list
+
+    def extract_unique_analysis_tags(self, string_list):
+        pattern = re.compile(r'\bAnalysis_(\d+)\b')
+        matches = set()
+
+        for s in string_list:
+            found = pattern.findall(s)
+            for num in found:
+                matches.add(f"Analysis_{num}")
+
+        return sorted(matches)  # optional: sort results
+
+
+    def extract_base_estimator(self, submision_zip_dir, submission_analysis_id):
+        
+
+    def import_submission(self, submission_id):
+
+        """
+            This is an ednpoint that is used to import a specific submission, into the platofrm
+            as a model object. Most of the information from the review phase should be passed as meta information 
+            to the model. 
+
+            After downloading the zip file from arachne, we should save it under the following path convention 
+
+            arachne_submissions/<submission_id>/<extracted_files>
+
+            after extracting the files we should parse them
+        """
+
+
+
     def post(self, endpoint, data):
         return self.session.post(f'{self.base_url}{endpoint}', json=data, headers=self.get_headers())
