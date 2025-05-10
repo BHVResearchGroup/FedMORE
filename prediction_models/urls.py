@@ -5,5 +5,11 @@ urlpatterns = [
     path('organizations/', get_organizations, name='get-organizations'),
     path('studies/', get_studies, name='get-studies'),
     path('analysis/<analysis_id>/submissions', get_analysis_submissions, name='get-analysis-submissions'),
-    path('submissions/preview/<submission_id>', preview_analysis_results, name='preview-submissions'),
+    path('submissions/preview/<datasource>/<submission_id>', preview_analysis_results, name='preview-submissions'),
+    path('submissions/preview/<submission_id>/<submission_analysis_id>/<datasource>/import', import_analysis, name='preview-submissions'),
+    path('models', PLPModelViewSet.as_view({'get': 'list',  }), name='list-all-imported-models'),
+    path('models/<int:pk>', PLPModelViewSet.as_view({'get': 'retrieve',  }), name='retrieve-model'),
+    path('models/<int:pk>/download_full_zip', PLPModelViewSet.as_view({'get': 'download_analysis_zip',  }), name='retrieve-model'),
+    path('models/<int:pk>/plpData/download', PLPModelViewSet.as_view({'get': 'download_plp_data',  }), name='retrieve-plp-data'),
+    path('models/<int:pk>/inference/info', PLPModelViewSet.as_view({'get': 'download_analysis_zip',  }), name='retrieve-model'),
 ]

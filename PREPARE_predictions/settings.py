@@ -25,7 +25,7 @@ SECRET_KEY = 'django-insecure--jxwlbfm6*%nrg1wyb2#7038t4tj0_kbh*299o&8q0t&%czhoy
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['*']
 
 
 # Application definition
@@ -171,6 +171,14 @@ LOGGING = {
         },
     },
 }
+
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# Where uploaded media files will be stored
+MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+
+# URL to access media files
+MEDIA_URL = '/media/'
 
 
 ARACHNE_USERNAME="valep@iti.gr"

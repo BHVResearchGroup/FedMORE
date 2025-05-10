@@ -19,11 +19,13 @@ from django.contrib import admin
 from django.views.generic import TemplateView
 from django.conf.urls.static import static
 from PREPARE_predictions import settings
-
+from prediction_models import views
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', TemplateView.as_view(template_name='base.html')),
     path('import', TemplateView.as_view(template_name='import.html')),
+    path('models', TemplateView.as_view(template_name='imported_models.html')),
+    path('preview_results/<datasource>/<submission_id>', views.preview_analysis),
     path('api/', include('prediction_models.urls'), name='get_arachne__organizations'),
 
 ]+ static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)

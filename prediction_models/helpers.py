@@ -1,0 +1,156 @@
+import tempfile
+import zipfile
+import os
+import re
+import shutil
+from PREPARE_predictions.settings import MEDIA_ROOT
+import pandas as pd 
+
+def prepare_plp_data_export(plp_model,patient_id):
+    
+    tmp_export_dir = tempfile.TemporaryDirectory(prefix="plpData",)
+    source_script_path = os.path.join(os.getcwd(),'prediction_models','R-Scripts','extract_features.R')
+    dest_path  = os.path.join(tmp_export_dir.name,'extract_features.R')
+    # make a copy of extract_feature.R
+    shutil.copyfile(source_script_path,dest_path)
+    
+    # update patient_id
+    update_patient_id(dest_path, patient_id)
+    plp_model_zip_path = plp_model.file
+    plpData = plp_model.plp_data_path
+    plp_package_name = plp_model.plp_package_name
+    
+    file_path = os.path.join(MEDIA_ROOT, str(plp_model_zip_path))
+
+    # Extract PLPData
+    unzip_path_as(file_path,plpData,'plpData',tmp_export_dir.name)
+
+
+    # extract Cohort.csv
+    
+    cohort_csv_path = os.path.join(plp_package_name,'inst','Cohorts.csv')
+    unzip_path_as(file_path,cohort_csv_path,'Cohorts.csv',tmp_export_dir.name)
+
+    # update R script to include the target and outcome cohort ids
+    print(f'this is the file_path:{file_path}')
+    update_cohort_ids_in_file(dest_path, os.path.join(tmp_export_dir.name,'Cohorts.csv'), plp_model) 
+    
+
+    #extract sqlFolder 
+    sql_folder_path= os.path.join(plp_package_name,'inst','sql','sql_server')
+    unzip_path_as(file_path,sql_folder_path,'sql_server',tmp_export_dir.name)
+    
+    #extract jsonFolder 
+    json_folder_path= os.path.join(plp_package_name,'inst','cohorts')
+    unzip_path_as(file_path,json_folder_path,'cohorts',tmp_export_dir.name)
+    zip_output_path = tmp_export_dir.name + ".zip"
+
+    with zipfile.ZipFile(zip_output_path, 'w', zipfile.ZIP_DEFLATED) as zipf:
+        for root, _, files in os.walk(tmp_export_dir.name):
+            for file in files:
+                abs_path = os.path.join(root, file)
+                rel_path = os.path.relpath(abs_path, tmp_export_dir.name)
+                zipf.write(abs_path, rel_path)
+
+
+    return zip_output_path
+
+    
+def unzip_path_as(zip_path, path_in_zip, new_name, output_dir):
+
+    with zipfile.ZipFile(zip_path, 'r') as zip_ref:
+        all_paths = zip_ref.namelist()
+
+        # If it's a directory (explicit or implied by path structure)
+        is_dir = any(p.startswith(path_in_zip.rstrip('/') + '/') for p in all_paths)
+
+        dest_path = os.path.join(output_dir, new_name)
+
+        if is_dir:
+            os.makedirs(dest_path, exist_ok=True)
+            for member in all_paths:
+                if member.startswith(path_in_zip.rstrip('/') + '/'):
+                    rel_path = os.path.relpath(member, path_in_zip)
+                    if member.endswith('/'):
+                        continue  # Skip folder entries
+                    target_file_path = os.path.join(dest_path, rel_path)
+                    os.makedirs(os.path.dirname(target_file_path), exist_ok=True)
+                    with zip_ref.open(member) as src, open(target_file_path, 'wb') as out:
+                        shutil.copyfileobj(src, out)
+        elif path_in_zip in all_paths:
+            os.makedirs(output_dir, exist_ok=True)
+            with zip_ref.open(path_in_zip) as src, open(dest_path, 'wb') as out:
+                shutil.copyfileobj(src, out)
+        else:
+            raise FileNotFoundError(
+                f"❌ '{path_in_zip}' not found in the ZIP archive.\n"
+            )
+
+    return dest_path
+
+
+
+def update_patient_id(file_path, new_id):
+    """
+    Updates the number in 'patient_id <- c(...)' to new_id.
+
+    Args:
+        file_path (str): Path to the R script file.
+        new_id (int): The new patient ID value to set.
+    """
+    pattern = re.compile(r'^\s*patient_id\s*<-\s*c\(\s*\d+\s*\)\s*$')
+
+    with open(file_path, 'r', encoding='utf-8') as f:
+        lines = f.readlines()
+
+    updated_lines = [
+        re.sub(r'\d+', str(new_id), line) if pattern.match(line) else line
+        for line in lines
+    ]
+
+    with open(file_path, 'w', encoding='utf-8') as f:
+        f.writelines(updated_lines)
+        
+def update_cohort_ids_in_file(file_path, cohort_csv_path, plp_model):
+    """
+    Updates the R script file with cohortId and outcomeIds values based on cohort names.
+
+    Args:
+        file_path (str): Path to the R script file to update.
+        cohort_csv_path (str): Path to the CSV file with cohort mappings.
+        plp_model: Object with 'target_cohort' and 'outcome_cohort' as cohort names.
+    """
+    # Load the CSV
+    df = pd.read_csv(cohort_csv_path)
+
+    # Find matching rows for cohort names
+    try:
+        target_row = df[df['cohortName'] == plp_model.target_cohort].iloc[0]
+        outcome_row = df[df['cohortName'] == plp_model.outcome_cohort].iloc[0]
+    except IndexError:
+        raise ValueError("Could not find matching cohort names in the CSV")
+    print(target_row['cohortId'])
+    target_id = int(target_row['cohortId'])
+    outcome_id = int(outcome_row['cohortId'])
+    print(f"Target Cohort: {target_id}")
+    print(f"Outcome Cohort: {outcome_id}")
+    # Patterns to match the lines in the R script
+    cohort_pattern = re.compile(r'^\s*cohortId\s*<-\s*\d+\s*$')
+    outcome_pattern = re.compile(r'^\s*outcomeIds\s*<-\s*\d+\s*$')
+
+    # Read and update the R script file
+    with open(file_path, 'r', encoding='utf-8',errors='ignore') as f:
+        lines = f.readlines()
+
+    updated_lines = []
+    for line in lines:
+        if cohort_pattern.match(line):
+            updated_lines.append(f'cohortId <- {target_id}\n')
+        elif outcome_pattern.match(line):
+            updated_lines.append(f'outcomeIds <- {outcome_id}\n')
+        else:
+            updated_lines.append(line)
+
+    with open(file_path, 'w', encoding='utf-8') as f:
+        f.writelines(updated_lines)
+
