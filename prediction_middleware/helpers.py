@@ -154,3 +154,12 @@ def update_cohort_ids_in_file(file_path, cohort_csv_path, plp_model):
     with open(file_path, 'w', encoding='utf-8') as f:
         f.writelines(updated_lines)
 
+
+
+def get_prediction_score(zip_file):
+    with zipfile.ZipFile(zip_file) as zf:
+                file_list = zf.namelist()
+                # Example: reading content of first file
+                # first_file_data = zf.read(file_list[0]).decode('utf-8')
+                    
+    return 10

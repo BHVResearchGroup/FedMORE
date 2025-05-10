@@ -6,7 +6,7 @@ from .models import PLPModel
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from .serializers import *
-from .helpers import prepare_plp_data_export
+from .helpers import prepare_plp_data_export, get_prediction_score
 import os
 from django.http import FileResponse
 from PREPARE_predictions.settings import MEDIA_ROOT
@@ -101,12 +101,12 @@ class PLPModelViewSet(viewsets.ViewSet):
 
 
     def get_prediction_score(self, request,pk):
-        try:
-            plp_model = PLPModel.objects.get(pk=pk)
-            plp_model_zip_path = plp_model.file
-            file_path = os.path.join(MEDIA_ROOT, str(plp_model_zip_path))
-            response = FileResponse(open(file_path, 'rb'), as_attachment=True, filename=file_path)
-            return response
-            
-        except PLPModel.DoesNotExist:
-            return Response({'error': 'File not found'}, status=400)
+        zip_file = request.FILES.get('file')
+        if not zip_file:
+            return Response({'error': 'No file provided'}, status=status.HTTP_400_BAD_REQUEST)
+
+        else:
+            prediction_score = get_prediction_score(zip_file)
+            return Response({'prediction_score': prediction_score}, status=status.HTTP_200_OK)
+
+        
