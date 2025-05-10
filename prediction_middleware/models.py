@@ -67,24 +67,26 @@ class Study(models.Model):
 
     
 class PLPModel(models.Model):
-    name = models.CharField(max_length=64, unique=True, blank=False, null=False,
+    name = models.CharField(max_length=64, unique=False, blank=False, null=False, default="Add a name",
                             help_text="The name of the PLP Model")
-    description = models.TextField(max_length=256, unique= False, blank=False, null=False,
+    description = models.TextField(max_length=256, unique= False, blank=False, null=False, default="Add a description",
                                    help_text="A description of the prediction Model explaining what it predicts")
     federated_model = models.BooleanField(default=False,
                                           help_text="Whether the model created through a Federated Learning pipeline")
     base_estimator = models.CharField(max_length=64,unique=False, blank=True, null=False,
                                       help_text="Which estimator was used to train the model.")
+    analysis_folder_name = models.CharField(max_length=255, blank=False, null=False)
     target_cohort = models.CharField(max_length=255, blank=False, null=False)
     outcome_cohort = models.CharField(max_length=255, blank=False, null=False)
-    root_file_path = models.FilePathField()
     file = models.FileField()
-    datasource = models.ForeignKey(
-        Datasource,
-        on_delete=models.CASCADE,
-        related_name='models',
-        help_text="On which datasource(s) was the model trained."
-        )
+    plp_package_name = models.CharField(max_length=64)
+    plp_data_path = models.CharField(max_length=64)
+    
+    datasource =  models.CharField(max_length=64,unique=False, blank=True, null=False,
+                                      help_text="The datasource where we the model was trained on")
                                         
     uploaded_at = models.DateTimeField(help_text="When was the model uploaded to the platform")
     
+    
+    class Meta:
+        unique_together = ('analysis_folder_name', 'datasource')

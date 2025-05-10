@@ -73,18 +73,16 @@
   </style>
   <!-- Modal -->
 <div class="modal fade" id="staticBackdrop" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
-  <div class="modal-dialog">
+  <div class="modal-dialog modal-xl">
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title" id="staticBackdropLabel">Modal title</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
-        ...
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-        <button type="button" class="btn btn-primary">Understood</button>
+        <div class="spinner-grow text-primary" role="status">
+          <span class="sr-only"></span>
+        </div>
       </div>
     </div>
   </div>
@@ -114,9 +112,12 @@
       if (study.status.name === "Active") {
         const cardHtml = `
           <div class="col">
-            <div class="card" id="study-card-${study.id}" style="max-width: 22rem;" data-bs-toggle="modal" data-bs-target="#staticBackdrop">
+            <div class="card" id="study-card-${study.id}" style="max-width: 22rem;">
               <div class="card-header text-light">
-                <h5 class="card-title">${study.title}</h5>
+                <div class="d-flex align-items-center">
+                  <h5 class="card-title mb-0">${study.title}</h5>
+                 
+                </div>
               </div>
               <div class="card-body">
                 <!-- Datasources Tags -->
@@ -148,7 +149,7 @@
             const link = document.createElement('a');
             link.className = 'tag text-decoration-none';
             link.href = datasource.arachne_url;
-            link.textContent = `${datasource.dataNode.name}.${datasource.name}`;
+            link.textContent = `${datasource.dataNode.name}.${datasource.name} `;
             link.target = '_blank';
             datasourcesList.appendChild(link);
           }
@@ -159,8 +160,8 @@
         study.analyses.forEach(analysis => {
           const link = document.createElement('a');
           link.className = 'tag text-decoration-none';
-          link.href = analysis.arachne_url;
-          link.textContent = analysis.title;
+          link.id = analysis.id
+          link.innerHTML = `${analysis.title} <i class="bi bi-search ms-auto" data-bs-toggle="modal" data-bs-target="#staticBackdrop"></i>`;
           link.target = '_blank';
           analysesList.appendChild(link);
         });
@@ -168,7 +169,98 @@
     });
   });
 
-  $
+  $(document).on('click', '.tag i', function () {
+    currentId = $(this).closest('a').attr('id');
+  });
+  
+  // When modal is shown, make AJAX request using currentId
+  $('#staticBackdrop').on('shown.bs.modal', function () {
+    if (currentId) {
+      $.ajax({
+        url: '/api/analysis/' + currentId + '/submissions',
+        method: 'GET',
+        success: function (submissions) {
+          let html = '';
+          $('.modal-title').text('Analysis: '+currentId)
+          submissions.forEach(submission => {
+            html += `
+              <div class="card mb-3">
+                <div class="card-header d-flex justify-content-between align-items-center text-light">
+                  <a href="/preview_results/${submission.datasource}/${submission.id}" class="text-light justify-content-between">
+                  <h5 class="card-title mb-0 ">${submission.datasource}</h5>
+
+                    <i class="bi bi-hdd-rack text-light"></i>
+                  </a>
+                </div>
+              </div>
+            `;
+          });
+          $('.modal-body').html(html); // Set all content at once
+  
+          // Reinitialize Bootstrap Icons after the modal content is updated
+          $('.modal-body').find('.bi').each(function() {
+            // Manually trigger the icon rendering again
+            const icon = $(this);
+            icon.addClass('bi-' + icon.attr('class').split(' ')[1]);
+          });
+        },
+        error: function () {
+          $('.modal-body').html('Error loading data.');
+        }
+      });
+    }
+  });
+  
+  
+
+
+
+  function fetchDataAndRenderTable(id) {
+    $.ajax({
+      url: '/api/submissions/preview/' + id, // Replace with your actual endpoint
+      method: 'GET',
+      dataType: 'json',
+      success: function(response) {
+        if (!response || typeof response !== 'object') {
+          console.error('Invalid JSON data');
+          return;
+        }
+  
+        let table = '<table class="table table-striped table-bordered">';
+        table += '<thead><tr>';
+  
+        // Get headers from object keys (assumes array of objects)
+        const dataArray = Array.isArray(response) ? response : [response];
+        const keys = Object.keys(dataArray[0]);
+  
+        keys.forEach(key => {
+          table += `<th>${key}</th>`;
+        });
+  
+        table += '</tr></thead><tbody>';
+  
+        // Fill table rows
+        dataArray.forEach(item => {
+          table += '<tr>';
+          keys.forEach(key => {
+            table += `<td>${item[key]}</td>`;
+          });
+          table += '</tr>';
+        });
+  
+        table += '</tbody></table>';
+  
+        // Append or replace into a container
+        return table;
+
+      },
+      error: function(xhr, status, error) {
+        console.error('AJAX Error:', error);
+        $('#table-container').html('<div class="alert alert-danger">Error fetching data</div>');
+      }
+    });
+  }
+  
 </script>
 
 

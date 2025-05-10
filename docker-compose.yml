@@ -2,33 +2,37 @@ version: '3'
 
 services:
   web:
-    build: .
+    build: 
+      context: .
+      dockerfile: Dockerfile
     command: bash -c "python manage.py makemigrations && python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
-    container_name: lamp
-    image: lamp:latest
+    container_name: prediction_middleware
+    image: prediction_middleware
     volumes:
       - .:/app
       - /home/volpym/Desktop/projects/work/llama_ui/models/models/:/app/models
+      - ./media:/app/media
     expose:
       - "8000"
+    env_file:
+      - .env
     restart: always
   db: 
     image: postgres:14-alpine
     restart: always
-    ports:
-      - 5431:5432
     volumes:
-      - ~/apps/postgres:/var/lib/postgresql/data
-    environment:
-      - POSTGRES_PASSWORD=postgres
-      - POSTGRES_USER=postgres
-      - POSTGRES_DB=lamp
+      - prepare_middleware_postgres_data:/var/lib/postgresql/data
+    env_file:
+      - .env
+
   nginx:
     restart: always
-    build: ./nginx
+    build: 
+      context: ./nginx
+      dockerfile: Dockerfile
     ports:
-      - "1001:443"
-      - "1000:80"
+      - "8090:443"
+      - "8089:80"
     volumes:
       - .:/app
     links:
@@ -39,23 +43,38 @@ services:
     expose:
     - "6379"
 
-  worker:
-    image: lamp:latest
-    command: celery -A LaMP worker --loglevel=info
+  celery:
+    image: prediction_middleware
+    command: celery -A PREPARE_predictions worker --loglevel=info
     volumes:
-      - .:/code
-      - /home/volpym/Desktop/projects/work/llama_ui/models/models/:/app/models
+      - .:/app
+      - celery_data:/app/celery_logs
+      - /var/run/docker.sock:/var/run/docker.sock  # Mount Docker socket to Celery container
+    env_file:
+      - .env
     depends_on:
+      - db
       - redis
-      - web
+    networks:
+      - backend
 
-  # beat:
-  #   build:
-  #     context: .
-  #   command: celery -A LaMP beat --loglevel=info
-  #   volumes:
-  #     - .:/code
-  #     - /home/volpym/Desktop/projects/work/llama_ui/models/models/:/app/models
-  #   depends_on:
-  #     - redis
-  #     - web
+
+  hades:
+    container_name: middleware-hades
+    image: ohdsi/broadsea-hades:4.2.1
+    platform: "linux/amd64"
+    volumes:
+      - rstudio-home-data:/home
+      - ./media:/home/ohdsi/media
+      - rstudio-tmp-data:/tmp
+
+
+volumes:
+  prepare_middleware_postgres_data:
+  rstudio-home-data:
+  rstudio-tmp-data:
+  celery_data:  
+    driver: local
+
+networks:
+  backend:

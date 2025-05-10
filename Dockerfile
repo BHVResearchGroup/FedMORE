@@ -1,5 +1,5 @@
 # Using Python 3.8 (Base Image)
-FROM python:3.8
+FROM python:3.10
 
 # The environment variable ensures that the python output is set straight
 # to the terminal without buffering it first

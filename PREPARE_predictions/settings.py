@@ -11,21 +11,24 @@ https://docs.djangoproject.com/en/4.2/ref/settings/
 """
 import os
 from pathlib import Path
+from dotenv import load_dotenv
+
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
-
+load_dotenv(BASE_DIR / ".env")
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure--jxwlbfm6*%nrg1wyb2#7038t4tj0_kbh*299o&8q0t&%czhoy'
+SECRET_KEY = os.getenv("SECRET_KEY")
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.getenv("DEBUG")
 
-ALLOWED_HOSTS = []
+
+ALLOWED_HOSTS = ['*']
 
 
 # Application definition
@@ -41,7 +44,7 @@ INSTALLED_APPS = [
     'crispy_forms',
     'bootstrap5',
     'compressor',
-    'prediction_models'
+    'prediction_middleware'
 ]
 
 MIDDLEWARE = [
@@ -56,7 +59,6 @@ MIDDLEWARE = [
 
 ROOT_URLCONF = 'PREPARE_predictions.urls'
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-print(f'this is the project root {PROJECT_ROOT}')
 TEMPLATE_DIRS = (os.path.join(PROJECT_ROOT, 'templates'),)
 
 TEMPLATES = [
@@ -83,10 +85,15 @@ WSGI_APPLICATION = 'PREPARE_predictions.wsgi.application'
 
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': os.getenv('POSTGRES_DB'),
+        'USER': os.getenv('POSTGRES_USER'),
+        'PASSWORD': os.getenv('POSTGRES_PASSWORD'),
+        'HOST': os.getenv('DB_HOST', default='db'),
+        'PORT': os.getenv('DB_PORT', default='5432'),
     }
 }
+
 
 
 # Password validation
@@ -172,7 +179,30 @@ LOGGING = {
     },
 }
 
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-ARACHNE_USERNAME="valep@iti.gr"
-ARACHNE_PASSWORD="ac0b3passGG"
-ARACHNE_URL="https://160.40.53.47:1235"
+# Where uploaded media files will be stored
+MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+
+# URL to access media files
+MEDIA_URL = '/media/'
+
+
+ARACHNE_USERNAME=os.getenv("ARACHNE_USERNAME")
+ARACHNE_PASSWORD=os.getenv("ARACHNE_PASSWORD")
+ARACHNE_URL=os.getenv("ARACHNE_URL")
+
+# settings.py
+# settings.py
+CELERY_BROKER_URL = 'redis://redis:6379/0'
+CELERY_RESULT_BACKEND = 'redis://redis:6379/0'  # URL of the Redis result backend
+CELERY_ACCEPT_CONTENT = ['json']
+CELERY_TASK_SERIALIZER = 'json'
+CELERY_RESULT_SERIALIZER = 'json'
+
+
+DATA_UPLOAD_MAX_MEMORY_SIZE = 10485760  # 10 MB, for example
+FILE_UPLOAD_MAX_MEMORY_SIZE = 10485760  # Same as above
+
+
+R_SCRIPT_DIR = os.path.join(BASE_DIR,'prediction_middleware','R-Scripts')
