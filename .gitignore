@@ -1,2 +1,4 @@
 *.pyc
 prepare_tmp_*
+.env
+arachne_central_api_testing.ipynb
