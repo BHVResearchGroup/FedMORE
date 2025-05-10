@@ -12,4 +12,6 @@ urlpatterns = [
     path('models/<int:pk>/download_full_zip', PLPModelViewSet.as_view({'get': 'download_analysis_zip',  }), name='retrieve-model'),
     path('models/<int:pk>/plpData/download', PLPModelViewSet.as_view({'get': 'download_plp_data',  }), name='retrieve-plp-data'),
     path('models/<int:pk>/inference/info', PLPModelViewSet.as_view({'get': 'download_analysis_zip',  }), name='retrieve-model'),
+    path('models/<int:model_pk>/inference/predict', PLPModelViewSet.as_view({'post': 'get_prediction_score',  }), name='retrieve-model'),
+    path('tasks/<str:task_id>', PLPModelViewSet.as_view({'get': 'get_task_status',  }), name='retrieve-model'),
 ]

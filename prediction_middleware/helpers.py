@@ -3,13 +3,14 @@ import zipfile
 import os
 import re
 import shutil
-from PREPARE_predictions.settings import MEDIA_ROOT
+from PREPARE_predictions.settings import MEDIA_ROOT, R_SCRIPT_DIR
+from .models import PLPModel
 import pandas as pd 
 
 def prepare_plp_data_export(plp_model,patient_id):
     
     tmp_export_dir = tempfile.TemporaryDirectory(prefix="plpData",)
-    source_script_path = os.path.join(os.getcwd(),'prediction_models','R-Scripts','extract_features.R')
+    source_script_path = os.path.join(R_SCRIPT_DIR,'extract_features.R')
     dest_path  = os.path.join(tmp_export_dir.name,'extract_features.R')
     # make a copy of extract_feature.R
     shutil.copyfile(source_script_path,dest_path)
@@ -156,10 +157,81 @@ def update_cohort_ids_in_file(file_path, cohort_csv_path, plp_model):
 
 
 
-def get_prediction_score(zip_file):
-    with zipfile.ZipFile(zip_file) as zf:
-                file_list = zf.namelist()
-                # Example: reading content of first file
-                # first_file_data = zf.read(file_list[0]).decode('utf-8')
-                    
-    return 10
+def save_plp_zip(zip_file,model_pk):
+
+    upload_directory = os.path.join(MEDIA_ROOT, 'plpData') 
+    if not os.path.exists(upload_directory):
+        os.makedirs(upload_directory)
+
+    file_path = os.path.join(upload_directory, f'{model_pk}_18.zip')
+
+    if os.path.exists(file_path):
+        return {'error': 'File already exists'}
+
+    with open(file_path, 'wb') as destination:
+        for chunk in zip_file.chunks():
+            destination.write(chunk)
+
+    return {'message': 'File saved successfully', 'file_path': file_path}
+
+
+
+def extract_analysis_folder(pk, destination_dir):
+    try:
+        # Optimize query to load only needed fields
+        plp_model = PLPModel.objects.only('file', 'analysis_folder_name').get(pk=pk)
+        
+        zip_path = plp_model.file.path
+        target_folder = plp_model.analysis_folder_name.rstrip('/')
+
+        # Pre-check if zip file exists
+        if not os.path.exists(zip_path):
+            return {'error': f'ZIP file not found at path: {zip_path}'}
+
+        # Ensure destination directory exists
+        os.makedirs(destination_dir, exist_ok=True)
+
+        # Open and filter zip entries to only the target folder
+        with zipfile.ZipFile(zip_path, 'r') as zip_ref:
+            prefix = f"{target_folder}/"
+            members = [f for f in zip_ref.namelist() if f.startswith(prefix)]
+
+            if not members:
+                return {'error': f'Folder "{target_folder}" not found in ZIP'}
+
+            zip_ref.extractall(path=destination_dir, members=members)
+
+        return {'success': True, 'extracted_to': os.path.abspath(destination_dir)}
+
+    except PLPModel.DoesNotExist:
+        return {'error': f'PLPModel with id {pk} not found'}
+    except zipfile.BadZipFile:
+        return {'error': 'Invalid ZIP file format'}
+    except Exception as e:
+        return {'error': str(e)}
+
+
+def prepare_plp_prediction_script(task_id, model_pk):
+    model = PLPModel.objects.get(pk=model_pk)
+    
+    script_path = os.path.join(MEDIA_ROOT,'plpData',task_id,'features','get_prediction.R')
+    with open(script_path, 'r') as file:
+        r_script = file.read()
+
+    # Modify `working_dir` line
+    r_script = re.sub(
+        r"working_dir\s*<-\s*['\"].*?['\"]",
+        f"working_dir <- '/home/ohdsi/media/plpData/{task_id}/features'",
+        r_script
+    )
+
+    # Modify `plpModel` line
+    r_script = re.sub(
+        r"plpModel\s*<-\s*loadPlpModel\(['\"].*?['\"]\)",
+        f"plpModel <- loadPlpModel('{model.analysis_folder_name}/plpResult/model')",
+        r_script
+    )
+
+    # Save the modified script
+    with open(script_path, 'w') as file:
+        file.write(r_script)

@@ -23,4 +23,4 @@ class PLPModelSerializer(serializers.Serializer):
         return f"/api/models/{object.pk}/plpData/download?patient_id=<int: patient_id>"
     
     def get_prediction_score_url(self, object):
-        return f"/api/models/{object.pk}/"
+        return f"/api/models/{object.pk}/inference/predict"

@@ -1,10 +1,21 @@
 library(PatientLevelPrediction)
-plpModel <- loadPlpModel('~/testing_feature_extraction_plp_rest_api/chunk_model/Analysis_1/plpResult/model')
-#plpData <- loadPlpData('~/testing_feature_extraction_plp_rest_api/chunk_model/T_12_L_1')
-patient <- readRDS("~/testing_feature_extraction_plp_rest_api/patient.rds")
+working_dir <- '/home/ohdsi/media/{task.id}/features/'
+setwd(working_dir)
+plpModel <- loadPlpModel('{analysis_id}/plpResult/model')
+plpData <- loadPlpData('plpData')
+patient <- readRDS("patient.rds")
+result_json_path <- "results.json"
 prediction <- predictPlp(plpModel = plpModel,
           plpData = plpData,
           population = patient
 )
+
 score <- prediction$value
-score
+if (!is.numeric(score)) {
+  score <- "Error"
+}
+patient$score <- score
+df <- as.data.frame(patient)
+json_data <- df[, c("subjectId", "score")]
+
+jsonlite::write_json(json_data, result_json_path, pretty = TRUE)

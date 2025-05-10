@@ -195,5 +195,14 @@ ARACHNE_URL=os.getenv("ARACHNE_URL")
 # settings.py
 # settings.py
 CELERY_BROKER_URL = 'redis://redis:6379/0'
+CELERY_RESULT_BACKEND = 'redis://redis:6379/0'  # URL of the Redis result backend
 CELERY_ACCEPT_CONTENT = ['json']
 CELERY_TASK_SERIALIZER = 'json'
+CELERY_RESULT_SERIALIZER = 'json'
+
+
+DATA_UPLOAD_MAX_MEMORY_SIZE = 10485760  # 10 MB, for example
+FILE_UPLOAD_MAX_MEMORY_SIZE = 10485760  # Same as above
+
+
+R_SCRIPT_DIR = os.path.join(BASE_DIR,'prediction_middleware','R-Scripts')
