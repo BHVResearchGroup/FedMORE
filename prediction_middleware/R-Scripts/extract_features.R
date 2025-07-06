@@ -5,36 +5,17 @@ patient_id <- c(18)
 cohortId <- 1123
 outcomeIds <- 12
 # THE FOLLOWING SHOULD NOT BE TRANSFERED BUT KEPT ON THE OPW!!!!
-dbms <- "postgresql"
-server <- "broadsea-atlasdb/postgres" #change accordingly if you are using IP:PORT 
-user <- "postgres"
-pwd <- "mypass"
-cohortTable <- "gibleed_cohort"
-cdmDatabaseName <- "postgres"
-cdmDatabaseSchema <- "demo_cdm"
-resultsDatabaseSchema <- "demo_cdm_results"
-cohortDatabaseSchema <- "demo_cdm"
+
 connectionDetails <- DatabaseConnector::createConnectionDetails(dbms = dbms,
                                                                 server = server,
                                                                 user = user,
                                                                 password = pwd,
-                                                                port = 5432)
+                                                                port = port)
 
-databaseDetails <- PatientLevelPrediction::createDatabaseDetails(
-  connectionDetails = connectionDetails,
-  cdmDatabaseSchema = cdmDatabaseSchema,
-  cdmDatabaseName = cdmDatabaseName,
-  tempEmulationSchema = NULL,
-  cohortDatabaseSchema = cohortDatabaseSchema,
-  cohortTable = cohortTable,
-  outcomeDatabaseSchema = cohortDatabaseSchema,
-  outcomeTable = cohortTable,
-  cdmVersion = 5,
-  cohortId = cohortId,
-  outcomeIds = outcomeIds
-)
+databaseDetails<-plpData$metaData$databaseDetails
+databaseDetails$connectionDetails <- connectionDetails
 # DOWN TO HERE
-
+library(PatientLevelPrediction)
 CohortGenerator::createCohortTables(connectionDetails = connectionDetails,
                                     cohortDatabaseSchema = databaseDetails$cohortDatabaseSchema,
                                     cohortTableNames = CohortGenerator::getCohortTableNames(
@@ -61,9 +42,22 @@ study_population<- createStudyPopulation(plpData,
                                          createStudyPopulationSettings(),
                                          population = NULL
 )
-
+dir.create('features')
 patient_row<- study_population[study_population$subjectId %in% patient_id, ]
-saveRDS(patient_row, file = "patient.rds")
+saveRDS(patient_row, file = "features/patient.rds")
+savePlpData(plpData,'features/plpData')
+# Name of the zip file to create
+zipfile <- "features.zip"
+
+# Folder you want to zip
+folder <- "features"
+
+# Get full paths of all files in the folder recursively
+files <- list.files(folder, recursive = TRUE, full.names = TRUE)
+
+# Add the folder prefix to preserve directory structure in the zip
+zip(zipfile, files = files)
+
 # patient.rds should be returned to cellock, who will upload to our service 
 
 # On our service

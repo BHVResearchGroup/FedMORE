@@ -118,7 +118,7 @@
                     <td>{{ analysis.outcomeName }}</td>
                     <td>{{ analysis.tar }}</td>
                     <td>
-                        <a href="#" class="text-primary me-2" title="Review">
+                        <a href="{{analysis.review_link}}" target="_blank"  class="text-primary me-2" title="Review">
                             <i class="bi bi-search"></i>
                         </a>
                         <a href="#" class='download-link' id="{{analysis.analysisId}}" class="text-success" title="Import">
