@@ -17,6 +17,7 @@ from django.db import IntegrityError
 from .models import PLPModel
 import datetime
 from .models import PLPModel
+from django.core.files.storage import default_storage
 class Importer:
     def __init__(self):
         self.base_url = ARACHNE_URL
@@ -42,9 +43,16 @@ class Importer:
             logger.info('Something went wrong')
             logger.debug(e)
 
+    def token_is_valid(self):
+        try:
+            if time.time()<self.token_expiry_time:
+                print('need to re-authenticate')
+                self.authenticate()
+                return True
+        except:
+            return False
 
     def authenticate(self):
-        print(f"authenticating")
         try:
             response = self.session.post(f'{self.base_url}{self.login_url}', json=self.login_payload,verify=False)
             if response.status_code == 200:
@@ -52,13 +60,12 @@ class Importer:
                 self.token = data['result']['token']
                 decoded_jwt_token = jwt.decode(self.token, options={"verify_signature": False})
                 expires_in = decoded_jwt_token['exp']
-                expiry_time = time.time() + expires_in
+                self.token_expiry_time =  decoded_jwt_token['exp']
 
                 cache.set(self.token, self.token, timeout=expires_in)
-                cache.set(self.token_expiry_time, expiry_time, timeout=expires_in)
+                cache.set(self.token_expiry_time, self.token_expiry_time, timeout=expires_in)
 
             else:
-                print(f'authentication status : {response.status_code}')
                 logger.debug(f"Something went wrong with the authentication: status code: {response.status_code}")
                 logger.debug(f"{response.json}")
         except Exception as e:
@@ -93,46 +100,50 @@ class Importer:
 
 
     def get_studies(self):
-        endpoint = "/api/v1/study-management/studies"
-        results = self.session.get(f'{self.base_url}{endpoint}', headers=self.get_headers('json'),verify=False,)
-        studies=results.json()['result']['content']
-        for study in studies:
-            study_datasources, analyses = self.get_study_information(str(study['id']))
-            study['datasources'] = study_datasources
-            study["analyses"] = analyses
-            study["arachne_url"] = f"{ARACHNE_URL}/study-manager/studies/{study['id']}"
-        return studies
+        while self.token_is_valid():
+            endpoint = "/api/v1/study-management/studies"
+            results = self.session.get(f'{self.base_url}{endpoint}', headers=self.get_headers('json'),verify=False,)
+            studies=results.json()['result']['content']
+            for study in studies:
+                study_datasources, analyses = self.get_study_information(str(study['id']))
+                study['datasources'] = study_datasources
+                study["analyses"] = analyses
+                study["arachne_url"] = f"{ARACHNE_URL}/study-manager/studies/{study['id']}"
+            return studies
+        print('not valid')
 
 
     def get_study_information(self, study_id):
-        endpoint = f"/api/v1/study-management/studies/{study_id}"
-        results = self.session.get(f'{self.base_url}{endpoint}', headers=self.get_headers('json'),verify=False,)
-        information = results.json()
-        datasources = information['dataSources']
-        for datasource in datasources:
-            datasource["arachne_url"]= f"{ARACHNE_URL}/data-catalog/data-sources/{datasource['id']}/profile"
-        analyses = information["analyses"]
-        for analysis in analyses:
-            analysis["arachne_url"] = f"{ARACHNE_URL}/analysis-execution/analyses/{analysis['id']}"
-            analysis['valid_submissions'] = self.get_analysis_submission(analysis_id=analysis['id'])
-            analysis['submission_url'] = f"/api/analysis/{analysis['id']}/submissions"
-        return datasources, analyses
+        while self.token_is_valid():
+            endpoint = f"/api/v1/study-management/studies/{study_id}"
+            results = self.session.get(f'{self.base_url}{endpoint}', headers=self.get_headers('json'),verify=False,)
+            information = results.json()
+            datasources = information['dataSources']
+            for datasource in datasources:
+                datasource["arachne_url"]= f"{ARACHNE_URL}/data-catalog/data-sources/{datasource['id']}/profile"
+            analyses = information["analyses"]
+            for analysis in analyses:
+                analysis["arachne_url"] = f"{ARACHNE_URL}/analysis-execution/analyses/{analysis['id']}"
+                analysis['valid_submissions'] = self.get_analysis_submission(analysis_id=analysis['id'])
+                analysis['submission_url'] = f"/api/analysis/{analysis['id']}/submissions"
+            return datasources, analyses
 
     def get_analysis_submission(self, analysis_id):
-        endpoint = f"/api/v1/analysis-management/analyses/{analysis_id}/submission-groups"
-        results = self.session.get(f'{self.base_url}{endpoint}', headers=self.get_headers('json'),verify=False,)
-        contents = results.json()['content']
-        valid_submissions = []
-        for content in contents:
-            for submission in content['submissions']:
-                valid_submission = {}
-                if submission['status']['value'] == 'IN_PROGRESS' or submission['status']['value'] == 'EXECUTED_PUBLISHED':
-                    valid_submission['id'] = submission["id"]
-                    valid_submission['datasource'] = f"{submission['dataSource']['dataNode']['name']}.{submission['dataSource']['name']}"
-                if "resultFilesCount" in submission.keys() and submission["resultFilesCount"]:
-                    valid_submissions.append(valid_submission)
+        while self.token_is_valid():
+            endpoint = f"/api/v1/analysis-management/analyses/{analysis_id}/submission-groups"
+            results = self.session.get(f'{self.base_url}{endpoint}', headers=self.get_headers('json'),verify=False,)
+            contents = results.json()['content']
+            valid_submissions = []
+            for content in contents:
+                for submission in content['submissions']:
+                    valid_submission = {}
+                    if submission['status']['value'] == 'IN_PROGRESS' or submission['status']['value'] == 'EXECUTED_PUBLISHED':
+                        valid_submission['id'] = submission["id"]
+                        valid_submission['datasource'] = f"{submission['dataSource']['dataNode']['name']}.{submission['dataSource']['name']}"
+                    if "resultFilesCount" in submission.keys() and submission["resultFilesCount"]:
+                        valid_submissions.append(valid_submission)
 
-        return valid_submissions
+            return valid_submissions
 
     def download_temp_submission(self, submission_id):
         cache_key = f"submission_tmp_path_{submission_id}"
@@ -140,7 +151,6 @@ class Importer:
 
         if extracted_dir and os.path.exists(extracted_dir):
             # Already extracted and still exists
-            print('already extracted and still exists')
             extracted_files = []
             for root, _, files in os.walk(extracted_dir):
                 for file in files:
@@ -148,33 +158,33 @@ class Importer:
             return extracted_dir, extracted_files
 
         try:
-            # Download and extract
-            endpoint = f"/api/v1/analysis-management/submissions/{submission_id}/results/all"
-            results = self.session.get(
-                f'{self.base_url}{endpoint}',
-                headers=self.get_headers('zip'),
-                verify=False,
-            )
-            zip_path = os.path.join(self.temp_dir, f"{submission_id}.zip")
+            while self.token_is_valid():  
+                print('downloading')# Download and extract
+                endpoint = f"/api/v1/analysis-management/submissions/{submission_id}/results/all"
+                results = self.session.get(
+                    f'{self.base_url}{endpoint}',
+                    headers=self.get_headers('zip'),
+                    verify=False,
+                )
+                zip_path = os.path.join(self.temp_dir, f"{submission_id}.zip")
 
-            # Save the downloaded ZIP to file
-            with open(zip_path, "wb") as f:
-                f.write(results.content)
-            print(f'downloaded')
+                # Save the downloaded ZIP to file
+                with open(zip_path, "wb") as f:
+                    print('saving the zip file locally')
+                    f.write(results.content)
 
-            # Extract ZIP
-            extract_path = os.path.join(self.temp_dir, f"{submission_id}_extracted")
-            print(f'this is the extract_path: {extract_path}')
-            os.makedirs(extract_path, exist_ok=True)
-            with zipfile.ZipFile(zip_path, 'r') as zip_ref:
-                zip_ref.extractall(extract_path)
-                extracted_files = zip_ref.namelist()
-            print(f'extracted')
-
-            # Cache the path
-            cache.set(cache_key, extract_path, timeout=60 * 60)
-
-            return extract_path, extracted_files
+                # Extract ZIP
+                extract_path = os.path.join(self.temp_dir, f"{submission_id}_extracted")
+                os.makedirs(extract_path, exist_ok=True)
+                with zipfile.ZipFile(zip_path, 'r') as zip_ref:
+                    zip_ref.extractall(extract_path)
+                    extracted_files = zip_ref.namelist()
+                print('extracting zip')
+                # Cache the path
+                
+                cache.set(cache_key, extract_path, timeout=60 * 60)
+                print(f'setting cache to {cache_key} | {extract_path}')
+                return extract_path, extracted_files
 
         except Exception as e:
             print(f"Error: {e}")
@@ -199,13 +209,26 @@ class Importer:
         """
 
         temp_submission_zip_dir, zip_contents = self.download_temp_submission(submission_id)
-        print(f'this is the temp_submission_zip_dir: {temp_submission_zip_dir}')
         analysis_list = self.extract_unique_analysis_tags(temp_submission_zip_dir)
         for analysis in analysis_list:
+            analysis_id = analysis['analysisId']
             analysis['base_estimator_name'] = self.extract_base_estimator_name(temp_submission_zip_dir,analysis['analysisId'])
             analysis['tar'] = self.extract_tar(temp_submission_zip_dir,analysis['analysisId'])  
             analysis['datasource'] = datasource
+            analysis['review_link'] = f'/api/submissions/preview/{datasource}/{submission_id}/{analysis_id}'
         return analysis_list
+    
+    def review_temp_submission_analysis(self, datasource, submission_id, analysis_name):
+        temp_submission_zip_dir, zip_contents = self.download_temp_submission(submission_id)
+        analysis_list = self.extract_unique_analysis_tags(temp_submission_zip_dir)
+        # check if analysis_name exists
+        for zip_content in zip_contents:
+            if analysis_name in zip_content:   
+                print(f'Exists going to spin a celery task')
+            else:
+                print(f'{analysis_name} is not in zip_contenst')
+                print(zip_contents)
+
 
     def extract_unique_analysis_tags(self, submission_dir):
         submission_results_settings_csv_dir = os.path.join(submission_dir, 'my_results','settings.csv')
@@ -247,7 +270,7 @@ class Importer:
         """
         main_r_file_path = os.path.join(submission_dir, 'Main.R')
             
-        pattern = re.compile(r'remotes::install_local\(\s*["\']\./([^"\']+)["\']')
+        pattern = re.compile(r'remotes::install_local\(\s*["\'](?:\./)?([^"\']+)["\']')
         packages = []
 
         with open(main_r_file_path, 'r', encoding='utf-8') as file:
@@ -289,12 +312,6 @@ class Importer:
 
         # Check for duplicate before saving
         relative_name = f"models/submission_{submission_id}.zip"
-        if PLPModel.objects.filter(
-            analysis_folder_name=submission_analysis_id,
-            datasource=datasource,
-            file=relative_name
-        ).exists():
-            return "Duplicate entry found."
 
         # Step 1: Create and save the model without a file
         model = PLPModel(
@@ -311,11 +328,16 @@ class Importer:
         model.save()
 
         # Step 2: Open and let Django handle file saving
-        with open(zip_file_path, 'rb') as f:
-            django_file = File(f)
-            django_file.name = relative_name  # Tell Django exactly where to save it
-            model.file.save(relative_name, django_file, save=True)
-
+        if not default_storage.exists(relative_name):
+            print(f"{relative_name} does not exist, saving new file...")
+            with open(zip_file_path, 'rb') as f:
+                django_file = File(f)
+                model.file.save(relative_name, django_file, save=True)
+        else:
+            print(f"{relative_name} already exists, attaching existing file to model...")
+            # Only associate the file path with the model (without saving a new one)
+            model.file.name = relative_name
+            model.save(update_fields=['file'])
         return "OK"
 
 

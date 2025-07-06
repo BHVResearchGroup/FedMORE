@@ -40,6 +40,11 @@ def preview_analysis_results(request, datasource,submission_id):
     external_response = client.preview_temp_submission(datasource,submission_id)
     return Response(external_response)
 
+@api_view(['GET'])
+@permission_classes({AllowAny})
+def review_analysis(request, datasource,submission_id,analysis_id):
+    external_response = client.review_temp_submission_analysis(datasource,submission_id,analysis_id)
+    return Response(external_response)
 
 @api_view(['GET'])
 @permission_classes({AllowAny})
@@ -118,6 +123,14 @@ class PLPModelViewSet(viewsets.ViewSet):
 
         elif "error" in results.keys():
             return Response(results, status=status.HTTP_400_BAD_REQUEST)
+
+
+    def run_shiny_app(self,pk):
+        model = PLPModel.objects.get(pk=pk)
+        model_file = model.file
+        pass
+        
+
 
 
     def get_task_status(self, request,task_id):

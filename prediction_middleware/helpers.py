@@ -166,7 +166,7 @@ def save_plp_zip(zip_file,model_pk):
     file_path = os.path.join(upload_directory, f'{model_pk}_18.zip')
 
     if os.path.exists(file_path):
-        return {'error': 'File already exists'}
+        os.remove(file_path)
 
     with open(file_path, 'wb') as destination:
         for chunk in zip_file.chunks():
@@ -178,30 +178,36 @@ def save_plp_zip(zip_file,model_pk):
 
 def extract_analysis_folder(pk, destination_dir):
     try:
-        # Optimize query to load only needed fields
         plp_model = PLPModel.objects.only('file', 'analysis_folder_name').get(pk=pk)
-        
         zip_path = plp_model.file.path
         target_folder = plp_model.analysis_folder_name.rstrip('/')
 
-        # Pre-check if zip file exists
         if not os.path.exists(zip_path):
             return {'error': f'ZIP file not found at path: {zip_path}'}
 
-        # Ensure destination directory exists
         os.makedirs(destination_dir, exist_ok=True)
 
-        # Open and filter zip entries to only the target folder
         with zipfile.ZipFile(zip_path, 'r') as zip_ref:
-            prefix = f"{target_folder}/"
+            prefix = f"my_results/{target_folder}/"
             members = [f for f in zip_ref.namelist() if f.startswith(prefix)]
 
             if not members:
                 return {'error': f'Folder "{target_folder}" not found in ZIP'}
 
-            zip_ref.extractall(path=destination_dir, members=members)
+            for member in members:
+                # Strip 'my_results/' prefix
+                relative_path = member[len("my_results/"):]
+                destination_path = os.path.join(destination_dir, relative_path)
 
-        return {'success': True, 'extracted_to': os.path.abspath(destination_dir)}
+                # Create any required directories
+                if member.endswith('/'):
+                    os.makedirs(destination_path, exist_ok=True)
+                else:
+                    os.makedirs(os.path.dirname(destination_path), exist_ok=True)
+                    with zip_ref.open(member) as source_file, open(destination_path, 'wb') as target_file:
+                        target_file.write(source_file.read())
+
+        return {'success': True, 'extracted_to': os.path.abspath(os.path.join(destination_dir, target_folder))}
 
     except PLPModel.DoesNotExist:
         return {'error': f'PLPModel with id {pk} not found'}
@@ -209,6 +215,7 @@ def extract_analysis_folder(pk, destination_dir):
         return {'error': 'Invalid ZIP file format'}
     except Exception as e:
         return {'error': str(e)}
+
 
 
 def prepare_plp_prediction_script(task_id, model_pk):
@@ -231,6 +238,25 @@ def prepare_plp_prediction_script(task_id, model_pk):
         f"plpModel <- loadPlpModel('{model.analysis_folder_name}/plpResult/model')",
         r_script
     )
+
+    # Save the modified script
+    with open(script_path, 'w') as file:
+        file.write(r_script)
+
+
+def prepare_plp_viewer_script(file_path, model_analysis_id):
+    
+    script_path = os.path.join(file_path)
+    with open(script_path, 'r') as file:
+        r_script = file.read()
+    rds_path = os.path.join(file_path, model_analysis_id)
+    # Modify `results` line
+    r_script = re.sub(
+        r"results\s*<-\s*['\"].*?['\"]",
+        f'results <- readRDS("{rds_path}")',
+        r_script
+    )
+
 
     # Save the modified script
     with open(script_path, 'w') as file:
