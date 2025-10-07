@@ -10,13 +10,16 @@ services:
     image: prediction_middleware
     volumes:
       - .:/app
-      - /home/volpym/Desktop/projects/work/llama_ui/models/models/:/app/models
+      - /home/volpym/Desktop/projects/work/llama_ui/models/models/:/app/models\
+      - /var/run/docker.sock:/var/run/docker.sock
       - ./media:/app/media
     expose:
       - "8000"
     env_file:
       - .env
     restart: always
+    networks:
+      - backend
   db: 
     image: postgres:14-alpine
     restart: always
@@ -24,6 +27,8 @@ services:
       - prepare_middleware_postgres_data:/var/lib/postgresql/data
     env_file:
       - .env
+    networks:
+      - backend
 
   nginx:
     restart: always
@@ -37,21 +42,27 @@ services:
       - .:/app
     links:
       - web:web
+    networks:
+      - backend
   redis:
     restart: unless-stopped
     image: redis:latest
     expose:
     - "6379"
-
+    networks:
+      - backend
   celery:
     image: prediction_middleware
+    container_name: prediction_middleware_worker
     command: celery -A PREPARE_predictions worker --loglevel=info
     volumes:
       - .:/app
+      - ./media:/app/media
       - celery_data:/app/celery_logs
       - /var/run/docker.sock:/var/run/docker.sock  # Mount Docker socket to Celery container
     env_file:
       - .env
+    restart: unless-stopped
     depends_on:
       - db
       - redis
@@ -63,11 +74,16 @@ services:
     container_name: middleware-hades
     image: ohdsi/broadsea-hades:4.2.1
     platform: "linux/amd64"
+    restart: unless-stopped
+    expose:
+      - "8787"
+      - "6811"
     volumes:
       - rstudio-home-data:/home
       - ./media:/home/ohdsi/media
       - rstudio-tmp-data:/tmp
-
+    networks:
+      - backend
 
 volumes:
   prepare_middleware_postgres_data:
