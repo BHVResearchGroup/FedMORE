@@ -1,0 +1,94 @@
+version: '3'
+
+services:
+  web:
+    image: health.bhv.iti.gr/v2/prepare_prediction_middleware:v1.0.0
+    command: bash -c "python manage.py makemigrations && python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+    container_name: prediction_middleware_web
+    volumes:
+      - app_folder:/app
+      - app_models:/app/models
+      - /var/run/docker.sock:/var/run/docker.sock
+      - app_media:/app/media
+    expose:
+      - "8000"
+    env_file:
+      - .env
+    restart: always
+    networks:
+      - backend
+  db: 
+    image: postgres:14-alpine
+    restart: always
+    volumes:
+      - prepare_middleware_postgres_data:/var/lib/postgresql/data
+    env_file:
+      - .env
+    networks:
+      - backend
+
+  nginx:
+    restart: always
+    image: health.bhv.iti.gr/v2/prepare_prediction_middleware_nginx:v1.0.0
+    ports:
+      - "8090:443"
+      - "8089:80"
+    volumes:
+      - app_folder:/app
+    links:
+      - web:web
+    networks:
+      - backend
+  redis:
+    restart: unless-stopped
+    image: redis:latest
+    expose:
+    - "6379"
+    networks:
+      - backend
+  celery:
+    image: health.bhv.iti.gr/v2/prepare_prediction_middleware:v1.0.0
+    container_name: prediction_middleware_worker
+    command: celery -A PREPARE_predictions worker --loglevel=info
+    volumes:
+      - app_folder:/app
+      - app_media:/app/media
+      - celery_data:/app/celery_logs
+      - /var/run/docker.sock:/var/run/docker.sock  # Mount Docker socket to Celery container
+    env_file:
+      - .env
+    restart: unless-stopped
+    depends_on:
+      - db
+      - redis
+    networks:
+      - backend
+
+
+  hades:
+    container_name: middleware-hades
+    image: ohdsi/broadsea-hades:4.2.1
+    platform: "linux/amd64"
+    restart: unless-stopped
+    expose:
+      - "8787"
+      - "6811"
+    volumes:
+      - rstudio-home-data:/home
+      - app_media:/home/ohdsi/media
+      - rstudio-tmp-data:/tmp
+    networks:
+      - backend
+
+volumes:
+  prepare_middleware_postgres_data:
+  rstudio-home-data:
+  rstudio-tmp-data:
+  app_media:
+  app_folder:
+  app_models:
+  celery_data:  
+    driver: local
+
+networks:
+  backend:

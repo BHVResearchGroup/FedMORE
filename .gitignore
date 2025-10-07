@@ -2,3 +2,10 @@
 prepare_tmp_*
 .env
 arachne_central_api_testing.ipynb
+media/*
+*.pyc
+*/__pycache__/
+media
+*.zip
+*.ipynb
+PREPARE_predictions/__pycache__/*
