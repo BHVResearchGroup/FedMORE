@@ -5,11 +5,11 @@ from .import_client import Importer
 from .models import PLPModel
 from rest_framework import status, viewsets
 from .serializers import *
-from .helpers import prepare_plp_data_export, save_plp_zip
+from .helpers import prepare_plp_data_export, save_plp_zip, retrieve_model_coefficients
 import os
-from django.http import FileResponse
+from django.http import FileResponse, JsonResponse
 from PREPARE_predictions.settings import MEDIA_ROOT
-from .tasks import get_prediction
+from .tasks import get_prediction, get_custom_prediction
 from celery.result import AsyncResult
 
 client = Importer()
@@ -76,11 +76,10 @@ class PLPModelViewSet(viewsets.ViewSet):
         else:
             return Response({"error":f"PLP Model with id: {pk} not found"},status=400)
     
-    def feature(self, request, pk=None):
-        plp_model = PLPModel.objects.get(pk=pk)
-        if plp_model:        
-            serialized_plp_models = PLPModelSerializer(plp_model)
-            return Response(serialized_plp_models.data)
+    def get_most_important_covariates(self, request, pk=None):
+        if pk:        
+            coefficients = retrieve_model_coefficients(pk)
+            return JsonResponse(coefficients,safe=False)
         else:
             return Response({"error":f"PLP Model with id: {pk} not found"},status=400)
     
@@ -124,6 +123,15 @@ class PLPModelViewSet(viewsets.ViewSet):
         elif "error" in results.keys():
             return Response(results, status=status.HTTP_400_BAD_REQUEST)
 
+
+    def get_prediction_score_w_coefficients(self, request, model_pk):
+        serializer = CoefficientSerializer(data=request.data, many=True)
+        if serializer.is_valid(raise_exception=False):
+            task = get_custom_prediction.apply_async(args=[model_pk, serializer.validated_data])
+        else:
+            return Response(serializer.error_messages, status=status.HTTP_400_BAD_REQUEST)
+
+        return Response({'task_id': task.id})
 
     def run_shiny_app(self,pk):
         model = PLPModel.objects.get(pk=pk)

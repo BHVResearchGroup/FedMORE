@@ -6,6 +6,9 @@ import shutil
 from PREPARE_predictions.settings import MEDIA_ROOT, R_SCRIPT_DIR
 from .models import PLPModel
 import pandas as pd 
+import json
+import sqlite3 as sql
+
 
 def prepare_plp_data_export(plp_model,patient_id):
     
@@ -64,9 +67,7 @@ def unzip_path_as(zip_path, path_in_zip, new_name, output_dir):
 
         # If it's a directory (explicit or implied by path structure)
         is_dir = any(p.startswith(path_in_zip.rstrip('/') + '/') for p in all_paths)
-
         dest_path = os.path.join(output_dir, new_name)
-
         if is_dir:
             os.makedirs(dest_path, exist_ok=True)
             for member in all_paths:
@@ -217,6 +218,46 @@ def extract_analysis_folder(pk, destination_dir):
         return {'error': str(e)}
 
 
+def extract_plpData_folder(pk, destination_dir):
+    try:
+        plp_model = PLPModel.objects.only('file', 'plp_data_path').get(pk=pk)
+        zip_path = plp_model.file.path
+        target_folder = plp_model.plp_data_path.rstrip('/')
+
+        if not os.path.exists(zip_path):
+            return {'error': f'ZIP file not found at path: {zip_path}'}
+
+        os.makedirs(destination_dir, exist_ok=True)
+
+        with zipfile.ZipFile(zip_path, 'r') as zip_ref:
+            prefix = f"{target_folder}/"
+            members = [f for f in zip_ref.namelist() if f.startswith(prefix)]
+            if not members:
+                return {'error': f'Folder "{target_folder}" not found in ZIP'}
+
+            for member in members:
+                # Strip 'my_results/' prefix
+                relative_path = os.path.relpath(member, start=target_folder)
+                destination_path = os.path.join(destination_dir, "plpData", relative_path)
+
+
+                # Create any required directories
+                if member.endswith('/'):
+                    os.makedirs(destination_path, exist_ok=True)
+                else:
+                    os.makedirs(os.path.dirname(destination_path), exist_ok=True)
+                    with zip_ref.open(member) as source_file, open(destination_path, 'wb') as target_file:
+                        target_file.write(source_file.read())
+
+        return {'success': True, 'extracted_to': os.path.abspath(os.path.join(destination_dir, target_folder))}
+
+    except PLPModel.DoesNotExist:
+        return {'error': f'PLPModel with id {pk} not found'}
+    except zipfile.BadZipFile:
+        return {'error': 'Invalid ZIP file format'}
+    except Exception as e:
+        return {'error': str(e)}
+
 
 def prepare_plp_prediction_script(task_id, model_pk):
     model = PLPModel.objects.get(pk=model_pk)
@@ -261,3 +302,99 @@ def prepare_plp_viewer_script(file_path, model_analysis_id):
     # Save the modified script
     with open(script_path, 'w') as file:
         file.write(r_script)
+        
+        
+def retrieve_model_coefficients(plp_model_id):
+    plp_model = PLPModel.objects.get(pk=plp_model_id)
+    file_path = os.path.join(MEDIA_ROOT, str(plp_model.file))
+    results_folder_path = os.path.join('my_results',
+                                       plp_model.analysis_folder_name,
+                                       'plpResult',
+                                       'model',
+                                       )
+    tmp_export_dir = tempfile.TemporaryDirectory(prefix="covariateImportance",)
+    covariates = unzip_path_as(file_path,results_folder_path,'covariates',tmp_export_dir.name)
+    df = pd.read_csv(os.path.join(covariates,'covariateImportance.csv'))
+    df = df.loc[df['covariateValue']>0]
+   # df['covariateName'] = df.apply(lambda x : x['covariateName'].str.split(':')[-1], axis=1)
+    df = df[['covariateId','covariateName','covariateValue','valueAsConceptId']]
+    return df.to_dict(orient='records')
+
+
+
+
+
+class CovariateAdapter:
+    def __init__(self, plp_model, task_id):
+        self.plp_model = plp_model
+        self.file_path = os.path.join(MEDIA_ROOT, str(self.plp_model.file))
+        self.sqlite_file_path = os.path.join(self.plp_model.plp_data_path,'')
+        self.con = None
+        self.cur = None
+        self.task_id = task_id
+
+
+    def prepare_covariates(self,coefficients_json):
+        covariates_path = os.path.join('/home/ohdsi/media/plpData/', self.task_id,
+                                       'features','plpData','covariates') 
+        custom_covariate_script_path = self.copy_custom_covariate_script()
+        print(custom_covariate_script_path)
+        self.update_r_script_config(custom_covariate_script_path,
+                               covariates_path,
+                               covariates_path,
+                               json.dumps(coefficients_json).replace('"', '\\"')
+       )
+
+
+    def copy_custom_covariate_script(self):
+        source_script_path = os.path.join(R_SCRIPT_DIR,'custom_covariates.R')
+        dest_path  = os.path.join(MEDIA_ROOT, 'plpData', self.task_id,
+                                       'features','custom_covariates.R') 
+        shutil.copyfile(source_script_path,dest_path)
+        return dest_path    
+
+    def update_r_script_config(self, script_path, input_zip, output_zip, json_text):
+        """
+        Updates configuration values in an R script.
+        
+        Args:
+            script_path (str): Path to the R script.
+            input_zip (str): New value for input_zip.
+            output_zip (str): New value for output_zip.
+            json_text (str): New value for json_text.
+        """
+        # Read the R script
+        with open(script_path, 'r') as file:
+            r_script = file.read()
+        
+        # Update input_zip
+        r_script = re.sub(
+            r'input_zip\s*<-\s*["\'].*?["\']',
+            f'input_zip <- "{input_zip}"',
+            r_script
+        )
+
+        # Update output_zip
+        r_script = re.sub(
+            r'output_zip\s*<-\s*["\'].*?["\']',
+            f'output_zip <- "{output_zip}"',
+            r_script
+        )
+
+        # Update json_text
+        r_script = re.sub(
+            r'json_text\s*<-\s*["\'].*?["\']',
+            f'json_text <- "{json_text}"',
+            r_script
+        )
+
+        # Write the updated script back
+        with open(script_path, 'w') as file:
+            file.write(r_script)
+
+        print("R script configuration updated successfully.")
+
+        # prepare custom_covariates.R script
+        # execute the custom_covariates.R script
+        #    this will generate the covariate zip
+

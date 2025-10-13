@@ -24,3 +24,12 @@ class PLPModelSerializer(serializers.Serializer):
     
     def get_prediction_score_url(self, object):
         return f"/api/models/{object.pk}/inference/predict"
+    
+class CoefficientSerializer(serializers.Serializer):
+    covariateId = serializers.IntegerField(
+    min_value=0,
+    max_value=9223372036854775807  # 64-bit signed integer limit
+)
+    covariateName = serializers.CharField()
+    covariateValue = serializers.IntegerField(min_value=0, max_value=1)
+    patient_id = serializers.IntegerField()
