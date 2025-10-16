@@ -1,78 +1,95 @@
 version: '3'
 
+networks:
+  backend:
+    driver: bridge
+
 services:
+  db: 
+    image: postgres:14-alpine
+    container_name: prepare_middleware_postgres
+    restart: always
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    env_file:
+      - .env
+    volumes:
+      - prepare_middleware_postgres_data:/var/lib/postgresql/data
+    networks:
+      - backend
+      
   web:
     build: 
       context: .
       dockerfile: Dockerfile
-    command: bash -c "python manage.py makemigrations && python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
-    container_name: prediction_middleware
-    image: prediction_middleware
+    entrypoint: ["./entrypoint.sh"]
+    command: ["web"]
+    # command: bash -c "python manage.py makemigrations && python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+    container_name: prediction_middleware_web
+    # image: prediction_middleware
+    restart: always
+    environment:
+      - DJANGO_SETTINGS_MODULE=PREPARE_predictions.settings
     volumes:
       - .:/app
-      - /home/volpym/Desktop/projects/work/llama_ui/models/models/:/app/models\
       - /var/run/docker.sock:/var/run/docker.sock
-      - ./media:/app/media
     expose:
       - "8000"
-    env_file:
-      - .env
-    restart: always
-    networks:
-      - backend
-  db: 
-    image: postgres:14-alpine
-    restart: always
-    volumes:
-      - prepare_middleware_postgres_data:/var/lib/postgresql/data
+    depends_on:
+      - db
+      - redis
     env_file:
       - .env
     networks:
       - backend
 
   nginx:
-    restart: always
     build: 
-      context: ./nginx
+      context: ./nginx/
       dockerfile: Dockerfile
+    container_name: prediction_middleware_nginx
+    restart: always
     ports:
       - "8090:443"
       - "8089:80"
     volumes:
       - .:/app
-    links:
-      - web:web
+    depends_on:
+      - web
     networks:
       - backend
+
   redis:
-    restart: unless-stopped
     image: redis:latest
+    container_name: prediction_middleware_redis
+    restart: always
     expose:
     - "6379"
     networks:
       - backend
+    
   celery:
-    image: prediction_middleware
+    build: 
+      context: .
+      dockerfile: Dockerfile
     container_name: prediction_middleware_worker
-    command: celery -A PREPARE_predictions worker --loglevel=info
+    command: ['celery']
+    # image: prediction_middleware
+    restart: always
     volumes:
       - .:/app
-      - ./media:/app/media
-      - celery_data:/app/celery_logs
-      - /var/run/docker.sock:/var/run/docker.sock  # Mount Docker socket to Celery container
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      - redis
+      - web
     env_file:
       - .env
-    restart: unless-stopped
-    depends_on:
-      - db
-      - redis
     networks:
       - backend
 
-
   hades:
-    container_name: middleware-hades
     image: ohdsi/broadsea-hades:4.2.1
+    container_name: prediction_middleware_hades
     platform: "linux/amd64"
     restart: unless-stopped
     expose:
@@ -87,10 +104,11 @@ services:
 
 volumes:
   prepare_middleware_postgres_data:
+    driver: local
   rstudio-home-data:
+    driver: local
   rstudio-tmp-data:
+    driver: local
   celery_data:  
     driver: local
 
-networks:
-  backend:

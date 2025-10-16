@@ -14,18 +14,17 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 
-# Build paths inside the project like this: BASE_DIR / 'subdir'.
-BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(BASE_DIR / ".env")
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+load_dotenv(os.path.join(BASE_DIR, ".env"))
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv("SECRET_KEY")
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.getenv("DEBUG")
+DEBUG = os.getenv("DJANGO_DEBUG")
 
 
 ALLOWED_HOSTS = ['*']
@@ -58,13 +57,11 @@ MIDDLEWARE = [
 ]
 
 ROOT_URLCONF = 'PREPARE_predictions.urls'
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TEMPLATE_DIRS = (os.path.join(PROJECT_ROOT, 'templates'),)
 
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': TEMPLATE_DIRS,
+        'DIRS': [os.path.join(BASE_DIR, 'templates')],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -85,10 +82,10 @@ WSGI_APPLICATION = 'PREPARE_predictions.wsgi.application'
 
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': os.getenv('POSTGRES_DB'),
-        'USER': os.getenv('POSTGRES_USER'),
-        'PASSWORD': os.getenv('POSTGRES_PASSWORD'),
+        'ENGINE': os.getenv('DB_ENGINE', default='django.db.backends.postgresql'),
+        'NAME': os.getenv('DB_NAME'),
+        'USER': os.getenv('DB_USER'),
+        'PASSWORD': os.getenv('DB_PASSWORD'),
         'HOST': os.getenv('DB_HOST', default='db'),
         'PORT': os.getenv('DB_PORT', default='5432'),
     }
@@ -179,21 +176,18 @@ LOGGING = {
     },
 }
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-
-# Where uploaded media files will be stored
-MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
 # URL to access media files
 MEDIA_URL = '/media/'
+# Where uploaded media files will be stored
+MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
 
 ARACHNE_USERNAME=os.getenv("ARACHNE_USERNAME")
 ARACHNE_PASSWORD=os.getenv("ARACHNE_PASSWORD")
 ARACHNE_URL=os.getenv("ARACHNE_URL")
 
-# settings.py
-# settings.py
+
 CELERY_BROKER_URL = 'redis://redis:6379/0'
 CELERY_RESULT_BACKEND = 'redis://redis:6379/0'  # URL of the Redis result backend
 CELERY_ACCEPT_CONTENT = ['json']
