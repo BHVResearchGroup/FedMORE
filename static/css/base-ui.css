@@ -1,0 +1,29 @@
+
+:root {
+  --bs-primary: #427FB6 !important;
+  --bs-secondary: #23DB94 !important;
+  --bs-success: #198754 !important;
+  --bs-info: #356692 !important;
+  --bs-warning: #ffc107 !important;
+  --bs-danger: #dc3545 !important;
+  --bs-light: #f8f9fa !important;
+  --bs-dark: #212529 !important;
+}
+
+body{
+  /* background-color: #ebedef; */
+  background-color: #f8f9fa;
+}
+
+.main-container {
+    min-height: 100vh;
+    min-width: 0;
+    width: 100%;
+    transition: all 0.35s ease-in-out;
+}
+
+@media (min-width: 768px) {
+  .border-top-md-down {
+    border-top: none !important;
+  }
+}

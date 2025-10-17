@@ -20,11 +20,12 @@ from django.views.generic import TemplateView
 from django.conf.urls.static import static
 from PREPARE_predictions import settings
 from prediction_middleware import views
+
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('', TemplateView.as_view(template_name='base.html')),
-    path('import', TemplateView.as_view(template_name='import.html')),
-    path('models', TemplateView.as_view(template_name='imported_models.html')),
+    path('', TemplateView.as_view(template_name='base.html'), name='home'),
+    path('import', TemplateView.as_view(template_name='import.html'), name='import'),
+    path('models', TemplateView.as_view(template_name='imported_models.html'), name='imported-models'),
     path('preview_results/<datasource>/<submission_id>', views.preview_analysis),
     path('api/', include('prediction_middleware.urls'), name='get_arachne__organizations'),
 
