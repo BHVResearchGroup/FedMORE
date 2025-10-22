@@ -26,7 +26,9 @@ urlpatterns = [
     path('', TemplateView.as_view(template_name='base.html'), name='home'),
     path('import', TemplateView.as_view(template_name='import.html'), name='import'),
     path('models', TemplateView.as_view(template_name='imported_models.html'), name='imported-models'),
-    path('preview_results/<datasource>/<submission_id>', views.preview_analysis),
+    path('preview_results/<datasource>/<submission_id>', views.preview_analysis), # TODO move to urls.py of prediction_middleware
     path('api/', include('prediction_middleware.urls'), name='get_arachne__organizations'),
+
+    path('demo/', include('demoUI.urls'), name='demo'),
 
 ]+ static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)

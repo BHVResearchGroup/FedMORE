@@ -1,0 +1,305 @@
+{% extends "base.html" %}
+
+{% block style %}
+<style>
+    /* Make all buttons fill their cell evenly */
+    .table td:nth-child(n+3),
+    .table th:nth-child(n+3) {
+        width: 15%;
+    }
+
+    .table th {
+        vertical-align: middle !important;
+    }
+
+    .radio-bar {
+        width: 60%; /* spans last 4 columns (4/6 = 66.66%) */
+    }
+</style>
+<style>
+  .custom-tooltip {
+    position: absolute;
+    background-color: #333;
+    color: #fff;
+    font-size: 0.9rem;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+    z-index: 1000;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="tooltip" class="custom-tooltip px-2 py-3 rounded-3"></div>
+<div class="container-fluid">
+    <div class="d-flex flex-row justify-content-start">
+        <!-- Title Section -->
+        <div class="card my-4 w-100">
+            <div class="card-header bg-light text-primary">
+                <h4>Stroke risk prediction in hypertension</h4>
+            </div>
+            <div class="card-body">
+                <p>The developed prediction models are designed to estimate the risk of ischemic or hemorrhagic stroke (and stroke-related death) in hypertensive patients. Specifically, the models were designed to reflect the effects of the four primary drug categories commonly prescribed for hypertension.</p> 
+                <p>This approach enables clinicians to assess the potential risk of outcomes associated with specific medications and to compare predictive results across different treatment options, thereby supporting more informed clinical decision-making.</p>
+            </div>
+        </div>
+    </div>
+
+   <!-- Radio buttons above last 4 columns -->
+    <div class="radio-bar btn-group d-flex justify-content-between aling-items-center ms-auto mb-2" role="group" aria-label="Term selection">
+        <input type="radio" class="btn-check term-radio" name="term" id="shortTerm" value="short">
+        <label class="btn btn-outline-info" for="shortTerm">Short Term (2 years)</label>
+
+        <input type="radio" class="btn-check term-radio" name="term" id="midTerm" value="mid">
+        <label class="btn btn-outline-info" for="midTerm">Mid Term (5 years)</label>
+
+        <input type="radio" class="btn-check term-radio" name="term" id="longTerm" value="long">
+        <label class="btn btn-outline-info" for="longTerm">Long Term (10 years)</label>
+    </div>
+
+    <table class="table table-bordered text-center align-middle">
+      <thead class="">
+        <tr>
+          <th class="bg-primary">Treatment option</th>
+          <th class="bg-primary">Description</th>
+          <th class="bg-light">Risk of stroke (ischemic or hemorrhagic)</th>
+          <th class="bg-light">Risk of ischemic stroke</th>
+          <th class="bg-light">Risk of hemorrhagic stroke</th>
+          <th class="bg-light">Risk of death by stroke or CVD</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Generate rows -->
+        <!-- Row 1 -->
+        <tr>
+          <td>No treatment</td>
+          <td>The model considers people that have not taken any of the medication included in the four categories</td>
+          <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+          <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+          <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+          <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+        </tr>
+        <!-- Row 2 -->
+        <tr>
+          <td>Antihypertensive agents and combinations</td>
+          <td>Indicative subcategories: Angiotensin II receptor blockers (ARBs), plain (21601823), ACE- inhibitors (21601783)</td>
+          <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+          <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+          <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+          <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+        </tr>
+        <!-- Repeat for 5 more rows -->
+        <tr>
+          <td>Hypolipidemic agents and combinations</td>
+          <td>Indicative subcategories: Statins (21601855), Fibrates (21601864)</td>
+          <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+          <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+          <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+          <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+        </tr>
+        <tr>
+          <td>Anti diabetic agents and combinations</td>
+          <td>Indicative subcategories: Biguanides (21600745), GLP-1 (1123618) </td>
+          <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+          <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+          <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+          <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+        </tr>
+        <tr>
+          <td>Antithrombotic agents</td>
+          <td>Indicative subcategories: Direct thrombin inhibitors (21601019), Antiplatelet (21600985)</td>
+          <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+          <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+          <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+          <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+        </tr>
+        <tr>
+          <td>[All drugs]</td>
+          <td>Categories 1,2, 3 and 4</td>
+          <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+          <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+          <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+          <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="d-flex flex-row justify-content-end">
+        <button id="risk-estimate-btn" class="btn btn-outline-secondary btn-lg" disabled>Gemerate Risk Estimate</button>
+        <button id="patient-analysis-btn" class="btn btn-outline-secondary btn-lg d-none" disabled>Go to the patient analysis engine</button>
+    </div>
+
+    <div class="d-flex flex-row justify-content-start">
+        <!-- Title Section -->
+        <div class="card my-4 w-100">
+            <div class="card-body">
+                <h4 class="text-dark">About the models</h4>
+                <p>These models are developed using longitudinal cohort data and incorporate a wide range of variables, including:</p> 
+                <ul>
+                  <li>Demographic factors (e.g. age, sex)</li>
+                  <li>Clinical characteristics (e.g. blood pressure, comorbidities)</li>
+                  <li>Biochemical markers (e.g. cholesterol levels, kidney function)</li>
+                  <li>Medication exposure over time</li>
+                </ul>
+                <p>The models have undergone evaluation using a dedicated bias and fairness assessment framework to identify and mitigate potential disparities across population subgroups.</p>
+                <p>For more information, including detailed model specifications, performance metrics, and fairness assessments, please visit the <a href="#" class="fw-bold text-primary">PREPARE Middleware</a></p>
+            </div>
+        </div>
+    </div>
+    <div class="d-flex flex-row justify-content-start mb-3">
+        <div class="card rounded-5" style="border-style: dashed !important;">
+            <div class="card-body">
+                <p><span class="text-dark fw-bold">Disclaimer:</span> This Clinical Decision Support System (CDSS) has been developed as part of a research initiative. While every effort has been made to ensure the accuracy, relevance, and timeliness of the information provided, the consortium makes no guarantees regarding its completeness, reliability, or current applicability in clinical practice. The information presented by this tool is intended to support — not replace — clinical judgment. Users are advised to interpret the outputs in the context of their own clinical expertise and patient-specific considerations. Any errors or issues brought to our attention will be addressed as appropriate, within the scope of the project. The consortium reserves the right to modify or update the content at any time without prior notice. The consortium accepts no responsibility or liability for any loss, harm, or adverse outcome resulting directly or indirectly from the use of this tool or reliance on its outputs.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block script %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const tooltip = document.getElementById('tooltip');
+    const buttons = document.querySelectorAll('.select-btn');
+    const radios = document.querySelectorAll('.term-radio');
+    const riskEstimateBtn = document.getElementById('risk-estimate-btn');
+    const patientAnalysisBtn = document.getElementById('patient-analysis-btn');
+
+    // Helper to check if at least one is selected
+    function updateRiskEstimateButton() {
+      const anySelected = Array.from(buttons).some(btn => btn.classList.contains('selected'));
+      riskEstimateBtn.disabled = !anySelected;
+    }
+
+    // Initially disable all buttons
+    buttons.forEach(btn => {
+        btn.disabled = true;
+        btn.classList.add('opacity-50');
+    });
+
+    // Handle select button clicks
+    buttons.forEach(button => {
+        button.addEventListener('click', function() {
+            if (!this.disabled) {
+                this.classList.toggle('selected');
+                this.classList.toggle('btn-outline-secondary');
+                this.classList.toggle('btn-secondary');
+                this.textContent = this.classList.contains('selected') ? 'Selected' : 'Select';
+                updateRiskEstimateButton();
+            }
+        });
+
+    });
+
+    // Handle radio changes
+    radios.forEach(radio => {
+        radio.addEventListener('change', function() {
+            const value = this.value;
+
+            // 🔹 Reset all buttons (disable + remove selections)
+            buttons.forEach(btn => {
+                btn.disabled = true;
+                btn.classList.remove('selected', 'btn-secondary');
+                btn.classList.add('btn-outline-dark', 'opacity-50');
+                btn.textContent = 'Select';
+            });
+
+            // 🔹 Enable allowed buttons based on selection
+            const rows = document.querySelectorAll('tbody tr');
+            rows.forEach(row => {
+                if (value === 'short') {
+                    enableButtons(row, [3]);
+                } else if (value === 'mid') {
+                    enableButtons(row, [3, 4]);
+                } else if (value === 'long') {
+                    enableButtons(row, [3, 4, 5, 6]);
+                }
+            });
+            updateRiskEstimateButton();
+        });
+    });
+
+    // Helper to enable specific column buttons in a row
+    function enableButtons(row, columns) {
+        columns.forEach(col => {
+            const cell = row.querySelector(`td:nth-child(${col}) .select-btn`);
+            if (cell) {
+                cell.disabled = false;
+                cell.classList.remove('opacity-50');
+                cell.classList.remove('btn-outline-dark');
+                cell.classList.add('btn-outline-secondary')
+            }
+        });
+    }
+
+
+    // 🔹 Handle risk estimate button click
+    riskEstimateBtn.addEventListener('click', function() {
+        radios.forEach(radio => radio.disabled = true); // disable radios
+
+        buttons.forEach(btn => {
+            if (btn.classList.contains('selected')) {
+                btn.textContent = 'XX%';   // replace text
+                btn.classList.remove('selected', 'btn-secondary', 'select-btn');
+                btn.classList.add('btn-outline-secondary', 'prediction-button'); // optional highlight
+                btn.disabled = false;
+
+                // 🔹 Remove all previous listeners using cloneNode
+                const newBtn = btn.cloneNode(true);
+                btn.replaceWith(newBtn);
+
+                // Add click listener: mutually exclusive selection
+                newBtn.addEventListener('click', function() {
+                    // Deselect all other prediction buttons
+                    const allPredictionButtons = document.querySelectorAll('.prediction-button');
+                    allPredictionButtons.forEach(pb => {
+                        pb.classList.remove('btn-secondary');
+                        pb.classList.add('btn-outline-secondary');
+                    });
+
+                    // Select this one
+                    newBtn.classList.remove('btn-outline-secondary');
+                    newBtn.classList.add('btn-secondary');
+
+                    patientAnalysisBtn.disabled = false;
+                });
+
+                // 🔹 Tooltip hover
+                newBtn.addEventListener('mouseenter', function(e) {
+                    tooltip.innerHTML = `
+                    <ul>
+                        <li>The patient has a XX% risk to experience the outcome in the given time.</li>
+                        <li>[X] people from this cohort [N=Y people] experienced a [stroke] within [Z] years of getting [a diagnosis].</li>
+                    </ul>
+                    `;
+                    const rect = newBtn.getBoundingClientRect();
+                    tooltip.style.top = (rect.top - tooltip.offsetHeight - 5 + window.scrollY) + 'px';
+                    tooltip.style.left = (rect.left + rect.width/2 - tooltip.offsetWidth/2 + window.scrollX) + 'px';
+                    tooltip.style.opacity = 1;
+                });
+
+                newBtn.addEventListener('mouseleave', function() {
+                    tooltip.style.opacity = 0;
+                });
+
+            } else {
+                // remove other buttons
+                btn.remove();
+            }
+        });
+        // Optionally disable risk button after click
+        riskEstimateBtn.remove();
+        patientAnalysisBtn.classList.remove('d-none');
+    });
+
+    // Enable and redirect
+    patientAnalysisBtn.addEventListener('click', function() {
+        // Redirect to Django view
+        window.location.href = "{% url 'demoUI:patient-analysis-engine' %}";
+    });
+
+});
+</script>
+
+{% endblock %}

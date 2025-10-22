@@ -1,6 +1,7 @@
 from django.urls import path
 from .api import *
 
+# TODO add app_name = 'prediction_middleware' 
 urlpatterns = [
     path('organizations/', get_organizations, name='get-organizations'),
     path('studies/', get_studies, name='get-studies'),

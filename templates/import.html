@@ -10,6 +10,12 @@
       background-color: var(--bs-secondary);
       cursor: pointer;
     }
+
+    .view-in-arachne-link:hover {
+      text-decoration: underline !important;
+      color: var(--bs-secondary)!important;
+      transition: ease-in-out 0.25s;
+    }
 </style>
 {% endblock %}
 
@@ -30,26 +36,20 @@
         <span class="visually-hidden">Loading...</span>
       </div>
     </div>
-</div>
+  </div>
 
-
-
-<!-- Modal -->
-<div class="modal fade" id="staticBackdrop" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
-  <div class="modal-dialog modal-xl">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title" id="staticBackdropLabel">Modal title</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body">
-        <div class="spinner-grow text-primary" role="status">
-          <span class="sr-only"></span>
+  <!-- Modal -->
+  <div class="modal fade" id="staticBackdrop" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="staticBackdropLabel"></h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
+        <div class="modal-body"></div>
       </div>
     </div>
   </div>
-</div>
 {% endblock%}
 
 {% block script %}
@@ -60,79 +60,85 @@
 
     studies.forEach(study => {
       if (study.status.name === "Active") {
-        for (let i = 0; i < 3; i++) {
-          const cardHtml = `
-            <div class="col d-flex">
-              <div class="card flex-fill h-100 shadow-sm">
-                <div class="card-header bg-secondary text-light">
-                  <h5 class="card-title mb-0">${study.title}</h5>
-                </div>
-                <div class="card-body d-flex h-100 flex-column text-start">
-                  <div>
-                    <h6 class="card-subtitle mb-2 text-muted">Datasources:</h6>
-                    <div id="datasources-list-${study.id}" class="d-flex flex-wrap gap-2"></div>
-                  </div>
-
-                  <div class="mt-3">
-                    <h6 class="card-subtitle mb-2 text-muted">Analyses:</h6>
-                    <div id="analyses-list-${study.id}" class="d-flex flex-wrap gap-2"></div>
-                  </div>
+        const cardHtml = `
+          <div class="col d-flex">
+            <div class="card flex-fill h-100 shadow-sm">
+              <div class="card-header bg-secondary text-light">
+                <h5 class="card-title mb-0">${study.title}</h5>
+              </div>
+              <div class="card-body d-flex h-100 flex-column text-start">
+                <div>
+                  <h6 class="card-subtitle mb-2 text-muted">Datasources:</h6>
+                  <div id="datasources-list-${study.id}" class="d-flex flex-wrap gap-2"></div>
                 </div>
 
-                <div class="card-footer bg-primary text-center">
-                  <a href="${study.arachne_url}" class="text-decoration-none text-light" target="_blank">View in Arachne Central</a>
+                <div class="mt-3">
+                  <h6 class="card-subtitle mb-2 text-muted">Analyses:</h6>
+                  <div id="analyses-list-${study.id}" class="d-flex flex-wrap gap-2"></div>
                 </div>
               </div>
+
+              <div class="card-footer bg-primary text-center">
+                <a href="${study.arachne_url}" class="text-decoration-none text-light view-in-arachne-link" target="_blank">View in Arachne Central</a>
+              </div>
             </div>
-          `;
-            
-          // Append the generated card to the container
-          document.getElementById('study-cards-container').insertAdjacentHTML('beforeend', cardHtml);
+          </div>
+        `;
+          
+        // Append the generated card to the container
+        document.getElementById('study-cards-container').insertAdjacentHTML('beforeend', cardHtml);
 
-          // Populate Datasources List with clickable tags
-          const datasourcesList = document.getElementById(`datasources-list-${study.id}`);
-          study.datasources.forEach(datasource => {
-            if (datasource.status === "APPROVED") {
-              const link = document.createElement('a');
-              link.className = 'badge rounded-pill text-decoration-none px-3 py-2';
-              link.href = datasource.arachne_url;
-              link.textContent = `${datasource.dataNode.name}.${datasource.name} `;
-              link.target = '_blank';
-              datasourcesList.appendChild(link);
-            }
-          });
-
-          // Populate Analyses List with clickable tags
-          const analysesList = document.getElementById(`analyses-list-${study.id}`);
-          study.analyses.forEach(analysis => {
+        // Populate Datasources List with clickable tags
+        const datasourcesList = document.getElementById(`datasources-list-${study.id}`);
+        study.datasources.forEach(datasource => {
+          if (datasource.status === "APPROVED") {
             const link = document.createElement('a');
-            link.className = 'badge analysis-badge rounded-pill text-decoration-none px-3 py-2';
-            link.id = analysis.id
-            link.innerHTML = `${analysis.title} <i class="bi bi-search ms-2"></i>`;
+            link.className = 'badge rounded-pill text-decoration-none px-3 py-2';
+            link.href = datasource.arachne_url;
+            link.textContent = `${datasource.dataNode.name}.${datasource.name} `;
             link.target = '_blank';
-            link.setAttribute('data-bs-toggle', 'modal');
-            link.setAttribute('data-bs-target', '#staticBackdrop');
-            analysesList.appendChild(link);
-          });
-        }
+            datasourcesList.appendChild(link);
+          }
+        });
+
+        // Populate Analyses List with clickable tags
+        const analysesList = document.getElementById(`analyses-list-${study.id}`);
+        study.analyses.forEach(analysis => {
+          const link = document.createElement('a');
+          link.className = 'badge analysis-badge-link rounded-pill text-decoration-none px-3 py-2';
+          link.id = analysis.id
+          link.innerHTML = `${analysis.title} <i class="bi bi-search ms-2"></i>`;
+          link.target = '_blank';
+          link.setAttribute('data-bs-toggle', 'modal');
+          link.setAttribute('data-bs-target', '#staticBackdrop');
+          analysesList.appendChild(link);
+        });
       }
     });
   });
 
-  $(document).on('click', '.analysis-badge', function () {
-      currentId = $(this).closest('a').attr('id');
+  $(document).on('click', '.analysis-badge-link', function () {
+      currentId = $(this).attr('id');
   });
+
   
   // When modal is shown, make AJAX request using currentId
   $('#staticBackdrop').on('shown.bs.modal', function () {
+    const $modal = $(this);
+    const $modalBody = $modal.find('.modal-body');
+    const $modalTitle = $modal.find('.modal-title');
+    
     if (currentId) {
+      $modalTitle.text(`Loading analysis #${currentId}...`);
+      $modalBody.html('<div class="text-center py-3"><div class="spinner-border text-primary" role="status"></div></div>');
+
       $.ajax({
-        url: '/api/analysis/' + currentId + '/submissions',
+        url: "{% url 'get-analysis-submissions' 0 %}".replace('0', currentId),
         method: 'GET',
         success: function (submissions) {
           let html = '';
-          $('.modal-title').text('Analysis: '+currentId)
           submissions.forEach(submission => {
+            // TODO needs fixing
             html += `
               <div class="card mb-3">
                 <div class="card-header d-flex justify-content-between align-items-center text-light">
@@ -145,23 +151,27 @@
               </div>
             `;
           });
-          $('.modal-body').html(html); // Set all content at once
-  
-          // Reinitialize Bootstrap Icons after the modal content is updated
-          $('.modal-body').find('.bi').each(function() {
-            // Manually trigger the icon rendering again
-            const icon = $(this);
-            icon.addClass('bi-' + icon.attr('class').split(' ')[1]);
-          });
+
+          $modalTitle.text(`Analysis: ${currentId}`);
+          $modalBody.html(html);
         },
-        error: function () {
-          $('.modal-body').html('Error loading data.');
+        error: function (xhr, status, error) {
+          console.error("Error fetching submissions:", error);
+          $modalTitle.text(`Analysis: ${currentId}`);
+          $modalBody.html('<p class="text-danger"> Failed to load submissions.</p>');
         }
       });
     }
   });
-  
 
+  // When modal is hidden, clear title and body
+  $('#staticBackdrop').on('hidden.bs.modal', function () {
+    const $modal = $(this);
+    $modal.find('.modal-title').empty();
+    $modal.find('.modal-body').empty();
+  });
+  
+  // TODO needs fixing
   function fetchDataAndRenderTable(id) {
     $.ajax({
       url: '/api/submissions/preview/' + id, // Replace with your actual endpoint

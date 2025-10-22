@@ -43,7 +43,8 @@ INSTALLED_APPS = [
     'crispy_forms',
     'bootstrap5',
     'compressor',
-    'prediction_middleware'
+    'prediction_middleware',
+    'demoUI',
 ]
 
 MIDDLEWARE = [
