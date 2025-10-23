@@ -1,0 +1,37 @@
+<span class="badge bg-info fs-5">{{ time_at_risk }}</span>
+
+<table class="table table-bordered text-center align-middle mt-2">
+    <thead class="">
+        <tr>
+            <th class="bg-primary">Treatment option</th>
+            <th class="bg-primary">Description</th>
+            <th class="bg-primary">Adjustable parameters</th>
+            <th class="bg-light">Risk of ischemic stroke</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for option in treatment_options %}
+        <tr>
+            <td>{{ option.treatment }} {% if option.baseline %}<span class="badge rounded-pill bg-primary">Baseline </span>{% else %}<span class="badge rounded-pill bg-secondary">Modified</span>{% endif %}</td>
+            <td>{{ option.description }}</td>
+            <td>
+                {% for key, param in option.adjustable_params.items %}
+                <div class="d-flex justify-content-between align-items-center mb-1 flex-wrap">
+                    <span class="fw-bold">{{ key }}</span>
+                    <span class="badge text-center {% if param.value == 'yes' %}bg-secondary{% else %}bg-primary{% endif %}" 
+                        style="flex-basis: 50px; flex-shrink: 0;">
+                        {{ param.value|capfirst }}
+                    </span>
+                </div>
+                {% endfor %}
+            </td>
+            <td><button class="btn btn-lg w-100 btn-outline-secondary prediction-btn">{{ option.prediction }}</button></td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<div class="d-flex flex-row justify-content-end flex-wrap gap-2">
+    <a id="edit-params-btn"  href="{% url 'demoUI:patient-analysis-engine' %}" class="btn btn-outline-primary btn-lg">Edit adjustable parameters</a>
+    <a id="patient-stratification-btn"  href="{% url 'demoUI:patient-stratification' %}" class="btn btn-outline-secondary btn-lg">Return to patient stratification</a>
+</div>

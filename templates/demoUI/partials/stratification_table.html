@@ -1,0 +1,84 @@
+
+<!-- Radio buttons above last 4 columns -->
+<div class="radio-bar btn-group d-flex justify-content-between aling-items-center ms-auto mb-2" role="group" aria-label="Term selection">
+    <input type="radio" class="btn-check term-radio" name="term" id="shortTerm" value="short">
+    <label class="btn btn-outline-info" for="shortTerm">Short Term (2 years)</label>
+
+    <input type="radio" class="btn-check term-radio" name="term" id="midTerm" value="mid">
+    <label class="btn btn-outline-info" for="midTerm">Mid Term (5 years)</label>
+
+    <input type="radio" class="btn-check term-radio" name="term" id="longTerm" value="long">
+    <label class="btn btn-outline-info" for="longTerm">Long Term (10 years)</label>
+</div>
+
+<table class="table table-bordered custom-striped text-center align-middle">
+    <thead class="">
+    <tr>
+        <th class="bg-primary">Treatment option</th>
+        <th class="bg-primary">Description</th>
+        <th class="bg-light">Risk of stroke (ischemic or hemorrhagic)</th>
+        <th class="bg-light">Risk of ischemic stroke</th>
+        <th class="bg-light">Risk of hemorrhagic stroke</th>
+        <th class="bg-light">Risk of death by stroke or CVD</th>
+    </tr>
+    </thead>
+    <tbody>
+    <!-- Generate rows -->
+    <!-- Row 1 -->
+    <tr>
+        <td>No treatment</td>
+        <td>The model considers people that have not taken any of the medication included in the four categories</td>
+        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+    </tr>
+    <!-- Row 2 -->
+    <tr>
+        <td>Antihypertensive agents and combinations</td>
+        <td>Indicative subcategories: Angiotensin II receptor blockers (ARBs), plain (21601823), ACE- inhibitors (21601783)</td>
+        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+    </tr>
+    <!-- Repeat for 5 more rows -->
+    <tr>
+        <td>Hypolipidemic agents and combinations</td>
+        <td>Indicative subcategories: Statins (21601855), Fibrates (21601864)</td>
+        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+    </tr>
+    <tr>
+        <td>Anti diabetic agents and combinations</td>
+        <td>Indicative subcategories: Biguanides (21600745), GLP-1 (1123618) </td>
+        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+    </tr>
+    <tr>
+        <td>Antithrombotic agents</td>
+        <td>Indicative subcategories: Direct thrombin inhibitors (21601019), Antiplatelet (21600985)</td>
+        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+    </tr>
+    <tr>
+        <td>[All drugs]</td>
+        <td>Categories 1,2, 3 and 4</td>
+        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
+    </tr>
+    </tbody>
+</table>
+
+<div class="d-flex flex-row justify-content-end">
+    <button id="risk-estimate-btn" class="btn btn-outline-secondary btn-lg" disabled>Gemerate Risk Estimate</button>
+    <a id="patient-analysis-btn"  href="{% url 'demoUI:patient-analysis-engine' %}" class="btn btn-outline-secondary btn-lg d-none">Go to the patient analysis engine</a>
+</div>
