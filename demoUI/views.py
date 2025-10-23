@@ -11,11 +11,11 @@ def patient_stratification(request):
 
 def patient_analysis_engine(request):
     adjustable_params = {
-        'systolic blood pressure': {'description': 'greater than X mmHg, less than Y mmHg', 'value': 'yes'},
-        'LDL Cholesterol': {'description': 'greater than X, less than Y', 'value': 'no'},
-        'Smoking status': {'description': 'smoker/non-smoker', 'value': 'yes'},
-        'BMI': {'description': 'greater than X, less than Y', 'value': 'yes'},
-        'age': {'description': 'greater than X years, less than Y years', 'value': 'no'},
+        'systolic blood pressure': {'description': 'greater than X mmHg', 'value': 'yes'},
+        'LDL Cholesterol': {'description': 'less than Y', 'value': 'no'},
+        'Smoking status': {'description': 'smoker', 'value': 'yes'},
+        'BMI': {'description': 'less than Y', 'value': 'yes'},
+        'age': {'description': 'greater than X years', 'value': 'no'},
     }
     context = {
         'view_name': 'analysis_engine',
@@ -26,11 +26,11 @@ def patient_analysis_engine(request):
 
 def patient_analysis_engine_predictions(request):
     base_params = {
-        'systolic blood pressure': {'description': 'greater than X mmHg, less than Y mmHg', 'value': 'yes'},
-        'LDL Cholesterol': {'description': 'greater than X, less than Y', 'value': 'no'},
-        'Smoking status': {'description': 'smoker/non-smoker', 'value': 'yes'},
-        'BMI': {'description': 'greater than X, less than Y', 'value': 'yes'},
-        'age': {'description': 'greater than X years, less than Y years', 'value': 'no'},
+        'systolic blood pressure': {'description': 'greater than X mmHg', 'value': 'yes'},
+        'LDL Cholesterol': {'description': 'less than Y', 'value': 'no'},
+        'Smoking status': {'description': 'smoker', 'value': 'yes'},
+        'BMI': {'description': 'less than Y', 'value': 'yes'},
+        'age': {'description': 'greater than X years', 'value': 'no'},
     }
 
     selected_values = request.GET.dict()
