@@ -12,10 +12,10 @@ def patient_stratification(request):
     ]
     target_cohorts = {
         'No treatment': {'description': 'The model considers people that have not taken any of the medication included in the four categories', 'subcategories': []},
-        'Antihypertensive agents and combinations': {'description': 'Indicative subcategories: Angiotensin II receptor blockers (ARBs), plain (21601823), ACE- inhibitors (21601783)', 'subcategories': ['ARBs', '21601823', '21601783']},
-        'Hypolipidemic agents and combinations': {'description': 'Indicative subcategories: Statins (21601855), Fibrates (21601864)', 'subcategories': ['21601855', '21601664']},
-        'Anti diabetic agents and combinations': {'description': 'Indicative subcategories: Biguanides (21600745), GLP-1 (1123618)', 'subcategories': ['21600745', '1123618']},
-        'Antithrombotic agents': {'description': 'Direct thrombin inhibitors (21601019), Antiplatelet (21600985)', 'subcategories': ['21601019', '21600985']},
+        'Antihypertensive agents and combinations': {'description': 'Indicative subcategories: Angiotensin II receptor blockers (ARBs), plain (21601823), ACE- inhibitors (21601783)', 'subcategories': [{'Angiotensin II receptor blockers': '(ARBs)'}, {'plain': '21601823'}, {'ACE- inhibitors': '21601783'}]},
+        'Hypolipidemic agents and combinations': {'description': 'Indicative subcategories: Statins (21601855), Fibrates (21601864)', 'subcategories': [{'Statins': '21601855'}, {'Fibrates': '21601864'}]},
+        'Anti diabetic agents and combinations': {'description': 'Indicative subcategories: Biguanides (21600745), GLP-1 (1123618)', 'subcategories': [{'Biguanides': '21600745'}, {'GLP-1': '1123618'}]},
+        'Antithrombotic agents': {'description': 'Direct thrombin inhibitors (21601019), Antiplatelet (21600985)', 'subcategories': [{'Direct thrombin inhibitors':'21601019'}, {'Antiplatelet': '21600985'}]},
         'All drugs': {'description': 'Categories 1,2, 3 and 4', 'subcategories': []}
     }
 
@@ -56,26 +56,21 @@ def patient_analysis_engine_predictions(request):
 
     for key, info in base_params.items():
         slug = slugify(key)
-        selected_value = selected_values.get(slug, 'no')  # default if missing
+        selected_value = selected_values.get(slug)  # default if missing
         adjustable_params[key] = {
             'description': info['description'],
-            'value': selected_value
+            'modified_value': selected_value,
+            'baseline_value': info['value']
         }
 
     treatment_options = [
         {
             'treatment': 'Antihypertensive agents and combinations',
             'description': 'Indicative subcategories: Angiotensin II receptor blockers (ARBs), plain (21601823), ACE- inhibitors (21601783)',
-            'adjustable_params': base_params,
-            'prediction': 'XX%',
-            'baseline': True
-        },
-        {
-            'treatment': 'Antihypertensive agents and combinations',
-            'description': 'Indicative subcategories: Angiotensin II receptor blockers (ARBs), plain (21601823), ACE- inhibitors (21601783)',
-            'adjustable_params': adjustable_params,
-            'prediction': 'YY%',
-            'baseline': False
+            'base_params': base_params,
+            'modified_params': adjustable_params,
+            'baseline_prediction': 'XX%',
+            'modified_prediction': 'YY%',
         }
     ]
 

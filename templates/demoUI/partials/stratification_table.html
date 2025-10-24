@@ -47,15 +47,17 @@
 
             <!-- Subcategory rows (hidden by default) -->
             {% for subcat in data.subcategories %}
-            <tr class="collapse" id="group-{{ forloop.parentloop.counter }}">
-                <td class="">{{ subcat }}</td>
-                <td class="text-muted">No description</td>
-                {% for outcome in outcomes %}
-                    <td>
-                        <button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button>
-                    </td>
+                {% for key, value in subcat.items %}
+                    <tr class="collapse" id="group-{{ forloop.parentloop.parentloop.counter }}">
+                        <td>{{ key }}</td>
+                        <td class="text-muted">{{ key }} {{ value }}</td>
+                        {% for outcome in outcomes %}
+                            <td>
+                                <button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button>
+                            </td>
+                        {% endfor %}
+                    </tr>
                 {% endfor %}
-            </tr>
             {% endfor %}
         {% endfor %}
     </tbody>

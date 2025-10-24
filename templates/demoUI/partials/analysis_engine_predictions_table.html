@@ -1,38 +1,63 @@
 <span class="badge bg-info fs-5">{{ time_at_risk }}</span>
 
-<table class="table table-bordered text-center align-middle mt-2">
+<table class="table table-bordered text-center align-middle mt-2"  style="table-layout: fixed; width: 100%;">
     <thead class="">
-        <tr>
-            <th class="bg-primary">Treatment option</th>
-            <th class="bg-primary">Description</th>
-            <th class="bg-primary">Adjustable parameters</th>
-            <th class="bg-light">Risk of ischemic stroke</th>
+        <tr class="">
+            <th class="bg-primary text-light" style="width: 30;">Treatment option</th>
+            <th class="bg-primary text-light" style="width: 30;">Description</th>
+            <th class="bg-primary text-light" style="width: 40;">Adjustable parameters</th>
         </tr>
     </thead>
     <tbody>
         {% for option in treatment_options %}
         <tr>
-            <td>{{ option.treatment }} {% if option.baseline %}<span class="badge rounded-pill bg-primary">Baseline </span>{% else %}<span class="badge rounded-pill bg-secondary">Modified</span>{% endif %}</td>
+            <td>{{ option.treatment }}</td>
             <td>{{ option.description }}</td>
-            <td>
-                {% for key, param in option.adjustable_params.items %}
-                <div class="d-flex justify-content-between align-items-center mb-1 flex-wrap">
-                    <div class="d-flex flex-column flex-wrap gap-1 justify-content-start align-items-start">
-                        <span class="fw-bold">{{ key }}</span>
-                        <span class="text-muted">{{ param.description }} </span>
-                    </div>
-                    
-                    <span class="badge text-center {% if param.value == 'yes' %}bg-secondary{% else %}bg-primary{% endif %}" 
-                        style="flex-basis: 50px; flex-shrink: 0;">
-                        {{ param.value|capfirst }}
-                    </span>
-                </div>
-                {% if not forloop.last %}
-                    <hr class="my-1 py-0">
-                {% endif %}
-                {% endfor %}
+            <td class="p-0 m-0">
+                <table class="table p-0 m-0 w-100" style="table-layout: fixed; width: 100%;">
+                    <thead>
+                        <th style="width: 50;"></th>
+                        <th class="bg-light text-dark text-center" style="width: 25;">Baseline values</th>
+                        <th class="bg-primary text-light text-center" style="width: 25;">Modified values</th>
+                    </thead>
+                    <tbody>
+                        {% for key, param in option.modified_params.items %}
+                        <tr>
+                            <!-- Base parameter description -->
+                            <td class="text-start">
+                                <span class="fw-bold">{{ key }}</span><br>
+                                <span class="text-muted">{{ param.description }}</span>
+                            </td>
+
+                            <!-- Base parameter value -->
+                            <td class="text-center align-middle">
+                                <span class="badge {% if param.baseline_value == 'yes' %}bg-secondary{% else %}bg-primary{% endif %}" 
+                                    style="width: 50px;">
+                                    {{ param.baseline_value|capfirst }}
+                                </span>
+                            </td>
+
+                            <!-- Modified parameter value -->
+                            <td class="text-center align-middle">
+                                <span class="badge {% if param.modified_value == 'yes' %}bg-secondary{% else %}bg-primary{% endif %}" 
+                                    style="width: 50px;">
+                                    {{ param.modified_value|capfirst }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        <tr>
+                            <td class="bg-secondary text-dark fw-bold text-start align-middle">Risk estimate</td>
+                            <td class="bg-light">
+                                <button class="btn btn-lg w-100 btn-outline-secondary prediction-btn">{{ option.baseline_prediction }}</button>
+                            </td>
+                            <td class="bg-light">
+                                <button class="btn btn-lg w-100 btn-outline-secondary prediction-btn">{{ option.modified_prediction }}</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
             </td>
-            <td><button class="btn btn-lg w-100 btn-outline-secondary prediction-btn">{{ option.prediction }}</button></td>
         </tr>
         {% endfor %}
     </tbody>
