@@ -17,12 +17,19 @@
             <td>
                 {% for key, param in option.adjustable_params.items %}
                 <div class="d-flex justify-content-between align-items-center mb-1 flex-wrap">
-                    <span class="fw-bold">{{ key }}</span>
+                    <div class="d-flex flex-column flex-wrap gap-1 justify-content-start align-items-start">
+                        <span class="fw-bold">{{ key }}</span>
+                        <span class="text-muted">{{ param.description }} </span>
+                    </div>
+                    
                     <span class="badge text-center {% if param.value == 'yes' %}bg-secondary{% else %}bg-primary{% endif %}" 
                         style="flex-basis: 50px; flex-shrink: 0;">
                         {{ param.value|capfirst }}
                     </span>
                 </div>
+                {% if not forloop.last %}
+                    <hr class="my-1 py-0">
+                {% endif %}
                 {% endfor %}
             </td>
             <td><button class="btn btn-lg w-100 btn-outline-secondary prediction-btn">{{ option.prediction }}</button></td>

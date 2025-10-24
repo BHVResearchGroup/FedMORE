@@ -39,6 +39,10 @@
         background-color: #ffffff; /* white for even rows */
     }
 </style>
+
+<style>
+
+</style>
 {% endblock %}
 
 {% block content %}
@@ -93,6 +97,19 @@
 {% block script %}
 {% if view_name == 'stratification' %}
     <script src="{% static 'js/stratification_table.js' %}"></script>
+    <script>
+        const toggleModels = document.querySelectorAll('.toggle-models');
+
+        toggleModels.forEach(toggle => {
+            toggle.addEventListener('click', () => {
+                if (toggle.textContent.includes('more')) {
+                    toggle.innerHTML = 'See less models &#9652;'; // ▴
+                } else {
+                    toggle.innerHTML = 'See more models &#9662;'; // ▾
+                }
+            });
+        });
+    </script>
 {% else %}
     <script>
         const buttons = document.querySelectorAll('.prediction-btn');

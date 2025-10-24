@@ -4,10 +4,28 @@ from django.template.defaultfilters import slugify
 
 
 def patient_stratification(request):
+    outcomes = [
+        'Risk of stroke (ischemic or hemorrhagic)',
+        'Risk of ischemic stroke',
+        'Risk of hemorrhagic stroke',
+        'Risk of death by stroke or CVD'
+    ]
+    target_cohorts = {
+        'No treatment': {'description': 'The model considers people that have not taken any of the medication included in the four categories', 'subcategories': []},
+        'Antihypertensive agents and combinations': {'description': 'Indicative subcategories: Angiotensin II receptor blockers (ARBs), plain (21601823), ACE- inhibitors (21601783)', 'subcategories': ['ARBs', '21601823', '21601783']},
+        'Hypolipidemic agents and combinations': {'description': 'Indicative subcategories: Statins (21601855), Fibrates (21601864)', 'subcategories': ['21601855', '21601664']},
+        'Anti diabetic agents and combinations': {'description': 'Indicative subcategories: Biguanides (21600745), GLP-1 (1123618)', 'subcategories': ['21600745', '1123618']},
+        'Antithrombotic agents': {'description': 'Direct thrombin inhibitors (21601019), Antiplatelet (21600985)', 'subcategories': ['21601019', '21600985']},
+        'All drugs': {'description': 'Categories 1,2, 3 and 4', 'subcategories': []}
+    }
+
     context = {
-        'view_name': 'stratification'
+        'view_name': 'stratification',
+        'outcomes': outcomes,
+        'target_cohorts': target_cohorts
     }
     return render(request, 'demoUI/patient_stratification.html', context=context)
+
 
 def patient_analysis_engine(request):
     adjustable_params = {

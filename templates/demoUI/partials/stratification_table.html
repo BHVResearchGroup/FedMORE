@@ -16,65 +16,48 @@
     <tr>
         <th class="bg-primary">Treatment option</th>
         <th class="bg-primary">Description</th>
-        <th class="bg-light">Risk of stroke (ischemic or hemorrhagic)</th>
-        <th class="bg-light">Risk of ischemic stroke</th>
-        <th class="bg-light">Risk of hemorrhagic stroke</th>
-        <th class="bg-light">Risk of death by stroke or CVD</th>
+        {% for outcome in outcomes %}
+            <th class="bg-light"> {{ outcome }}</th>
+        {% endfor %}
     </tr>
     </thead>
     <tbody>
-    <!-- Generate rows -->
-    <!-- Row 1 -->
-    <tr>
-        <td>No treatment</td>
-        <td>The model considers people that have not taken any of the medication included in the four categories</td>
-        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
-        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
-        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
-        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
-    </tr>
-    <!-- Row 2 -->
-    <tr>
-        <td>Antihypertensive agents and combinations</td>
-        <td>Indicative subcategories: Angiotensin II receptor blockers (ARBs), plain (21601823), ACE- inhibitors (21601783)</td>
-        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
-        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
-        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
-        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
-    </tr>
-    <!-- Repeat for 5 more rows -->
-    <tr>
-        <td>Hypolipidemic agents and combinations</td>
-        <td>Indicative subcategories: Statins (21601855), Fibrates (21601864)</td>
-        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
-        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
-        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
-        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
-    </tr>
-    <tr>
-        <td>Anti diabetic agents and combinations</td>
-        <td>Indicative subcategories: Biguanides (21600745), GLP-1 (1123618) </td>
-        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
-        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
-        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
-        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
-    </tr>
-    <tr>
-        <td>Antithrombotic agents</td>
-        <td>Indicative subcategories: Direct thrombin inhibitors (21601019), Antiplatelet (21600985)</td>
-        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
-        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
-        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
-        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
-    </tr>
-    <tr>
-        <td>[All drugs]</td>
-        <td>Categories 1,2, 3 and 4</td>
-        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
-        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
-        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
-        <td><button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button></td>
-    </tr>
+        {% for cohort, data in target_cohorts.items %}
+            <!-- Parent row -->
+            <tr>
+                <td class="fw-bold">{{ cohort }}</td>
+                <td>
+                    {{ data.description }}
+                    {% if data.subcategories %}
+                        <a href="#group-{{ forloop.counter }}" class="ms-2 text-decoration-none"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#group-{{ forloop.counter }}"
+                        aria-expanded="false"
+                        aria-controls="group-{{ forloop.counter }}">
+                        <span id="" class="text-primary toggle-models" style="cursor: pointer;">See more models &#9662;</span> 
+                        </a>
+                    {% endif %}
+                </td>
+                {% for outcome in outcomes %}
+                    <td>
+                        <button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button>
+                    </td>
+                {% endfor %}
+            </tr>
+
+            <!-- Subcategory rows (hidden by default) -->
+            {% for subcat in data.subcategories %}
+            <tr class="collapse" id="group-{{ forloop.parentloop.counter }}">
+                <td class="">{{ subcat }}</td>
+                <td class="text-muted">No description</td>
+                {% for outcome in outcomes %}
+                    <td>
+                        <button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button>
+                    </td>
+                {% endfor %}
+            </tr>
+            {% endfor %}
+        {% endfor %}
     </tbody>
 </table>
 
