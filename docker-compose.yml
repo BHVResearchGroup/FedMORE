@@ -50,8 +50,8 @@ services:
     container_name: prediction_middleware_nginx
     restart: always
     ports:
-      - "8090:443"
-      - "8089:80"
+      - "8040:443"
+      - "8039:80"
     volumes:
       - .:/app
     depends_on:
