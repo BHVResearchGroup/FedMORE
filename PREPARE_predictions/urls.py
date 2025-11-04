@@ -22,13 +22,13 @@ from PREPARE_predictions import settings
 from prediction_middleware import views
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
-    path('', TemplateView.as_view(template_name='base.html'), name='home'),
-    path('import', TemplateView.as_view(template_name='import.html'), name='import'),
-    path('models', TemplateView.as_view(template_name='imported_models.html'), name='imported-models'),
-    path('preview_results/<datasource>/<submission_id>', views.preview_analysis), # TODO move to urls.py of prediction_middleware
-    path('api/', include('prediction_middleware.urls'), name='get_arachne__organizations'),
+    path('middleware/admin/', admin.site.urls),
+    path('middleware/', TemplateView.as_view(template_name='base.html'), name='home'),
+    path('middleware/import', TemplateView.as_view(template_name='import.html'), name='import'),
+    path('middleware/models', TemplateView.as_view(template_name='imported_models.html'), name='imported-models'),
+    path('middleware/preview_results/<datasource>/<submission_id>', views.preview_analysis), # TODO move to urls.py of prediction_middleware
+    path('middleware/api/', include('prediction_middleware.urls'), name='get_arachne__organizations'),
 
-    path('demo/', include('demoUI.urls'), name='demo'),
+    path('middleware/demo/', include('demoUI.urls'), name='demo'),
 
 ]+ static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
