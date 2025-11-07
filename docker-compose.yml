@@ -26,12 +26,12 @@ services:
     command: ["web"]
     # command: bash -c "python manage.py makemigrations && python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
     container_name: prediction_middleware_web
-    # image: prediction_middleware
     restart: always
     environment:
       - DJANGO_SETTINGS_MODULE=PREPARE_predictions.settings
     volumes:
       - .:/app
+      # - ./media:/app/media
       - /var/run/docker.sock:/var/run/docker.sock
     expose:
       - "8000"

@@ -2,8 +2,6 @@ from django.db import models
 import uuid
 
 
-
-
 class Organization(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     arachne_id = models.IntegerField(default=None, blank=False, null=False)
@@ -15,7 +13,6 @@ class Organization(models.Model):
     
     def __str__(self):
         return self.name
-
 
 
 class Datanode(models.Model):

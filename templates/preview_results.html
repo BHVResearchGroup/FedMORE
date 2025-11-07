@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block style %}
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex flex-row justify-content-center text-center">
+      <!-- Title Section -->
+      <div class="mt-4">
+        <h1>Trained Models</h1>
+        <p class="lead">Review the models that were trained on an OMOP CDM Database</p>
+      </div>
+    </div>
+    <hr>
+    <!-- Table Section -->
+    <div class="table-responsive overflow-auto mb-3">
+      <table class="table table-striped table-hover">
+        <thead>
+          <tr>
+            <th class="bg-primary text-light">Analysis ID</th>
+            <th class="bg-primary text-light">Base Estimator</th>
+            <th class="bg-primary text-light">Target Cohort</th>
+            <th class="bg-primary text-light">Outcome Cohort</th>
+            <th class="bg-primary text-light">TAR (days)</th>
+            <th class="bg-primary text-light">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for analysis in analyses %}
+            <tr>
+                <td>{{ analysis.analysisId }}</td>
+                <td>{{ analysis.base_estimator_name }}</td>
+                <td>{{ analysis.targetName }}</td>
+                <td>{{ analysis.outcomeName }}</td>
+                <td>{{ analysis.tar }}</td>
+                <td class="align-middle">
+                  <div class="d-flex flex-row flex-wrap gap-3 justify-content-start align-items-center">
+                    <a href="{{analysis.review_link}}" target="_blank"  class="text-primary" title="Review">
+                        <i class="bi bi-search"></i>
+                    </a>
+                    <a href="#" class='download-link' id="{{analysis.analysisId}}" class="text-primary" title="Import">
+                        <i class="bi bi-download"></i>
+                    </a>
+                  </div>
+                </td>
+            </tr>
+          {% empty %}
+            <tr>
+                <td colspan="6" class="text-center"><ul class="list-group"><li class="list-group-item list-group-item-warning">No analyses available.</li></ul></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock%}
+
+
+{% block script %}
+<script>
+    $(document).ready(function() {
+      $('.download-link').on('click', function(e) {
+          e.preventDefault();
+          const analysisId = $(this).attr('id');
+          $.ajax({
+              url: "{% url 'import-analysis' 'submission_id' 'submission_analysis_id' 'datasource' %}"
+                  .replace('submission_id', '{{ submission_id }}')
+                  .replace('submission_analysis_id', analysisId)
+                  .replace('datasource', '{{ datasource }}'),
+              method: 'GET',
+              success: function(response) {
+                  // Handle success (e.g., download file, show message)
+                  console.log('Download started for:', analysisId);
+                  // Optionally trigger file download or redirect
+              },
+              error: function(xhr, status, error) {
+                  console.error('Download failed:', error);
+                  alert('Download failed for ' + analysisId);
+              }
+          });
+      });
+    });
+</script>
+{% endblock %}

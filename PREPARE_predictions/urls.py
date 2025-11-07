@@ -21,14 +21,15 @@ from django.conf.urls.static import static
 from PREPARE_predictions import settings
 from prediction_middleware import views
 
+url_prefix = 'middleware/'
 urlpatterns = [
-    path('middleware/admin/', admin.site.urls),
-    path('middleware/', TemplateView.as_view(template_name='base.html'), name='home'),
-    path('middleware/import', TemplateView.as_view(template_name='import.html'), name='import'),
-    path('middleware/models', TemplateView.as_view(template_name='imported_models.html'), name='imported-models'),
-    path('middleware/preview_results/<datasource>/<submission_id>', views.preview_analysis), # TODO move to urls.py of prediction_middleware
-    path('middleware/api/', include('prediction_middleware.urls'), name='get_arachne__organizations'),
-
-    path('middleware/demo/', include('demoUI.urls'), name='demo'),
+    path(url_prefix + 'admin/', admin.site.urls),
+    path(url_prefix + '', TemplateView.as_view(template_name='base.html'), name='home'),
+    path(url_prefix + 'import', TemplateView.as_view(template_name='import.html'), name='import'),
+    path(url_prefix + 'preview_results/<datasource>/<submission_id>', views.preview_results, name="preview-results"),
+    path(url_prefix + 'models', TemplateView.as_view(template_name='imported_models.html'), name='imported-models'),
+    
+    path(url_prefix + 'api/', include('prediction_middleware.urls'), name='middleware-api'),
+    path(url_prefix + 'demo/', include('demoUI.urls'), name='demo'),
 
 ]+ static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)

@@ -50,19 +50,19 @@ def get_prediction(self, zip_file, model_pk):
 
     return {"patient_id":patient_id, "score":score}
 
+# TODO finish the task
+# @shared_task(bind=True)
+# def run_shiny_app(self, analysis_name):
+#     dest_path = os.path.join(MEDIA_ROOT,'plpData',self.request.id)
+#     if zipfile.is_zipfile(file_path):
+#         with zipfile.ZipFile(file_path, 'r') as zip_ref:
+#             zip_ref.extractall(dest_path)
 
-@shared_task(bind=True)
-def run_shiny_app(self, analysis_name):
-    dest_path = os.path.join(MEDIA_ROOT,'plpData',self.request.id)
-    if zipfile.is_zipfile(file_path):
-        with zipfile.ZipFile(file_path, 'r') as zip_ref:
-            zip_ref.extractall(dest_path)
-
-    # copy plp_viewer.r 
-    prediction_script = os.path.join(R_SCRIPT_DIR,'plp_viewer.R')
-    shutil.copy(prediction_script,dest_path)
-    # prepare_plp_viewer.r 
-    prepare_plp_viewer_script(os.path.join(dest_path,'plp_viewer.R'),model_name)
-    # exec_run with docker client
-#    docker_command = f'Rscript /home/ohdsi/media/plpData/{self.request.id}/{model_name}/plp_viewer.R'
-#    exec_log = container.exec_run(docker_command, stdout=True, stderr=True)
+#     # copy plp_viewer.r 
+#     prediction_script = os.path.join(R_SCRIPT_DIR,'plp_viewer.R')
+#     shutil.copy(prediction_script,dest_path)
+#     # prepare_plp_viewer.r 
+#     prepare_plp_viewer_script(os.path.join(dest_path,'plp_viewer.R'),model_name)
+#     # exec_run with docker client
+# #    docker_command = f'Rscript /home/ohdsi/media/plpData/{self.request.id}/{model_name}/plp_viewer.R'
+# #    exec_log = container.exec_run(docker_command, stdout=True, stderr=True)
