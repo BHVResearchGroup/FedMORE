@@ -10,7 +10,9 @@
       <!-- Title Section -->
       <div class="mt-4">
         <h1 class="text-primary">Trained Models</h1>
-        <p class="lead">Review the models that were trained on an OMOP CDM Database</p>
+        <p class="lead">
+          Review the models trained on the <span class="badge rounded-pill text-bg-secondary">{{ datasource }}</span> OMOP CDM database for the analysis titled <span class="badge rounded-pill text-bg-primary text-white">{{ analysis_title }}</span>.
+        </p>
       </div>
     </div>
     <hr>
@@ -37,7 +39,7 @@
                 <td>{{ analysis.tar }}</td>
                 <td class="align-middle">
                   <div class="d-flex flex-row flex-wrap gap-3 justify-content-start align-items-center">
-                    <a href="{{analysis.review_link}}" target="_blank"  class="text-primary" title="Review">
+                    <a href="#" target="_blank"  class="text-primary" title="Review">
                         <i class="bi bi-search"></i>
                     </a>
                     <a href="#" class='download-link' id="{{analysis.analysisId}}" class="text-primary" title="Import">
@@ -66,10 +68,10 @@
           e.preventDefault();
           const analysisId = $(this).attr('id');
           $.ajax({
-              url: "{% url 'import-analysis' 'submission_id' 'submission_analysis_id' 'datasource' %}"
+              url: "{% url 'import-submission-result' 'datasource' 'submission_id' 'result_id' %}"
+                  .replace('datasource', '{{ datasource }}')
                   .replace('submission_id', '{{ submission_id }}')
-                  .replace('submission_analysis_id', analysisId)
-                  .replace('datasource', '{{ datasource }}'),
+                  .replace('result_id', analysisId),
               method: 'GET',
               success: function(response) {
                   // Handle success (e.g., download file, show message)

@@ -26,7 +26,9 @@
       <!-- Title Section -->
       <div class="mt-4">
         <h1 class="text-primary">PREPARE Studies</h1>
-        <p class="lead">Explore various studies and their datasources & analyses</p>
+        <p class="lead">
+          Explore the available studies, along with their datasources and analyses, in Arachne Central for the PREPARE project.
+        </p>
       </div>
     </div>
     <hr>
@@ -74,7 +76,7 @@
 
                 <div class="mt-3">
                   <h6 class="card-subtitle mb-2 text-muted">Analyses:</h6>
-                  <div id="analyses-list-${study.id}" class="d-flex flex-wrap gap-2"></div>
+                  <div id="analyses-list-${study.id}" class="d-flex flex-wrap gap-2" study_id="${study.id}"></div>
                 </div>
               </div>
 
@@ -119,23 +121,24 @@
   });
 
   $(document).on('click', '.analysis-badge-link', function () {
-      currentId = $(this).attr('id');
+      analysisId = $(this).attr('id');
       analysisTitle = $(this).attr('analysis_title');
+      studyId = $(this).closest('div[study_id]').attr('study_id');
   });
 
   
-  // When modal is shown, make AJAX request using currentId
+  // When modal is shown, make AJAX request using analysisId
   $('#staticBackdrop').on('shown.bs.modal', function () {
     const $modal = $(this);
     const $modalBody = $modal.find('.modal-body');
     const $modalTitle = $modal.find('.modal-title');
     
-    if (currentId) {
+    if (analysisId) {
       $modalTitle.text(`Loading analysis #${analysisTitle}...`);
       $modalBody.html('<div class="text-center py-3"><div class="spinner-border text-primary" role="status"></div></div>');
 
       $.ajax({
-        url: "{% url 'get-analysis-submissions' 0 %}".replace('0', currentId),
+        url: "{% url 'get-analysis-submissions' 'study_id' 'analysis_id' %}".replace('study_id', studyId).replace('analysis_id', analysisId),
         method: 'GET',
         success: function (submissions) {
           let html = '';
@@ -150,9 +153,11 @@
             `;
           } else {
             submissions.forEach(submission => {
-              const href_url = "{% url 'preview-results' 'datasource' 'submission_id' %}"
+              const href_url = "{% url 'preview-submission-results' 'analysis_id' 'datasource' 'submission_id' %}"
+                .replace('analysis_id', analysisId)
                 .replace('datasource', submission.datasource)
-                .replace('submission_id', submission.id);
+                .replace('submission_id', submission.id)
+                + `?analysis_title=${encodeURIComponent(analysisTitle)}`;
 
               html += `
                 <ul class="list-group">

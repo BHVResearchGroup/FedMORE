@@ -2,10 +2,17 @@ from django.shortcuts import render
 from .api import client
 
 
-def preview_results(request, datasource, submission_id):
+def preview_submission_results(request, analysis_id, datasource, submission_id):
+    analysis_title = request.GET.get('analysis_title')
     analysis_list = client.preview_temp_submission(datasource=datasource, submission_id=submission_id)
 
-    return render(request, "preview_results.html", {"analyses": analysis_list, "submission_id":submission_id, "datasource":datasource})
+    context = {
+        "analyses": analysis_list,
+        "submission_id": submission_id,
+        "datasource": datasource,
+        "analysis_title": analysis_title
+    }
+    return render(request, "preview_submission_results.html", context)
 
 # class ListUsers(APIView):
 #     """
