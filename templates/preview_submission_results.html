@@ -2,6 +2,22 @@
 {% load static %}
 
 {% block style %}
+<style>
+  /* Spinner animation for Bootstrap Icons */
+  .spinning {
+      display: inline-block;
+      animation: spin 1s linear infinite;
+  }
+  @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+  }
+  .download-link[data-loading="true"] {
+      pointer-events: none;
+      opacity: 0.6;
+  }
+
+</style>
 {% endblock %}
 
 {% block content %}
@@ -16,6 +32,9 @@
       </div>
     </div>
     <hr>
+    <!-- Status Messages -->
+<div id="status-messages" class="mb-3"></div>
+
     <!-- Table Section -->
     <div class="table-responsive overflow-auto mb-3">
       <table class="table table-striped table-hover">
@@ -63,27 +82,61 @@
 
 {% block script %}
 <script>
-    $(document).ready(function() {
-      $('.download-link').on('click', function(e) {
-          e.preventDefault();
-          const analysisId = $(this).attr('id');
-          $.ajax({
-              url: "{% url 'import-submission-result' 'datasource' 'submission_id' 'result_id' %}"
-                  .replace('datasource', '{{ datasource }}')
-                  .replace('submission_id', '{{ submission_id }}')
-                  .replace('result_id', analysisId),
-              method: 'GET',
-              success: function(response) {
-                  // Handle success (e.g., download file, show message)
-                  console.log('Download started for:', analysisId);
-                  // Optionally trigger file download or redirect
-              },
-              error: function(xhr, status, error) {
-                  console.error('Download failed:', error);
-                  alert('Download failed for ' + analysisId);
+$(document).ready(function() {
+
+    function showMessage(type, message, timeout=3000) {
+        const alertId = 'alert-' + Date.now();
+        const alertHtml = `
+            <div id="${alertId}" class="alert alert-${type} alert-dismissible fade show" role="alert">
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>`;
+        $('#status-messages').append(alertHtml);
+        // Remove alert automatically after timeout
+        setTimeout(() => $('#' + alertId).alert('close'), timeout);
+    }
+
+    $('.download-link').on('click', function(e) {
+        e.preventDefault();
+        const $link = $(this);
+        const analysisId = $(this).attr('id');
+        const $icon = $(this).find('i');
+
+        // Prevent multiple clicks while processing
+        if ($link.data('loading')) return; // already in progress
+        $link.data('loading', true);
+
+        // Show spinner while processing
+        $icon.removeClass().addClass('bi bi-arrow-clockwise spinning text-warning'); // add CSS spinning class
+
+        $.ajax({
+          url: "{% url 'import-submission-result' 'datasource' 'submission_id' 'result_id' %}"
+              .replace('datasource', '{{ datasource }}')
+              .replace('submission_id', '{{ submission_id }}')
+              .replace('result_id', analysisId),
+          method: 'GET',
+          success: function(response) {
+              if(response.status === 'ok') {
+                  showMessage('success', response.message);
+                  $icon.removeClass().addClass('bi bi-check-circle text-success');
+              } else {
+                  showMessage('danger', response.message);
+                  $icon.removeClass().addClass('bi bi-x-circle text-danger');
               }
-          });
-      });
+          },
+          error: function(xhr, status, error) {
+              showMessage('danger', `Download failed for ${analysisId}: ${error}`);
+              $icon.removeClass().addClass('bi bi-x-circle text-danger');
+          },
+          complete: function() {
+            // Keep it disabled for 3 seconds, then revert
+            setTimeout(() => {
+                $icon.removeClass().addClass('bi bi-download text-primary');
+                $link.data('loading', false); // allow clicks again
+            }, 3000);
+          }
+        }); 
     });
+});
 </script>
 {% endblock %}
