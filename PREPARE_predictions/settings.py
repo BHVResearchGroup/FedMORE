@@ -148,13 +148,17 @@ COMPRESS_PRECOMPILERS = (
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
+# REST Framework settings
 REST_FRAMEWORK = {
-    # Use Django's standard `django.contrib.auth` permissions,
-    # or allow read-only access for unauthenticated users.
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.BasicAuthentication',
+        'rest_framework.authentication.SessionAuthentication',
+    ],
     'DEFAULT_PERMISSION_CLASSES': [
-        'rest_framework.permissions.DjangoModelPermissionsOrAnonReadOnly'
-    ]
+        'rest_framework.permissions.IsAuthenticated',
+    ],
 }
+
 
 LOGGING = {
     "version": 1,
@@ -206,6 +210,9 @@ ARACHNE_USERNAME=os.getenv("ARACHNE_USERNAME")
 ARACHNE_PASSWORD=os.getenv("ARACHNE_PASSWORD")
 ARACHNE_URL=os.getenv("ARACHNE_URL")
 
+CERTH_API_USER=os.getenv("CERTH_API_USER")
+CERTH_API_PASS=os.getenv("CERTH_API_PASS")
+X_Session_ID='abc123xyz'
 
 CELERY_BROKER_URL = 'redis://redis:6379/0'
 CELERY_RESULT_BACKEND = 'redis://redis:6379/0'  # URL of the Redis result backend
