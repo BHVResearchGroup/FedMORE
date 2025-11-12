@@ -2,21 +2,20 @@ from rest_framework.decorators import api_view,permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework import status, viewsets
-from .arachne_client import ArachneClient
 from .models import PLPModel
 from .serializers import *
-from .helpers import prepare_plp_data_export, save_plp_zip
+from .helpers import prepare_plp_data_export, save_plp_zip, get_user_arachne_client
 import os
 from django.http import FileResponse
 from PREPARE_predictions.settings import MEDIA_ROOT
 from .tasks import get_prediction
 from celery.result import AsyncResult
 
-client = ArachneClient()
 
 @api_view(['GET'])
 @permission_classes([AllowAny])
 def get_organizations(request):
+    client = get_user_arachne_client(request)
     external_response = client.get_organization_list()
     return Response(external_response.json())
 
@@ -24,6 +23,7 @@ def get_organizations(request):
 @api_view(['GET'])
 @permission_classes([AllowAny])
 def get_studies(request):
+    client = get_user_arachne_client(request)
     external_response = client.get_studies()
     return Response(external_response)
 
@@ -31,6 +31,7 @@ def get_studies(request):
 @api_view(['GET'])
 @permission_classes([AllowAny])
 def get_analysis_submissions(request, study_id, analysis_id):
+    client = get_user_arachne_client(request)
     external_response = client.get_analysis_submissions(analysis_id)
     return Response(external_response)
 
@@ -38,6 +39,7 @@ def get_analysis_submissions(request, study_id, analysis_id):
 @api_view(['GET'])
 @permission_classes({AllowAny})
 def import_submission_result(request, submission_id, result_id, datasource):
+    client = get_user_arachne_client(request)
     external_response = client.save_plp_model_from_tmp(submission_id, result_id, datasource)
     return Response(external_response)
 

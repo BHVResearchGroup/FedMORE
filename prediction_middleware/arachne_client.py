@@ -1,6 +1,7 @@
-import requests, time, datetime, os, re, jwt, tempfile, json, zipfile, logging
+import requests, time, os, re, jwt, tempfile, json, zipfile, logging, shutil
 import pandas as pd
 from django.core.cache import cache
+from django.utils import timezone
 from django.core.files import File
 from django.core.files.storage import default_storage
 from PREPARE_predictions.settings import ARACHNE_USERNAME, ARACHNE_PASSWORD, ARACHNE_URL
@@ -13,7 +14,7 @@ urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 logger = logging.getLogger(__name__)
 
 class ArachneClient:
-    def __init__(self):
+    def __init__(self, session_id):
         self.base_url = ARACHNE_URL
         self.login_url = "/api/v1/auth/login"
         self.logout_url = "/api/v1/auth/logout"
@@ -25,7 +26,7 @@ class ArachneClient:
         }
         self.token = None
         self.token_expiry_time = None
-        self.temp_dir = tempfile.mkdtemp(prefix='prepare_tmp_', dir='/tmp')
+        self.temp_dir = tempfile.mkdtemp(prefix=f"prepare_tmp_{session_id}", dir='/tmp')
         self.authenticate()
 
     def authenticate(self):
@@ -171,15 +172,15 @@ class ArachneClient:
             once imported the user will be able to review
             multiple metrics concenting the performacnce of the trained model
         """
-        temp_submission_zip_dir, extracted_files = self.download_temp_submission(submission_id)
-        if not temp_submission_zip_dir:
+        temp_submission_extracted_dir, extracted_files = self.download_temp_submission(submission_id)
+        if not temp_submission_extracted_dir:
             # Already logged in download_temp_submission
             return []
 
-        analysis_list = self.extract_unique_analysis_tags(temp_submission_zip_dir)
+        analysis_list = self.extract_unique_analysis_tags(temp_submission_extracted_dir)
         for analysis in analysis_list:
             analysis_id = analysis.get('analysisId')
-            base_estimator_name, tar = self.extract_base_estimator_name_and_tar(temp_submission_zip_dir, analysis_id)
+            base_estimator_name, tar = self.extract_base_estimator_name_and_tar(temp_submission_extracted_dir, analysis_id)
             # Skip if extraction failed
             if base_estimator_name is None or tar is None:
                 logger.warning(f"Skipping analysis {analysis_id} due to extraction failure")
@@ -227,26 +228,25 @@ class ArachneClient:
             logger.error(f"Error downloading/extracting submission {submission_id}: {e}", exc_info=True)
             return None, []
 
-
-    def extract_unique_analysis_tags(self, submission_dir):
+    def extract_unique_analysis_tags(self, temp_submission_extracted_dir):
         try:
-            csv_path = os.path.join(submission_dir, 'my_results', 'settings.csv')
+            csv_path = os.path.join(temp_submission_extracted_dir, 'my_results', 'settings.csv')
             df = pd.read_csv(csv_path, usecols=['analysisId', 'targetName', 'outcomeName'])
             return df.to_dict(orient='records')
         except FileNotFoundError:
-            logger.error(f"Settings CSV not found in {submission_dir}")
+            logger.error(f"Settings CSV not found in {temp_submission_extracted_dir}")
             return []
         except Exception as e:
             logger.error(f"Error reading settings CSV: {e}", exc_info=True)
             return []
 
-    def extract_base_estimator_name_and_tar(self, submission_zip_dir, submission_analysis_id):
+    def extract_base_estimator_name_and_tar(self, temp_submission_extracted_dir, submission_analysis_id):
         """
         Extracts the base estimator name from a PLP submission's settings.json.
         """
         try:
             settings_path = os.path.join(
-                submission_zip_dir,
+                temp_submission_extracted_dir,
                 "my_results",
                 submission_analysis_id,
                 "plpResult",
@@ -262,88 +262,63 @@ class ArachneClient:
         except Exception as e:
             logger.error(f"Failed to extract base estimator or TAR for analysis {submission_analysis_id}: {e}", exc_info=True)
             return None, None
-        
-    # TODO: continue here
-    def review_temp_submission_analysis(self, datasource, submission_id, analysis_name):
-        temp_submission_zip_dir, zip_contents = self.download_temp_submission(submission_id)
-        analysis_list = self.extract_unique_analysis_tags(temp_submission_zip_dir)
-        # check if analysis_name exists
-        for zip_content in zip_contents:
-            if analysis_name in zip_content:   
-                print(f'Exists going to spin a celery task')
-            else:
-                print(f'{analysis_name} is not in zip_contenst')
-                print(zip_contents)
-        
+
     def save_plp_model_from_tmp(self, submission_id, submission_analysis_id, datasource):
         try:
-            cache_key = f"submission_tmp_path_{submission_id}"
-            temp_submission_zip_path = cache.get(cache_key)
-            if not temp_submission_zip_path:
-                raise ValueError("Temp path not found in cache.")
+            # 1. Locate extracted folder & zip file (both created in download_temp_submission)
+            extracted_dir = os.path.join(self.temp_dir, f"{submission_id}_extracted")
+            zip_path = os.path.join(self.temp_dir, f"{submission_id}.zip")
+
+            if not os.path.exists(extracted_dir) or not os.path.exists(zip_path):
+                raise FileNotFoundError("Temporary submission files not found.")
+
+            # 2. Extract metadata
+            analysis_tags = self.extract_unique_analysis_tags(extracted_dir)
+            meta = next((a for a in analysis_tags if str(a["analysisId"]) == str(submission_analysis_id)), None)
+            if not meta:
+                raise ValueError(f"Analysis ID {submission_analysis_id} not found in extracted data.")
+
+            base_estimator_name, tar = self.extract_base_estimator_name_and_tar(extracted_dir, str(submission_analysis_id))
+            if not base_estimator_name or not tar:
+                logger.warning(f"Skipping saving PLP model: failed to extract metadata for analysis {submission_analysis_id}")
+                return None
+            
+            # 3. Extract PLP package name & data path (optional but helpful)
+            plp_package_name = self.extract_plp_package_name(extracted_dir)
+            plp_data_path = self.extract_plp_data_location(extracted_dir, str(submission_analysis_id))
+
+            # 4. Prepare DB record
+            model, created = PLPModel.objects.update_or_create(
+                analysis_folder_name=str(submission_analysis_id),
+                datasource=datasource,
+                defaults={
+                    'federated_model': False,
+                    'base_estimator': base_estimator_name,
+                    'target_cohort': meta.get("targetName"),
+                    'outcome_cohort': meta.get("outcomeName"),
+                    'plp_package_name': plp_package_name,
+                    'plp_data_path': plp_data_path,
+                    'uploaded_at': timezone.now(),
+                }
+            )
+
+            # 5. Save ZIP file to Django storage
+            relative_name = f"models/submission_{submission_id}.zip"
+            if not default_storage.exists(relative_name):
+                with open(zip_path, "rb") as f:
+                    django_file = File(f)
+                    model.file.save(relative_name, django_file, save=True)
+            else:
+                model.file.name = relative_name
+                model.save(update_fields=["file"])
+
+            logger.info(f"Saved PLP model for analysis {submission_analysis_id} (submission {submission_id}) to DB.")
+            return {"status": "ok", "message": f"Model saved successfully for analysis {submission_analysis_id}"}
         except Exception as e:
-            print(f"Error retrieving temp path: {e}")
-            return None
-
-        base_estimator = self.extract_base_estimator_name(
-            submision_zip_dir=temp_submission_zip_path,
-            submission_analysis_id=submission_analysis_id
-        )
-        federated_model = False # This is redundant for now
-        target_cohort = outcome_cohort = None
-
-        analysis_tags = self.extract_unique_analysis_tags(submission_dir=temp_submission_zip_path)
-        for analysis in analysis_tags:
-            if analysis['analysisId'] == submission_analysis_id:
-                target_cohort = analysis['targetName']
-                outcome_cohort = analysis['outcomeName']
-                break
-
-        if not all([base_estimator, target_cohort, outcome_cohort]):
-            raise ValueError("Missing required model metadata.")
-
-        zip_file_path = os.path.join(os.path.dirname(temp_submission_zip_path), f"{submission_id}.zip")
-
-        # Check for duplicate before saving
-        relative_name = f"models/submission_{submission_id}.zip"
-
-        # Step 1: Create and save the model without a file
-        model = PLPModel(
-            federated_model=federated_model,
-            base_estimator=base_estimator,
-            target_cohort=target_cohort,
-            analysis_folder_name=submission_analysis_id,
-            outcome_cohort=outcome_cohort,
-            plp_package_name = self.extract_plp_base_model_name(temp_submission_zip_path),
-            plp_data_path= self.extract_plp_data_location(temp_submission_zip_path, submission_analysis_id),
-            datasource=datasource,
-            uploaded_at=datetime.datetime.now()
-        )
-        model.save()
-
-        # Step 2: Open and let Django handle file saving
-        if not default_storage.exists(relative_name):
-            print(f"{relative_name} does not exist, saving new file...")
-            with open(zip_file_path, 'rb') as f:
-                django_file = File(f)
-                model.file.save(relative_name, django_file, save=True)
-        else:
-            print(f"{relative_name} already exists, attaching existing file to model...")
-            # Only associate the file path with the model (without saving a new one)
-            model.file.name = relative_name
-            model.save(update_fields=['file'])
-        return "OK"
-
-    def extract_plp_data_location(self, submission_dir, analysis_id):
-        submission_results_settings_csv_dir = os.path.join(submission_dir, 'my_results','settings.csv')
-        df = pd.read_csv(submission_results_settings_csv_dir)
-        df = df.loc[df['analysisId']==analysis_id]
+            logger.error(f"Failed to save PLP model for analysis {submission_analysis_id}: {e}", exc_info=True)
+            return {"status": "error", "message": str(e)}
         
-        result = os.path.join('my_results',f"{json.loads(df[['dataLocation']].to_json(orient='records'))[0]['dataLocation']}")
-        return result # optional: sort results
-        
-        
-    def extract_plp_base_model_name(self, submission_dir):
+    def extract_plp_package_name(self, temp_submission_extracted_dir):
         """
             Each PLP package exported through Atlas, is exported with a name (e.g: fl, gibleed).
             When we train the model, the Main.R file is executed which install the package on hades. 
@@ -351,18 +326,59 @@ class ArachneClient:
             This function parses the Main.R file to find the name of the package, this information is crucial
             the model inference since we need some files to get the patient's features.
         """
-        main_r_file_path = os.path.join(submission_dir, 'Main.R')
-            
+        main_r_file_path = os.path.join(temp_submission_extracted_dir, 'Main.R')
+
+        if not os.path.exists(main_r_file_path):
+            logger.error(f"Main.R not found in {temp_submission_extracted_dir}")
+            return None
+
         pattern = re.compile(r'remotes::install_local\(\s*["\'](?:\./)?([^"\']+)["\']')
-        packages = []
+        try:
+            with open(main_r_file_path, 'r', encoding='utf-8') as file:
+                for line in file:
+                    match = pattern.search(line)
+                    if match:
+                        return match.group(1)  # return first match immediately
+        except Exception as e:
+            logger.error(f"Error reading Main.R in {temp_submission_extracted_dir}: {e}", exc_info=True)
 
-        with open(main_r_file_path, 'r', encoding='utf-8') as file:
-            for line in file:
-                match = pattern.search(line)
-                if match:
-                    packages.append(match.group(1))
+        logger.warning(f"No PLP package found in Main.R at {temp_submission_extracted_dir}")
+        return None
+    
+    def extract_plp_data_location(self, temp_submission_extracted_dir, analysis_id):
+        try:
+            # 1. Read the CSV
+            csv_path = os.path.join(temp_submission_extracted_dir, 'my_results', 'settings.csv')
+            df = pd.read_csv(csv_path)
 
-        return packages[0]
+            # 2. Filter the row for the given analysis_id
+            row = df.loc[df['analysisId'] == analysis_id]
+            if row.empty:
+                raise ValueError(f"No entry found for analysisId {analysis_id}")
+
+            # 3. Extract dataLocation safely
+            data_location = row.iloc[0]['dataLocation']
+            # 4. Build the path (relative to submission_dir)
+            result_path = os.path.join('my_results', str(data_location))
+
+            return result_path
+        except FileNotFoundError:
+            logger.error(f"settings.csv not found in {temp_submission_extracted_dir}", exc_info=True)
+            return None
+        except Exception as e:
+            logger.error(f"Failed to extract dataLocation for analysis {analysis_id}: {e}", exc_info=True)
+            return None
+
+    # def review_temp_submission_analysis(self, datasource, submission_id, analysis_name):
+    #     temp_submission_zip_dir, zip_contents = self.download_temp_submission(submission_id)
+    #     analysis_list = self.extract_unique_analysis_tags(temp_submission_zip_dir)
+    #     # check if analysis_name exists
+    #     for zip_content in zip_contents:
+    #         if analysis_name in zip_content:   
+    #             print(f'Exists going to spin a celery task')
+    #         else:
+    #             print(f'{analysis_name} is not in zip_contenst')
+    #             print(zip_contents)
     
     # def post(self, endpoint, data):
     #     return self.session.post(f'{self.base_url}{endpoint}', json=data, headers=self.get_headers())
