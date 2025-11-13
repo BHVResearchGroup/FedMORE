@@ -16,8 +16,8 @@ logger = logging.getLogger(__name__)
 class ArachneClient:
     def __init__(self, session_id):
         self.base_url = ARACHNE_URL
-        self.login_url = "/api/v1/auth/login"
-        self.logout_url = "/api/v1/auth/logout"
+        self.login_endpoint = "/api/v1/auth/login"
+        self.logout_endpoint = "/api/v1/auth/logout"
         self.session = requests.Session()
         self.decoding_algorithm ='HS512'
         self.login_payload = {
@@ -26,12 +26,18 @@ class ArachneClient:
         }
         self.token = None
         self.token_expiry_time = None
-        self.temp_dir = tempfile.mkdtemp(prefix=f"prepare_tmp_{session_id}", dir='/tmp')
+        self.temp_dir = self.get_temp_dir(session_id)
         self.authenticate()
+
+    def get_temp_dir(self, session_id):
+        safe_session_id = ''.join(c for c in session_id if c.isalnum() or c in ('-', '_'))
+        path = os.path.join('/tmp', f"prepare_tmp_{safe_session_id}")
+        os.makedirs(path, exist_ok=True)
+        return path
 
     def authenticate(self):
         try:
-            response = self.session.post(f"{self.base_url}{self.login_url}", json=self.login_payload, verify=False)
+            response = self.session.post(f"{self.base_url}{self.login_endpoint}", json=self.login_payload, verify=False)
             response.raise_for_status()
             data = response.json()
             self.token = data['result']['token']
@@ -68,7 +74,7 @@ class ArachneClient:
         
     def logout(self):
         try:
-            self.session.post(f"{self.base_url}{self.logout_url}", verify=False, headers={"Content-Type": "application/json"})
+            self.session.post(f"{self.base_url}{self.logout_endpoint}", verify=False, headers={"Content-Type": "application/json"})
             logger.info("Logged out successfully.")
         except Exception as e:
             logger.exception(f"Logout failed: {e}")

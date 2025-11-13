@@ -44,11 +44,12 @@ def import_submission_result(request, submission_id, result_id, datasource):
     return Response(external_response)
 
 
-# @api_view(['GET'])
-# @permission_classes({IsAuthenticated})
-# def preview_analysis_results(request, datasource,submission_id):
-#     external_response = client.preview_temp_submission(datasource,submission_id)
-#     return Response(external_response)
+@api_view(['GET'])
+@permission_classes({IsAuthenticated})
+def preview_submission_results(request, datasource, submission_id):
+    client = get_user_arachne_client(request)
+    external_response = client.preview_temp_submission(datasource, submission_id)
+    return Response(external_response)
 
 # @api_view(['GET'])
 # @permission_classes({IsAuthenticated})

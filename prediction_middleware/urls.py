@@ -8,7 +8,7 @@ urlpatterns = [
     path('studies/<study_id>/analyses/<analysis_id>/submissions', get_analysis_submissions, name='get-analysis-submissions'),
     path('<datasource>/submissions/<submission_id>/<result_id>/import', import_submission_result, name='import-submission-result'),
     
-    # path('submissions/preview/<datasource>/<submission_id>', preview_analysis_results, name='preview-analysis-results'),
+    path('<datasource>/submissions/<submission_id>/preview_results', preview_submission_results, name='preview-submission-results'),
     # path('submissions/preview/<datasource>/<submission_id>/<analysis_id>', review_analysis, name='review-analysis'),
    
     path('models', PLPModelViewSet.as_view({'get': 'list',  }), name='list-all-imported-models'),
