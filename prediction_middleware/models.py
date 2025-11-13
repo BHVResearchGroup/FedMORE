@@ -64,6 +64,7 @@ class Study(models.Model):
 
     
 class PLPModel(models.Model):
+    submission_id = models.CharField(max_length=64, blank=False, null=False)
     name = models.CharField(max_length=64, unique=False, blank=False, null=False, default="Add a name",
                             help_text="The name of the PLP Model")
     description = models.TextField(max_length=256, unique= False, blank=False, null=False, default="Add a description",
@@ -86,4 +87,4 @@ class PLPModel(models.Model):
     
     
     class Meta:
-        unique_together = ('analysis_folder_name', 'datasource')
+        unique_together = ('analysis_folder_name', 'submission_id')

@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'rest_framework',
+    'rest_framework.authtoken',
     'crispy_forms',
     'bootstrap5',
     'compressor',
@@ -212,7 +213,6 @@ ARACHNE_URL=os.getenv("ARACHNE_URL")
 
 CERTH_API_USER=os.getenv("CERTH_API_USER")
 CERTH_API_PASS=os.getenv("CERTH_API_PASS")
-X_Session_ID='abc123xyz'
 
 CELERY_BROKER_URL = 'redis://redis:6379/0'
 CELERY_RESULT_BACKEND = 'redis://redis:6379/0'  # URL of the Redis result backend

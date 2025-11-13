@@ -1,6 +1,7 @@
 from django.shortcuts import render
 from .helpers import get_user_arachne_client
 
+
 def preview_submission_results(request, analysis_id, datasource, submission_id):
     analysis_title = request.GET.get('analysis_title')
     client = get_user_arachne_client(request)
@@ -13,6 +14,7 @@ def preview_submission_results(request, analysis_id, datasource, submission_id):
         "analysis_title": analysis_title
     }
     return render(request, "preview_submission_results.html", context)
+    
 
 # class ListUsers(APIView):
 #     """

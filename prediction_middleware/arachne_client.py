@@ -268,6 +268,26 @@ class ArachneClient:
         except Exception as e:
             logger.error(f"Failed to extract base estimator or TAR for analysis {submission_analysis_id}: {e}", exc_info=True)
             return None, None
+        
+    def review_temp_submission_analysis(self, datasource, submission_id, analysis_name):
+        pass
+        # settings_path = os.path.join(
+        #     temp_submission_extracted_dir,
+        #     "my_results",
+        #     submission_analysis_id,
+        #     "plpResult",
+        #     "model",
+        #     "settings.json"
+        # )
+        # temp_submission_zip_dir, zip_contents = self.download_temp_submission(submission_id)
+        # analysis_list = self.extract_unique_analysis_tags(temp_submission_zip_dir)
+        # # check if analysis_name exists
+        # for zip_content in zip_contents:
+        #     if analysis_name in zip_content:   
+        #         print(f'Exists going to spin a celery task')
+        #     else:
+        #         print(f'{analysis_name} is not in zip_contenst')
+        #         print(zip_contents)
 
     def save_plp_model_from_tmp(self, submission_id, submission_analysis_id, datasource):
         try:
@@ -296,9 +316,10 @@ class ArachneClient:
             # 4. Prepare DB record
             model, created = PLPModel.objects.update_or_create(
                 analysis_folder_name=str(submission_analysis_id),
-                datasource=datasource,
+                submission_id=submission_id,
                 defaults={
                     'federated_model': False,
+                    'datasource': datasource,
                     'base_estimator': base_estimator_name,
                     'target_cohort': meta.get("targetName"),
                     'outcome_cohort': meta.get("outcomeName"),
@@ -374,18 +395,3 @@ class ArachneClient:
         except Exception as e:
             logger.error(f"Failed to extract dataLocation for analysis {analysis_id}: {e}", exc_info=True)
             return None
-
-    # def review_temp_submission_analysis(self, datasource, submission_id, analysis_name):
-    #     temp_submission_zip_dir, zip_contents = self.download_temp_submission(submission_id)
-    #     analysis_list = self.extract_unique_analysis_tags(temp_submission_zip_dir)
-    #     # check if analysis_name exists
-    #     for zip_content in zip_contents:
-    #         if analysis_name in zip_content:   
-    #             print(f'Exists going to spin a celery task')
-    #         else:
-    #             print(f'{analysis_name} is not in zip_contenst')
-    #             print(zip_contents)
-    
-    # def post(self, endpoint, data):
-    #     return self.session.post(f'{self.base_url}{endpoint}', json=data, headers=self.get_headers())
-   

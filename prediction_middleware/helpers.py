@@ -8,13 +8,10 @@ import pandas as pd
 from django.core.cache import cache
 
 def get_user_arachne_client(request):
-    if request.headers.get("X-Session-ID"):
-        session_id = request.headers.get("X-Session-ID")
-    else:
+    session_id = request.session.session_key
+    if not session_id:
+        request.session.save()
         session_id = request.session.session_key
-        if not session_id:
-            request.session.save()
-            session_id = request.session.session_key
 
     cache_key = f'arachne_client_{session_id}'
     client = cache.get(cache_key)

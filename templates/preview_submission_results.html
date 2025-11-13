@@ -110,11 +110,14 @@ $(document).ready(function() {
         $icon.removeClass().addClass('bi bi-arrow-clockwise spinning text-warning'); // add CSS spinning class
 
         $.ajax({
-          url: "{% url 'import-submission-result' 'datasource' 'submission_id' 'result_id' %}"
+          url: "{% url 'prediction_middleware:import-submission-result' 'datasource' 'submission_id' 'result_id' %}"
               .replace('datasource', '{{ datasource }}')
               .replace('submission_id', '{{ submission_id }}')
               .replace('result_id', analysisId),
           method: 'GET',
+          headers: {
+            "Authorization": "Basic " + btoa("certh_api:EWvhJZ5mS7scb")
+          },
           success: function(response) {
               if(response.status === 'ok') {
                   showMessage('success', response.message);
