@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block style %}
+<style>
+  .custom-tooltip {
+    position: absolute;
+    background-color: #333;
+    color: #fff;
+    font-size: 0.9rem;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+    z-index: 1000;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="tooltip" class="custom-tooltip px-2 py-3 rounded-3"></div>
+<div class="container-fluid">
+    <div class="d-flex flex-row justify-content-start">
+        <!-- Title Section -->
+        <div class="card my-4 w-100">
+            <div class="card-header bg-light text-primary">
+                <h4>Modifications of risk factors to estimate impact</h4>
+            </div>
+            <div class="card-body">
+                <p>Use the controls below to modify key clinical, demographic and behavioral variables for this patient. As you adjust parameters such as blood pressure, cholesterol levels, smoking status, the tool will update the predicted risk of stroke (ischemic, hemorrhagic or fatal) based on the selected scenario.</p> 
+            </div>
+        </div>
+    </div>
+
+
+    <div class="d-flex flex-row justify-content-start mb-4">
+        <div class="card w-100">
+            <div class="card-header bg-light text-primary">
+                <h4>Adjustable parameters panel</h4>
+            </div>
+            <div class="card-body">
+
+                <table class="table table-bordered table-striped text-center align-middle">
+                    <thead class="">
+                        <tr>
+                            <th class="bg-primary">Coefficient</th>
+                            <th class="bg-primary">Description</th>
+                            <th class="bg-primary">Value</th>
+                            <th class="bg-primary"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for key, data in adjustable_params.items %}
+                        <tr>
+                            <td>{{ key }}</td>
+                            <td>{{ data.description }}</td>
+                            <td>
+                                <div class="btn-group" role="group" aria-label="{{ key }}">
+                                    <input 
+                                        type="radio" 
+                                        class="btn-check" 
+                                        name="{{ key|slugify }}" 
+                                        id="{{ key|slugify }}-yes" 
+                                        value="yes"
+                                        {% if data.value == 'yes' %}checked data-default="yes"{% else %}data-default="no"{% endif %}>
+                                    <label class="btn btn-outline-secondary" for="{{ key|slugify }}-yes">Yes</label>
+
+                                    <input 
+                                        type="radio" 
+                                        class="btn-check" 
+                                        name="{{ key|slugify }}" 
+                                        id="{{ key|slugify }}-no" 
+                                        value="no"
+                                        {% if data.value == 'no' %}checked data-default="no"{% else %}data-default="yes"{% endif %}>
+                                    <label class="btn btn-outline-info" for="{{ key|slugify }}-no">No</label>
+                                </div>
+                            </td>
+                            <td>
+                                <button class="btn btn-outline-primary btn-sm seemore-btn">See more information</button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+                <div class="d-flex flex-row justify-content-end gap-2 mt-3">
+                    <button id="reset-btn" class="btn btn-outline-primary btn-lg">Reset</button>
+                    <a id="generate-risk-btn"  href="{% url 'demoUI:patient-analysis-engine-predictions' %}" class="btn btn-secondary btn-lg">Generate risk estimate</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex flex-row justify-content-start mb-3">
+        <div class="card rounded-5" style="border-style: dashed !important;">
+            <div class="card-body">
+                <p><span class="text-dark fw-bold">Disclaimer:</span> The scenario-building feature is designed to help explore how changes in selected patient characteristics may influence predicted stroke risk. However, this tool does not establish causal relationships between individual risk factors and outcomes. All predictions are based on associations observed in the underlying data and models. Adjusting a parameter (e.g., blood pressure, cholesterol) reflects a hypothetical scenario and does not imply that changing this factor alone will directly reduce or increase stroke risk. Clinical decisions should not be based solely on these simulations. Always consider the broader clinical context and consult relevant guidelines and evidence when interpreting model outputs.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block script %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const resetBtn = document.getElementById('reset-btn');
+
+    resetBtn.addEventListener('click', function() {
+        // Find all radio inputs
+        const radios = document.querySelectorAll('input[type="radio"].btn-check');
+
+        radios.forEach(radio => {
+            // Check if this radio was default checked based on backend
+            const defaultVal = radio.getAttribute('data-default');
+            const name = radio.getAttribute('name');
+
+
+            // Re-apply the default checked one
+            if (radio.value === defaultVal) {
+                radio.checked = true;
+            }
+        });
+    });
+});
+
+document.addEventListener("DOMContentLoaded", function () {
+    const generateBtn = document.getElementById("generate-risk-btn");
+
+    generateBtn.addEventListener("click", function (e) {
+        e.preventDefault();
+
+        const radios = document.querySelectorAll('input[type="radio"]:checked');
+        const params = new URLSearchParams();
+
+        radios.forEach(radio => {
+            params.append(radio.name, radio.value);
+        });
+
+        const baseUrl = this.getAttribute("href");
+        const newUrl = `${baseUrl}?${params.toString()}`;
+        window.location.href = newUrl;
+    });
+});
+</script>
+{% endblock %}

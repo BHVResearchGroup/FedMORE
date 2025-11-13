@@ -14,18 +14,17 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 
-# Build paths inside the project like this: BASE_DIR / 'subdir'.
-BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(BASE_DIR / ".env")
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+load_dotenv(os.path.join(BASE_DIR, ".env"))
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv("SECRET_KEY")
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.getenv("DEBUG")
+DEBUG = os.getenv("DJANGO_DEBUG")
 
 
 ALLOWED_HOSTS = ['*']
@@ -41,10 +40,12 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'rest_framework',
+    'rest_framework.authtoken',
     'crispy_forms',
     'bootstrap5',
     'compressor',
-    'prediction_middleware'
+    'prediction_middleware',
+    'demoUI',
 ]
 
 MIDDLEWARE = [
@@ -58,13 +59,11 @@ MIDDLEWARE = [
 ]
 
 ROOT_URLCONF = 'PREPARE_predictions.urls'
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TEMPLATE_DIRS = (os.path.join(PROJECT_ROOT, 'templates'),)
 
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': TEMPLATE_DIRS,
+        'DIRS': [os.path.join(BASE_DIR, 'templates')],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -85,10 +84,10 @@ WSGI_APPLICATION = 'PREPARE_predictions.wsgi.application'
 
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': os.getenv('POSTGRES_DB'),
-        'USER': os.getenv('POSTGRES_USER'),
-        'PASSWORD': os.getenv('POSTGRES_PASSWORD'),
+        'ENGINE': os.getenv('DB_ENGINE', default='django.db.backends.postgresql'),
+        'NAME': os.getenv('DB_NAME'),
+        'USER': os.getenv('DB_USER'),
+        'PASSWORD': os.getenv('DB_PASSWORD'),
         'HOST': os.getenv('DB_HOST', default='db'),
         'PORT': os.getenv('DB_PORT', default='5432'),
     }
@@ -129,8 +128,8 @@ USE_TZ = True
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/4.2/howto/static-files/
-
-STATIC_URL = '/static/'
+URL_PREFIX = '/middleware'
+STATIC_URL =  URL_PREFIX + '/static/'
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 STATICFILES_DIRS = [os.path.join(BASE_DIR, 'static')]  # This is where your custom CSS files would be stored
 
@@ -150,50 +149,71 @@ COMPRESS_PRECOMPILERS = (
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
+# REST Framework settings
 REST_FRAMEWORK = {
-    # Use Django's standard `django.contrib.auth` permissions,
-    # or allow read-only access for unauthenticated users.
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.BasicAuthentication',
+        'rest_framework.authentication.SessionAuthentication',
+    ],
     'DEFAULT_PERMISSION_CLASSES': [
-        'rest_framework.permissions.DjangoModelPermissionsOrAnonReadOnly'
-    ]
+        'rest_framework.permissions.IsAuthenticated',
+    ],
 }
+
 
 LOGGING = {
     "version": 1,
-    "disable_existing_loggers": False,
+    "disable_existing_loggers": False,  # Keep default Django loggers
+    "formatters": {
+        "verbose": {
+            "format": "[{levelname}] {asctime} {name}: {message}",
+            "style": "{",
+        },
+        "simple": {
+            "format": "[{levelname}] {message}",
+            "style": "{",
+        },
+    },
     "handlers": {
         "console": {
             "class": "logging.StreamHandler",
+            "formatter": "verbose",
         },
     },
     "root": {
         "handlers": ["console"],
-        "level": "WARNING",
+        "level": "WARNING",  # Root logs WARNING+ by default
     },
     "loggers": {
+        # Django internal logs
         "django": {
             "handlers": ["console"],
             "level": os.getenv("DJANGO_LOG_LEVEL", "INFO"),
             "propagate": False,
         },
+        # Explicitly your project
+        "prediction_middleware": {
+            "handlers": ["console"],
+            "level": "DEBUG",  # Show debug/info/warnings
+            "propagate": False,
+        },
     },
 }
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-
-# Where uploaded media files will be stored
-MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
 # URL to access media files
-MEDIA_URL = '/media/'
+MEDIA_URL = URL_PREFIX + '/media/'
+# Where uploaded media files will be stored
+MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
 
 ARACHNE_USERNAME=os.getenv("ARACHNE_USERNAME")
 ARACHNE_PASSWORD=os.getenv("ARACHNE_PASSWORD")
 ARACHNE_URL=os.getenv("ARACHNE_URL")
 
-# settings.py
-# settings.py
+CERTH_API_USER=os.getenv("CERTH_API_USER")
+CERTH_API_PASS=os.getenv("CERTH_API_PASS")
+
 CELERY_BROKER_URL = 'redis://redis:6379/0'
 CELERY_RESULT_BACKEND = 'redis://redis:6379/0'  # URL of the Redis result backend
 CELERY_ACCEPT_CONTENT = ['json']

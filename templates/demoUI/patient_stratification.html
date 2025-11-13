@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block style %}
+<style>
+    /* Make all buttons fill their cell evenly */
+    .table td:nth-child(n+3),
+    .table th:nth-child(n+3) {
+        width: 15%;
+    }
+
+    .table th {
+        vertical-align: middle !important;
+    }
+
+    .radio-bar {
+        width: 60%; /* spans last 4 columns (4/6 = 66.66%) */
+    }
+</style>
+<style>
+  .custom-tooltip {
+    position: absolute;
+    background-color: #333;
+    color: #fff;
+    font-size: 0.9rem;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+    z-index: 1000;
+  }
+</style>
+<style>
+    /* Apply striping only to first two columns */
+    table.custom-striped tbody tr:nth-child(odd) td:nth-child(-n+2) {
+        background-color: #f8f9fa; /* light gray stripe */
+    }
+
+    table.custom-striped tbody tr:nth-child(even) td:nth-child(-n+2) {
+        background-color: #ffffff; /* white for even rows */
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="tooltip" class="custom-tooltip px-2 py-3 rounded-3"></div>
+<div class="container-fluid">
+    <div class="d-flex flex-row justify-content-start">
+        <!-- Title Section -->
+        <div class="card my-4 w-100">
+            <div class="card-header bg-light text-primary">
+                <h4>Stroke risk prediction in hypertension</h4>
+            </div>
+            <div class="card-body">
+                <p>The developed prediction models are designed to estimate the risk of ischemic or hemorrhagic stroke (and stroke-related death) in hypertensive patients. Specifically, the models were designed to reflect the effects of the four primary drug categories commonly prescribed for hypertension.</p> 
+                <p>This approach enables clinicians to assess the potential risk of outcomes associated with specific medications and to compare predictive results across different treatment options, thereby supporting more informed clinical decision-making.</p>
+            </div>
+        </div>
+    </div>
+
+    {% if view_name == 'stratification' %}
+        {% include "demoUI/partials/stratification_table.html" %}
+    {% else %}
+        {% include "demoUI/partials/analysis_engine_predictions_table.html" %}
+    {% endif %}
+
+    <div class="d-flex flex-row justify-content-start">
+        <!-- Title Section -->
+        <div class="card my-4 w-100">
+            <div class="card-body">
+                <h4 class="text-dark">About the models</h4>
+                <p>These models are developed using longitudinal cohort data and incorporate a wide range of variables, including:</p> 
+                <ul>
+                  <li>Demographic factors (e.g. age, sex)</li>
+                  <li>Clinical characteristics (e.g. blood pressure, comorbidities)</li>
+                  <li>Biochemical markers (e.g. cholesterol levels, kidney function)</li>
+                  <li>Medication exposure over time</li>
+                </ul>
+                <p>The models have undergone evaluation using a dedicated bias and fairness assessment framework to identify and mitigate potential disparities across population subgroups.</p>
+                <p>For more information, including detailed model specifications, performance metrics, and fairness assessments, please visit the <a href="#" class="fw-bold text-primary">PREPARE Middleware</a></p>
+            </div>
+        </div>
+    </div>
+    <div class="d-flex flex-row justify-content-start mb-3">
+        <div class="card rounded-5" style="border-style: dashed !important;">
+            <div class="card-body">
+                <p><span class="text-dark fw-bold">Disclaimer:</span> This Clinical Decision Support System (CDSS) has been developed as part of a research initiative. While every effort has been made to ensure the accuracy, relevance, and timeliness of the information provided, the consortium makes no guarantees regarding its completeness, reliability, or current applicability in clinical practice. The information presented by this tool is intended to support — not replace — clinical judgment. Users are advised to interpret the outputs in the context of their own clinical expertise and patient-specific considerations. Any errors or issues brought to our attention will be addressed as appropriate, within the scope of the project. The consortium reserves the right to modify or update the content at any time without prior notice. The consortium accepts no responsibility or liability for any loss, harm, or adverse outcome resulting directly or indirectly from the use of this tool or reliance on its outputs.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block script %}
+{% if view_name == 'stratification' %}
+    <script src="{% static 'js/stratification_table.js' %}"></script>
+    <script>
+        const toggleModels = document.querySelectorAll('.toggle-models');
+
+        toggleModels.forEach(toggle => {
+            toggle.addEventListener('click', () => {
+                if (toggle.textContent.includes('more')) {
+                    toggle.innerHTML = 'See less models &#9652;'; // ▴
+                } else {
+                    toggle.innerHTML = 'See more models &#9662;'; // ▾
+                }
+            });
+        });
+    </script>
+{% else %}
+    <script>
+        const buttons = document.querySelectorAll('.prediction-btn');
+        buttons.forEach(btn => {
+            // 🔹 Tooltip hover
+            btn.addEventListener('mouseenter', function(e) {
+                tooltip.innerHTML = `
+                <ul>
+                    <li>The patient has a XX% risk to experience the outcome in the given time.</li>
+                    <li>[X] people from this cohort [N=Y people] experienced a [stroke] within [Z] years of getting [a diagnosis].</li>
+                </ul>
+                `;
+                const rect = btn.getBoundingClientRect();
+                tooltip.style.top = (rect.top - tooltip.offsetHeight - 5 + window.scrollY) + 'px';
+                tooltip.style.left = (rect.left + rect.width/2 - tooltip.offsetWidth/2 + window.scrollX) + 'px';
+                tooltip.style.opacity = 1;
+            });
+
+            btn.addEventListener('mouseleave', function() {
+                tooltip.style.opacity = 0;
+            });
+        });
+    </script>
+{% endif %}
+{% endblock %}

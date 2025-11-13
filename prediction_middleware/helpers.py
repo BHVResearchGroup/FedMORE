@@ -1,11 +1,30 @@
-import tempfile
-import zipfile
-import os
-import re
-import shutil
+import tempfile, zipfile, os, re, shutil
+from django.conf import settings
 from PREPARE_predictions.settings import MEDIA_ROOT, R_SCRIPT_DIR
 from .models import PLPModel
+from .arachne_client import ArachneClient
 import pandas as pd 
+
+from django.core.cache import cache
+
+def get_user_arachne_client(request):
+    session_id = request.session.session_key
+    if not session_id:
+        request.session.save()
+        session_id = request.session.session_key
+
+    cache_key = f'arachne_client_{session_id}'
+    client = cache.get(cache_key)
+
+    if not client:
+        # create a new client for this session
+        client = ArachneClient(
+            session_id=session_id
+        )
+        # store it in cache, e.g., 1 hour expiration
+        cache.set(cache_key, client, timeout=3600)
+
+    return client
 
 def prepare_plp_data_export(plp_model,patient_id):
     

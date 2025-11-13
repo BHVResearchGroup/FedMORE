@@ -1,0 +1,69 @@
+
+<!-- Radio buttons above last 4 columns -->
+<div class="radio-bar btn-group d-flex justify-content-between aling-items-center ms-auto mb-2" role="group" aria-label="Term selection">
+    <input type="radio" class="btn-check term-radio" name="term" id="shortTerm" value="short">
+    <label class="btn btn-outline-info" for="shortTerm">Short Term (2 years)</label>
+
+    <input type="radio" class="btn-check term-radio" name="term" id="midTerm" value="mid">
+    <label class="btn btn-outline-info" for="midTerm">Mid Term (5 years)</label>
+
+    <input type="radio" class="btn-check term-radio" name="term" id="longTerm" value="long">
+    <label class="btn btn-outline-info" for="longTerm">Long Term (10 years)</label>
+</div>
+
+<table class="table table-bordered custom-striped text-center align-middle">
+    <thead class="">
+    <tr>
+        <th class="bg-primary">Treatment option</th>
+        <th class="bg-primary">Description</th>
+        {% for outcome in outcomes %}
+            <th class="bg-light"> {{ outcome }}</th>
+        {% endfor %}
+    </tr>
+    </thead>
+    <tbody>
+        {% for cohort, data in target_cohorts.items %}
+            <!-- Parent row -->
+            <tr>
+                <td class="fw-bold">{{ cohort }}</td>
+                <td>
+                    {{ data.description }}
+                    {% if data.subcategories %}
+                        <a href="#group-{{ forloop.counter }}" class="ms-2 text-decoration-none"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#group-{{ forloop.counter }}"
+                        aria-expanded="false"
+                        aria-controls="group-{{ forloop.counter }}">
+                        <span id="" class="text-primary toggle-models" style="cursor: pointer;">See more models &#9662;</span> 
+                        </a>
+                    {% endif %}
+                </td>
+                {% for outcome in outcomes %}
+                    <td>
+                        <button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button>
+                    </td>
+                {% endfor %}
+            </tr>
+
+            <!-- Subcategory rows (hidden by default) -->
+            {% for subcat in data.subcategories %}
+                {% for key, value in subcat.items %}
+                    <tr class="collapse" id="group-{{ forloop.parentloop.parentloop.counter }}">
+                        <td>{{ key }}</td>
+                        <td class="text-muted">{{ key }} {{ value }}</td>
+                        {% for outcome in outcomes %}
+                            <td>
+                                <button class="btn btn-lg w-100 btn-outline-dark select-btn">Select</button>
+                            </td>
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+            {% endfor %}
+        {% endfor %}
+    </tbody>
+</table>
+
+<div class="d-flex flex-row justify-content-end">
+    <button id="risk-estimate-btn" class="btn btn-outline-secondary btn-lg" disabled>Gemerate Risk Estimate</button>
+    <a id="patient-analysis-btn"  href="{% url 'demoUI:patient-analysis-engine' %}" class="btn btn-outline-secondary btn-lg d-none">Go to the patient analysis engine</a>
+</div>

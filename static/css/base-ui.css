@@ -1,0 +1,11 @@
+
+body{
+  /* background-color: #ebedef; */
+  background-color: #f8f9fa;
+}
+
+@media (min-width: 768px) {
+  .border-top-md-down {
+    border-top: none !important;
+  }
+}

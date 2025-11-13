@@ -1,58 +1,58 @@
-from rest_framework.decorators import api_view,permission_classes
-from rest_framework.permissions import AllowAny
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from .import_client import Importer
-from .models import PLPModel
 from rest_framework import status, viewsets
+from .models import PLPModel
 from .serializers import *
-from .helpers import prepare_plp_data_export, save_plp_zip
+from .helpers import prepare_plp_data_export, save_plp_zip, get_user_arachne_client
 import os
 from django.http import FileResponse
 from PREPARE_predictions.settings import MEDIA_ROOT
 from .tasks import get_prediction
 from celery.result import AsyncResult
 
-client = Importer()
 
+### Internal API views ###
 @api_view(['GET'])
-@permission_classes([AllowAny])
+@permission_classes([IsAuthenticated])
 def get_organizations(request):
+    client = get_user_arachne_client(request)
     external_response = client.get_organization_list()
     return Response(external_response.json())
 
 
 @api_view(['GET'])
-@permission_classes([AllowAny])
+@permission_classes([IsAuthenticated])
 def get_studies(request):
+    client = get_user_arachne_client(request)
     external_response = client.get_studies()
     return Response(external_response)
 
 
 @api_view(['GET'])
-@permission_classes([AllowAny])
-def get_analysis_submissions(request, analysis_id):
-    external_response = client.get_analysis_submission(analysis_id)
+@permission_classes([IsAuthenticated])
+def get_analysis_submissions(request, study_id, analysis_id):
+    client = get_user_arachne_client(request)
+    external_response = client.get_analysis_submissions(analysis_id)
     return Response(external_response)
+
 
 @api_view(['GET'])
-@permission_classes({AllowAny})
-def preview_analysis_results(request, datasource,submission_id):
-    external_response = client.preview_temp_submission(datasource,submission_id)
+@permission_classes({IsAuthenticated})
+def import_submission_result(request, submission_id, result_id, datasource):
+    client = get_user_arachne_client(request)
+    external_response = client.save_plp_model_from_tmp(submission_id, result_id, datasource)
     return Response(external_response)
 
-@api_view(['GET'])
-@permission_classes({AllowAny})
-def review_analysis(request, datasource,submission_id,analysis_id):
-    external_response = client.review_temp_submission_analysis(datasource,submission_id,analysis_id)
-    return Response(external_response)
 
-@api_view(['GET'])
-@permission_classes({AllowAny})
-def import_analysis(request, submission_id,submission_analysis_id,datasource):
-    external_response = client.save_plp_model_from_tmp(submission_id,submission_analysis_id,datasource)
-    return Response(external_response)
+# @api_view(['GET'])
+# @permission_classes({IsAuthenticated})
+# def review_analysis(request, datasource,submission_id,analysis_id):
+#     external_response = client.review_temp_submission_analysis(datasource,submission_id,analysis_id)
+#     return Response(external_response)
 
-@permission_classes({AllowAny})
+### External API Views ###
+@permission_classes({IsAuthenticated})
 class PLPModelViewSet(viewsets.ViewSet):
     """
     Example empty viewset demonstrating the standard
