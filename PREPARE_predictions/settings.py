@@ -42,7 +42,7 @@ INSTALLED_APPS = [
     'rest_framework',
     'rest_framework.authtoken',
     'crispy_forms',
-    'bootstrap5',
+    'crispy_bootstrap5',
     'compressor',
     'prediction_middleware',
     'demoUI',

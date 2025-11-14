@@ -1,113 +1,60 @@
+from time import sleep
 import tempfile, zipfile, os, re, shutil
-from django.conf import settings
 from PREPARE_predictions.settings import MEDIA_ROOT, R_SCRIPT_DIR
 from .models import PLPModel
-from .arachne_client import ArachneClient
 import pandas as pd 
+import logging
 
-from django.core.cache import cache
-
-def get_user_arachne_client(request):
-    session_id = request.session.session_key
-    if not session_id:
-        request.session.save()
-        session_id = request.session.session_key
-
-    cache_key = f'arachne_client_{session_id}'
-    client = cache.get(cache_key)
-
-    if not client:
-        # create a new client for this session
-        client = ArachneClient(
-            session_id=session_id
-        )
-        # store it in cache, e.g., 1 hour expiration
-        cache.set(cache_key, client, timeout=3600)
-
-    return client
-
-def prepare_plp_data_export(plp_model,patient_id):
-    
-    tmp_export_dir = tempfile.TemporaryDirectory(prefix="plpData",)
-    source_script_path = os.path.join(R_SCRIPT_DIR,'extract_features.R')
-    dest_path  = os.path.join(tmp_export_dir.name,'extract_features.R')
-    # make a copy of extract_feature.R
-    shutil.copyfile(source_script_path,dest_path)
-    
-    # update patient_id
-    update_patient_id(dest_path, patient_id)
-    plp_model_zip_path = plp_model.file
-    plpData = plp_model.plp_data_path
-    plp_package_name = plp_model.plp_package_name
-    
-    file_path = os.path.join(MEDIA_ROOT, str(plp_model_zip_path))
-
-    # Extract PLPData
-    unzip_path_as(file_path,plpData,'plpData',tmp_export_dir.name)
+logger = logging.getLogger(__name__)
 
 
-    # extract Cohort.csv
-    
-    cohort_csv_path = os.path.join(plp_package_name,'inst','Cohorts.csv')
-    unzip_path_as(file_path,cohort_csv_path,'Cohorts.csv',tmp_export_dir.name)
-
-    # update R script to include the target and outcome cohort ids
-    print(f'this is the file_path:{file_path}')
-    update_cohort_ids_in_file(dest_path, os.path.join(tmp_export_dir.name,'Cohorts.csv'), plp_model) 
-    
-
-    #extract sqlFolder 
-    sql_folder_path= os.path.join(plp_package_name,'inst','sql','sql_server')
-    unzip_path_as(file_path,sql_folder_path,'sql_server',tmp_export_dir.name)
-    
-    #extract jsonFolder 
-    json_folder_path= os.path.join(plp_package_name,'inst','cohorts')
-    unzip_path_as(file_path,json_folder_path,'cohorts',tmp_export_dir.name)
-    zip_output_path = tmp_export_dir.name + ".zip"
-
-    with zipfile.ZipFile(zip_output_path, 'w', zipfile.ZIP_DEFLATED) as zipf:
-        for root, _, files in os.walk(tmp_export_dir.name):
-            for file in files:
-                abs_path = os.path.join(root, file)
-                rel_path = os.path.relpath(abs_path, tmp_export_dir.name)
-                zipf.write(abs_path, rel_path)
+def get_plp_results_evaluation(run_plp_path):
+    pass
 
 
+def prepare_plp_data_export(plp_model, patient_id):
+    source_script_path = os.path.join(R_SCRIPT_DIR, 'extract_features.R')
+    with tempfile.TemporaryDirectory(prefix="plpData_") as tmp_export_dir:
+        # Copy and update R script
+        dest_path = os.path.join(tmp_export_dir, 'extract_features.R')
+        shutil.copyfile(source_script_path, dest_path)
+        update_patient_id(dest_path, patient_id)
+        
+        # Model paths
+        submission_zip_path_relative = plp_model.file
+        submission_zip_path = os.path.join(MEDIA_ROOT, str(submission_zip_path_relative))
+        plpData_path = plp_model.plp_data_path
+        plp_package_name = plp_model.plp_package_name
+
+        # Extract PLPData into temp folder
+        unzip_path_as(submission_zip_path, plpData_path, 'plpData', tmp_export_dir)
+
+        # Extract Cohort.csv into temp folder
+        cohort_csv_path = os.path.join(plp_package_name, 'inst', 'Cohorts.csv')
+        unzip_path_as(submission_zip_path, cohort_csv_path, 'Cohorts.csv', tmp_export_dir)
+
+        # update R script to include the target and outcome cohort ids
+        update_cohort_ids_in_file(dest_path, os.path.join(tmp_export_dir, 'Cohorts.csv'), plp_model) 
+        
+        # Extract sqlFolder into temp folder 
+        sql_folder_path = os.path.join(plp_package_name, 'inst', 'sql', 'sql_server')
+        unzip_path_as(submission_zip_path, sql_folder_path, 'sql_server', tmp_export_dir)
+        
+        # Extract cohorts/jsonFolder into temp folder
+        json_folder_path = os.path.join(plp_package_name, 'inst', 'cohorts')
+        unzip_path_as(submission_zip_path, json_folder_path, 'cohorts', tmp_export_dir)
+
+        # Create final ZIP
+        zip_output_path = tmp_export_dir + ".zip"
+        with zipfile.ZipFile(zip_output_path, 'w', zipfile.ZIP_DEFLATED) as zipf:
+            for root, _, files in os.walk(tmp_export_dir):
+                for file in files:
+                    abs_path = os.path.join(root, file)
+                    rel_path = os.path.relpath(abs_path, tmp_export_dir)
+                    zipf.write(abs_path, rel_path)
+
+    logger.info(f"Prepared PLP data ZIP at: {zip_output_path}")
     return zip_output_path
-
-    
-def unzip_path_as(zip_path, path_in_zip, new_name, output_dir):
-
-    with zipfile.ZipFile(zip_path, 'r') as zip_ref:
-        all_paths = zip_ref.namelist()
-
-        # If it's a directory (explicit or implied by path structure)
-        is_dir = any(p.startswith(path_in_zip.rstrip('/') + '/') for p in all_paths)
-
-        dest_path = os.path.join(output_dir, new_name)
-
-        if is_dir:
-            os.makedirs(dest_path, exist_ok=True)
-            for member in all_paths:
-                if member.startswith(path_in_zip.rstrip('/') + '/'):
-                    rel_path = os.path.relpath(member, path_in_zip)
-                    if member.endswith('/'):
-                        continue  # Skip folder entries
-                    target_file_path = os.path.join(dest_path, rel_path)
-                    os.makedirs(os.path.dirname(target_file_path), exist_ok=True)
-                    with zip_ref.open(member) as src, open(target_file_path, 'wb') as out:
-                        shutil.copyfileobj(src, out)
-        elif path_in_zip in all_paths:
-            os.makedirs(output_dir, exist_ok=True)
-            with zip_ref.open(path_in_zip) as src, open(dest_path, 'wb') as out:
-                shutil.copyfileobj(src, out)
-        else:
-            raise FileNotFoundError(
-                f"❌ '{path_in_zip}' not found in the ZIP archive.\n"
-            )
-
-    return dest_path
-
 
 
 def update_patient_id(file_path, new_id):
@@ -119,17 +66,58 @@ def update_patient_id(file_path, new_id):
         new_id (int): The new patient ID value to set.
     """
     pattern = re.compile(r'^\s*patient_id\s*<-\s*c\(\s*\d+\s*\)\s*$')
+    
+    with open(file_path, 'r+', encoding='utf-8') as f:
+        lines = []
+        for line in f:
+            if pattern.match(line):
+                line = re.sub(r'\d+', str(new_id), line)
+            lines.append(line)
+        f.seek(0)
+        f.writelines(lines)
+        f.truncate()
 
-    with open(file_path, 'r', encoding='utf-8') as f:
-        lines = f.readlines()
 
-    updated_lines = [
-        re.sub(r'\d+', str(new_id), line) if pattern.match(line) else line
-        for line in lines
-    ]
+def unzip_path_as(zip_path, path_in_zip, new_name, output_dir):
+    """
+    Extracts a file or directory from a ZIP archive to a specified output folder.
 
-    with open(file_path, 'w', encoding='utf-8') as f:
-        f.writelines(updated_lines)
+    Args:
+        zip_path (str): Path to the ZIP file.
+        path_in_zip (str): File or folder path inside the ZIP to extract.
+        new_name (str): New name for the extracted file/folder.
+        output_dir (str): Path to the output directory.
+
+    Returns:
+        str: Path to the extracted file or folder.
+    """
+    with zipfile.ZipFile(zip_path, 'r') as zip_ref:
+        all_paths = zip_ref.namelist()
+
+        # Determine if the path is a directory
+        is_dir = any(p.startswith(path_in_zip.rstrip('/') + '/') for p in all_paths)
+        dest_path = os.path.join(output_dir, new_name)
+
+        if is_dir:
+            os.makedirs(dest_path, exist_ok=True)
+            for member in all_paths:
+                if member.startswith(path_in_zip.rstrip('/') + '/'):
+                    if member.endswith('/'):
+                        continue  # skip folder entries
+                    rel_path = os.path.relpath(member, path_in_zip)
+                    target_file_path = os.path.join(dest_path, rel_path)
+                    os.makedirs(os.path.dirname(target_file_path), exist_ok=True)
+                    with zip_ref.open(member) as src, open(target_file_path, 'wb') as out:
+                        shutil.copyfileobj(src, out)
+        elif path_in_zip in all_paths:
+            os.makedirs(output_dir, exist_ok=True)
+            with zip_ref.open(path_in_zip) as src, open(dest_path, 'wb') as out:
+                shutil.copyfileobj(src, out)
+        else:
+            raise FileNotFoundError(f"'{path_in_zip}' not found in '{zip_path}'")
+
+    return dest_path
+
         
 def update_cohort_ids_in_file(file_path, cohort_csv_path, plp_model):
     """
@@ -142,57 +130,74 @@ def update_cohort_ids_in_file(file_path, cohort_csv_path, plp_model):
     """
     # Load the CSV
     df = pd.read_csv(cohort_csv_path)
+    for col in ['cohortName', 'cohortId']:
+        if col not in df.columns:
+            raise ValueError(f"Column '{col}' not found in {cohort_csv_path}")
 
-    # Find matching rows for cohort names
-    try:
-        target_row = df[df['cohortName'] == plp_model.target_cohort].iloc[0]
-        outcome_row = df[df['cohortName'] == plp_model.outcome_cohort].iloc[0]
-    except IndexError:
-        raise ValueError("Could not find matching cohort names in the CSV")
-    print(target_row['cohortId'])
-    target_id = int(target_row['cohortId'])
-    outcome_id = int(outcome_row['cohortId'])
-    print(f"Target Cohort: {target_id}")
-    print(f"Outcome Cohort: {outcome_id}")
+    # Find matching rows
+    target_row = df.loc[df['cohortName'] == plp_model.target_cohort]
+    outcome_row = df.loc[df['cohortName'] == plp_model.outcome_cohort]
+
+    if target_row.empty or outcome_row.empty:
+        raise ValueError(f"Could not find matching cohort names: "
+                         f"{plp_model.target_cohort}, {plp_model.outcome_cohort}")
+
+    target_id = int(target_row.iloc[0]['cohortId'])
+    outcome_id = int(outcome_row.iloc[0]['cohortId'])
+
+    logger.info(f"Updating R script with targetId={target_id}, outcomeId={outcome_id}")
+
     # Patterns to match the lines in the R script
     cohort_pattern = re.compile(r'^\s*cohortId\s*<-\s*\d+\s*$')
     outcome_pattern = re.compile(r'^\s*outcomeIds\s*<-\s*\d+\s*$')
 
     # Read and update the R script file
-    with open(file_path, 'r', encoding='utf-8',errors='ignore') as f:
+    with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
         lines = f.readlines()
 
     updated_lines = []
+    cohort_found = outcome_found = False
     for line in lines:
         if cohort_pattern.match(line):
             updated_lines.append(f'cohortId <- {target_id}\n')
+            cohort_found = True
         elif outcome_pattern.match(line):
             updated_lines.append(f'outcomeIds <- {outcome_id}\n')
+            outcome_found = True
         else:
             updated_lines.append(line)
+
+    if not cohort_found:
+        logger.warning(f"'cohortId' line not found in {file_path}")
+    if not outcome_found:
+        logger.warning(f"'outcomeIds' line not found in {file_path}")
 
     with open(file_path, 'w', encoding='utf-8') as f:
         f.writelines(updated_lines)
 
 
+def save_plpData_zip(zip_file, model_pk):
+    """
+    Saves the uploaded zip file to the server.
+    """
+    upload_directory = os.path.join(MEDIA_ROOT, 'plpData')
+    os.makedirs(upload_directory, exist_ok=True)
 
-def save_plp_zip(zip_file,model_pk):
+    zip_path = os.path.join(upload_directory, f'{model_pk}_plpdata.zip')
+    
+    # Overwrite if exists
+    if os.path.exists(zip_path):
+        os.remove(zip_path)
 
-    upload_directory = os.path.join(MEDIA_ROOT, 'plpData') 
-    if not os.path.exists(upload_directory):
-        os.makedirs(upload_directory)
-
-    file_path = os.path.join(upload_directory, f'{model_pk}_18.zip')
-
-    if os.path.exists(file_path):
-        os.remove(file_path)
-
-    with open(file_path, 'wb') as destination:
-        for chunk in zip_file.chunks():
-            destination.write(chunk)
-
-    return {'message': 'File saved successfully', 'file_path': file_path}
-
+    try:
+        with open(zip_path, 'wb') as destination:
+            for chunk in zip_file.chunks():
+                destination.write(chunk)
+    except Exception as e:
+        return {'error': f'Failed to save zip file: {str(e)}'}
+    
+    logger.info(f"Saved PLP zip: {zip_path}")
+    return {'message': 'Zip file saved successfully', 'file_path': zip_path}
 
 
 def extract_analysis_folder(pk, destination_dir):
@@ -263,20 +268,17 @@ def prepare_plp_prediction_script(task_id, model_pk):
         file.write(r_script)
 
 
-def prepare_plp_viewer_script(file_path, model_analysis_id):
-    
-    script_path = os.path.join(file_path)
-    with open(script_path, 'r') as file:
-        r_script = file.read()
-    rds_path = os.path.join(file_path, model_analysis_id)
-    # Modify `results` line
-    r_script = re.sub(
-        r"results\s*<-\s*['\"].*?['\"]",
-        f'results <- readRDS("{rds_path}")',
-        r_script
-    )
-
-
-    # Save the modified script
-    with open(script_path, 'w') as file:
-        file.write(r_script)
+# def prepare_plp_viewer_script(file_path, model_analysis_id):
+#     script_path = os.path.join(file_path)
+#     with open(script_path, 'r') as file:
+#         r_script = file.read()
+#     rds_path = os.path.join(file_path, model_analysis_id)
+#     # Modify `results` line
+#     r_script = re.sub(
+#         r"results\s*<-\s*['\"].*?['\"]",
+#         f'results <- readRDS("{rds_path}")',
+#         r_script
+#     )
+#     # Save the modified script
+#     with open(script_path, 'w') as file:
+#         file.write(r_script)

@@ -1,26 +1,46 @@
 from rest_framework import serializers
-import os 
+from django.urls import reverse
+import os
+from .models import PLPModel
 
-class PLPModelSerializer(serializers.Serializer):
-    pk = serializers.IntegerField()
-    name = serializers.CharField(max_length=200)
-    description = serializers.CharField(max_length=200)
-    base_estimator = serializers.CharField(max_length=200)
-    analysis_folder_name = serializers.CharField(max_length=200)
-    target_cohort = serializers.CharField(max_length=200)
-    outcome_cohort = serializers.CharField(max_length=200)
-    datasource = serializers.CharField(max_length=200)
-    uploaded_at = serializers.DateTimeField()
-    federated_model = serializers.BooleanField()
+
+class PLPModelSerializer(serializers.ModelSerializer):
     plp_data = serializers.SerializerMethodField()
     retrieve_plp_data_url = serializers.SerializerMethodField()
     prediction_score_url = serializers.SerializerMethodField()
-    
-    def get_plp_data(self,object):
-        return os.path.basename(object.plp_data_path)
-    
-    def get_retrieve_plp_data_url(self, object):
-        return f"/middleware/api/models/{object.pk}/plpData/download?patient_id=<int: patient_id>"
-    
-    def get_prediction_score_url(self, object):
-        return f"/middleware/api/models/{object.pk}/inference/predict"
+
+    class Meta:
+        model = PLPModel
+        fields = [
+            'pk',
+            'name',
+            'description',
+            'base_estimator',
+            'analysis_folder_name',
+            'target_cohort',
+            'outcome_cohort',
+            'datasource',
+            'uploaded_at',
+            'federated_model',
+            'plp_data',
+            'retrieve_plp_data_url',
+            'prediction_score_url',
+        ]
+
+    def get_plp_data(self, obj):
+        if not obj.plp_data_path:
+            return None
+        return os.path.basename(obj.plp_data_path)
+
+    def get_retrieve_plp_data_url(self, obj):
+        url = reverse(
+            'prediction_middleware:download-plp-data',
+            kwargs={'pk': obj.pk}
+        )
+        return f"{url}?patient_id={{patient_id}}"
+
+    def get_prediction_score_url(self, obj):
+        return reverse(
+            'prediction_middleware:download-extracted-features',
+            kwargs={'model_pk': obj.pk}
+        )

@@ -1,4 +1,4 @@
-setwd('full path of media/model_evaluation/task_id')
+setwd('/home/ohdsi/media/model_evaluation/task_id')
 runPlp <- readRDS("runPlp.rds")
  
 performance_evaluation_dataframes <- runPlp$performanceEvaluation

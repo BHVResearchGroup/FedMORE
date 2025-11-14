@@ -1,6 +1,5 @@
-import requests, time, os, re, jwt, tempfile, json, zipfile, logging, shutil
+import requests, time, os, re, jwt, json, zipfile, logging
 import pandas as pd
-from django.core.cache import cache
 from django.utils import timezone
 from django.core.files import File
 from django.core.files.storage import default_storage
@@ -43,8 +42,6 @@ class ArachneClient:
             self.token = data['result']['token']
             decoded = jwt.decode(self.token, options={"verify_signature": False})
             self.token_expiry_time = decoded['exp']
-            # cache.set("arachne_token", self.token, timeout=self.token_expiry_time - time.time())
-            # cache.set("arachne_token_expiry", self.token_expiry_time, timeout=self.token_expiry_time - time.time())
             logger.info("Authenticated successfully.")
         except Exception as e:
             logger.exception(f"Authentication error: {e}")
@@ -269,27 +266,21 @@ class ArachneClient:
             logger.error(f"Failed to extract base estimator or TAR for analysis {submission_analysis_id}: {e}", exc_info=True)
             return None, None
         
-    def review_temp_submission_analysis(self, datasource, submission_id, analysis_name):
-        pass
-        # settings_path = os.path.join(
-        #     temp_submission_extracted_dir,
-        #     "my_results",
-        #     submission_analysis_id,
-        #     "plpResult",
-        #     "model",
-        #     "settings.json"
-        # )
-        # temp_submission_zip_dir, zip_contents = self.download_temp_submission(submission_id)
-        # analysis_list = self.extract_unique_analysis_tags(temp_submission_zip_dir)
-        # # check if analysis_name exists
-        # for zip_content in zip_contents:
-        #     if analysis_name in zip_content:   
-        #         print(f'Exists going to spin a celery task')
-        #     else:
-        #         print(f'{analysis_name} is not in zip_contenst')
-        #         print(zip_contents)
+    def review_submission_analysis(self, datasource, submission_id, submission_analysis_id):
+        # 1. Locate extracted folder (created in download_temp_submission)
+        extracted_dir = os.path.join(self.temp_dir, f"{submission_id}_extracted")
+        run_plp_path = os.path.join(
+            extracted_dir,
+            "my_results",
+            submission_analysis_id,
+            "plpResult",
+            "runPlp.rds"
+        )
+        print(run_plp_path)
 
-    def save_plp_model_from_tmp(self, submission_id, submission_analysis_id, datasource):
+        return {"status": "ok", "message": f"Review made successfully for analysis {submission_analysis_id}"}
+
+    def save_plp_model_from_tmp(self, datasource, submission_id, submission_analysis_id):
         try:
             # 1. Locate extracted folder & zip file (both created in download_temp_submission)
             extracted_dir = os.path.join(self.temp_dir, f"{submission_id}_extracted")

@@ -61,7 +61,3 @@ zip(zipfile, files = files)
 # patient.rds should be returned to cellock, who will upload to our service 
 
 # On our service
-
-
-
-

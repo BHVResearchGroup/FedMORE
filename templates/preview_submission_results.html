@@ -29,6 +29,7 @@
         <p class="lead">
           Review the models trained on the <span class="badge rounded-pill text-bg-secondary">{{ datasource }}</span> OMOP CDM database for the analysis titled <span class="badge rounded-pill text-bg-primary text-white">{{ analysis_title }}</span>.
         </p>
+        <p>Using the available actions, you can review each model and import it into the system’s database to further inspect it in the <a href="{% url 'imported-models' %}" class="text-primary">Models</a> section.</p>
       </div>
     </div>
     <hr>
@@ -58,10 +59,10 @@
                 <td>{{ analysis.tar }}</td>
                 <td class="align-middle">
                   <div class="d-flex flex-row flex-wrap gap-3 justify-content-start align-items-center">
-                    <a href="#" target="_blank"  class="text-primary" title="Review">
+                    <a href="#" target="_blank"  class="review-link text-primary" title="Review" analysis-id="{{analysis.analysisId}}">
                         <i class="bi bi-search"></i>
                     </a>
-                    <a href="#" class='download-link' id="{{analysis.analysisId}}" class="text-primary" title="Import">
+                    <a href="#" class='download-link text-primary' id="{{analysis.analysisId}}" title="Import">
                         <i class="bi bi-download"></i>
                     </a>
                   </div>
@@ -137,6 +138,30 @@ $(document).ready(function() {
                 $icon.removeClass().addClass('bi bi-download text-primary');
                 $link.data('loading', false); // allow clicks again
             }, 3000);
+          }
+        }); 
+    });
+
+
+    $('.review-link').on('click', function(e) {
+        e.preventDefault();
+        const $link = $(this);
+        const analysisId = $(this).attr('analysis-id');
+
+        $.ajax({
+          url: "{% url 'prediction_middleware:review-submission-result' 'datasource' 'submission_id' 'result_id' %}"
+              .replace('datasource', '{{ datasource }}')
+              .replace('submission_id', '{{ submission_id }}')
+              .replace('result_id', analysisId),
+          method: 'GET',
+          headers: {
+            "Authorization": "Basic " + btoa("certh_api:EWvhJZ5mS7scb")
+          },
+          success: function(response) {
+            console.log(response.message);
+          },
+          error: function(xhr, status, error) {
+            console.error(`Review failed for ${analysisId}: ${error}`);
           }
         }); 
     });

@@ -1,14 +1,8 @@
 from celery import shared_task
-from django.core.files.storage import default_storage
-import os
-import time 
-import zipfile
-from .helpers import extract_analysis_folder, prepare_plp_prediction_script,prepare_plp_viewer_script
-from .models import PLPModel
+import os, time, zipfile, shutil, docker, json
+from .helpers import extract_analysis_folder, prepare_plp_prediction_script
 from PREPARE_predictions.settings import MEDIA_ROOT, R_SCRIPT_DIR
-import shutil
-import docker
-import json
+
 
 socket_path = 'unix:///var/run/docker.sock'
 
@@ -21,8 +15,6 @@ container = client.containers.get("prediction_middleware_hades")
 
 @shared_task(bind=True)
 def get_prediction(self, zip_file, model_pk):
-    
-
     dest_path = os.path.join(MEDIA_ROOT,'plpData',self.request.id)
     with zipfile.ZipFile(zip_file, 'r') as zip_ref:
         zip_ref.extractall(dest_path)
@@ -50,7 +42,8 @@ def get_prediction(self, zip_file, model_pk):
 
     return {"patient_id":patient_id, "score":score}
 
-# TODO finish the task
+
+# # finish the task
 # @shared_task(bind=True)
 # def run_shiny_app(self, analysis_name):
 #     dest_path = os.path.join(MEDIA_ROOT,'plpData',self.request.id)
