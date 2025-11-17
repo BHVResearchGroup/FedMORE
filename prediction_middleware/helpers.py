@@ -223,7 +223,7 @@ def extract_analysis_folder(model_pk, destination_dir):
                 # Strip 'my_results/' prefix
                 relative_path = member[len("my_results/"):]
                 extract_path = os.path.join(destination_dir, relative_path)
-                
+
                 # Create any required directories
                 if member.endswith('/'):
                     os.makedirs(extract_path, exist_ok=True)
@@ -280,6 +280,10 @@ def prepare_plp_prediction_script(task_id, model_pk):
         return {"error": f"Unexpected error: {str(e)}"}
 
 
+def remove_task_folder(task_id):
+    task_folder = os.path.join(MEDIA_ROOT, "plpData", task_id)
+    if os.path.exists(task_folder):
+        shutil.rmtree(task_folder)
 
 # def prepare_plp_viewer_script(file_path, model_analysis_id):
 #     script_path = os.path.join(file_path)
