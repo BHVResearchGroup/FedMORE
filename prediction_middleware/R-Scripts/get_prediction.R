@@ -1,9 +1,9 @@
 library(PatientLevelPrediction)
-working_dir <- '/home/ohdsi/media/{task.id}/features/'
+working_dir <- '/home/ohdsi/media/{task.id}/'
 setwd(working_dir)
 plpModel <- loadPlpModel('{analysis_id}/plpResult/model')
-plpData <- loadPlpData('plpData')
-patient <- readRDS("patient.rds")
+plpData <- loadPlpData('features/plpData')
+patient <- readRDS("features/patient.rds")
 result_json_path <- "results.json"
 prediction <- predictPlp(plpModel = plpModel,
           plpData = plpData,

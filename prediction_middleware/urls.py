@@ -15,8 +15,8 @@ urlpatterns = [
     path('models/<int:pk>/', PLPModelViewSet.as_view({'get': 'retrieve_model'}), name='retrieve-model'),
     path('models/<int:pk>/submission_zip/download/', PLPModelViewSet.as_view({'get': 'download_submission_zip'}), name='download-submission-zip'),
     path('models/<int:pk>/plpData/download/', PLPModelViewSet.as_view({'get': 'download_plp_data'}), name='download-plp-data'), # creates plp data.zip for a patient_id
-    path('models/<int:model_pk>/inference/predict', PLPModelViewSet.as_view({'post': 'get_prediction_score'}), name='download-extracted-features'), # get a zip file, extracted features from plp data.zip
-    path('tasks/<str:task_id>/', PLPModelViewSet.as_view({'get': 'get_task_status',  }), name='get-task-status'),
+    path('models/<int:model_pk>/inference/predict/', PLPModelViewSet.as_view({'post': 'get_prediction_score'}), name='extract-prediction-score'), # get a zip file, extracted features from plp data.zip
+    path('tasks/<str:task_id>/', PLPModelViewSet.as_view({'get': 'get_task_status'}), name='get-task-status'),
 
     # path('models/<int:pk>/inference/info', PLPModelViewSet.as_view({'get': 'download_analysis_zip',  }), name='retrieve-model'),
     # path('models/<int:pk>/review', PLPModelViewSet.as_view({'get': 'run_shiny_app',  }), name='run_shiny_app'),

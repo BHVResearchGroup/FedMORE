@@ -4,7 +4,7 @@ from rest_framework.response import Response
 from rest_framework import status, viewsets
 from .models import PLPModel
 from .serializers import *
-from .helpers import prepare_plp_data_export, save_plpData_zip
+from .helpers import prepare_plp_data_export, save_features_zip
 from django.core.cache import cache
 from django.http import FileResponse
 from .tasks import get_prediction
@@ -141,14 +141,14 @@ class PLPModelViewSet(viewsets.ViewSet):
         )# TODO need to somehow remove the created plp data zip from tmp directory
             
     def get_prediction_score(self, request, model_pk):
-        zip_file = request.FILES.get('file')  
+        zip_file = request.FILES.get('file') # NEEDS always to be name 'features -> .zip'
         if not zip_file:
             return Response({'error': 'No file provided'}, status=status.HTTP_400_BAD_REQUEST)
         # validate file type
         if not zip_file.name.endswith('.zip'):
             return Response({'error': 'Only .zip files are allowed'}, status=status.HTTP_400_BAD_REQUEST)
 
-        results = save_plpData_zip(zip_file, model_pk)
+        results = save_features_zip(zip_file, model_pk)
 
         if "message" in results.keys():
             task = get_prediction.apply_async(args=[results['file_path'], model_pk])
@@ -169,8 +169,8 @@ class PLPModelViewSet(viewsets.ViewSet):
             return Response({'status': 'processing'})
         elif task.state == 'SUCCESS':
             return Response({'status': 'complete', 'result': task.result})
-        else:
-            return Response({'status': 'failed'})
+        elif task.state == 'FAILURE':
+            return Response({'status': 'failed', 'error': str(task.result)})
         
     # def run_shiny_app(self,pk):
     #     model = PLPModel.objects.get(pk=pk)
