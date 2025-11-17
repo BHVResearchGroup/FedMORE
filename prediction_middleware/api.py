@@ -4,7 +4,7 @@ from rest_framework.response import Response
 from rest_framework import status, viewsets
 from .models import PLPModel
 from .serializers import *
-from .helpers import prepare_plp_data_export, save_features_zip
+from .helpers import prepare_plp_data_export, save_features_zip, remove_task_folder
 from django.core.cache import cache
 from django.http import FileResponse
 from .tasks import get_prediction
@@ -152,7 +152,7 @@ class PLPModelViewSet(viewsets.ViewSet):
 
         if "message" in results.keys():
             task = get_prediction.apply_async(args=[results['file_path'], model_pk])
-            status_link = request.build_absolute_uri(f'/middleware/api/tasks/{task.id}/')
+            status_link = request.build_absolute_uri(f'/middleware/api/tasks/{task.id}/status/')
             # Return task ID in response
             return Response({
                 'message': 'PLP is running, use the status link to check progress',
@@ -168,10 +168,25 @@ class PLPModelViewSet(viewsets.ViewSet):
         elif task.state == 'STARTED':
             return Response({'status': 'processing'})
         elif task.state == 'SUCCESS':
-            return Response({'status': 'complete', 'result': task.result})
+            remove_task_link = request.build_absolute_uri(f'/middleware/api/tasks/{task_id}/remove/')
+            return Response({'status': 'complete', 'result': task.result, 'remove_task_link': remove_task_link})
         elif task.state == 'FAILURE':
             return Response({'status': 'failed', 'error': str(task.result)})
-        
+    
+    def remove_task(self, request, task_id):
+        task = AsyncResult(task_id)
+        task.forget()
+
+        try:
+            remove_task_folder(task_id)
+        except Exception as e:
+            return Response({
+                'message': f'Task {task_id} removed from Celery, but failed to delete folder.',
+                'error': str(e)
+            })
+
+        return Response({'message': f'Task {task_id} has been removed from the queue and folder deleted.'})
+
     # def run_shiny_app(self,pk):
     #     model = PLPModel.objects.get(pk=pk)
     #     model_file = model.file
