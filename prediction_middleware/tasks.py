@@ -1,14 +1,8 @@
 from celery import shared_task
-from django.core.files.storage import default_storage
-import os
-import time 
-import zipfile
-from .helpers import extract_analysis_folder, prepare_plp_prediction_script,prepare_plp_viewer_script
-from .models import PLPModel
+import os, time, zipfile, shutil, docker, json
+from .helpers import extract_analysis_folder, prepare_plp_prediction_script
 from PREPARE_predictions.settings import MEDIA_ROOT, R_SCRIPT_DIR
-import shutil
-import docker
-import json
+
 
 socket_path = 'unix:///var/run/docker.sock'
 
@@ -20,37 +14,77 @@ container = client.containers.get("prediction_middleware_hades")
 
 
 @shared_task(bind=True)
-def get_prediction(self, zip_file, model_pk):
+def get_prediction(self, zip_path, model_pk):
+    task_id = self.request.id
+    dest_path = os.path.join(MEDIA_ROOT, 'plpData', task_id)
+    os.makedirs(dest_path, exist_ok=True)
+    # 1. Extract uploaded ZIP
+    try:
+        with zipfile.ZipFile(zip_path, "r") as zip_file:
+            bad = zip_file.testzip()
+            if bad:
+                return {"error": f"Corrupted file inside ZIP: {bad}"}
+            zip_file.extractall(dest_path)
+    except Exception as e:
+        return {"error": f"Failed to extract ZIP: {str(e)}"}
     
+    # 2. Copy base prediction script
+    try:
+        base_script = os.path.join(R_SCRIPT_DIR, "get_prediction.R")
+        copied_script = os.path.join(dest_path, "get_prediction.R")
+        shutil.copy(base_script, copied_script)
+    except Exception as e:
+        return {"error": f"Failed to copy prediction script: {str(e)}"}
+    
+    # 3. Prepare analysis folder & patch R scripts
+    extract_result = extract_analysis_folder(model_pk, dest_path)
+    if "error" in extract_result:
+        return extract_result
+    
+    plp_prediction_result = prepare_plp_prediction_script(task_id, model_pk)
+    if "error" in plp_prediction_result:
+        return plp_prediction_result
+    
+    # 4. Build Docker execution command
+    script_path = f"/home/ohdsi/media/plpData/{task_id}/get_prediction.R"
+    docker_command = f'Rscript {script_path}'
+    try:
+        exec_result = container.exec_run(
+            docker_command,
+            stdout=True,
+            stderr=True
+        )
+        stdout = exec_result.output.decode("utf-8", errors="ignore")
+    except Exception as e:
+        return {"error": f"Docker execution failed: {str(e)}"}
 
-    dest_path = os.path.join(MEDIA_ROOT,'plpData',self.request.id)
-    with zipfile.ZipFile(zip_file, 'r') as zip_ref:
-        zip_ref.extractall(dest_path)
+    # 5. Wait for results.json (max 60 seconds)
+    result_json_path = os.path.join(dest_path, "results.json")
+    timeout = 10 # define timeout in seconds
+    elapsed = 0
+    while not os.path.exists(result_json_path):
+        time.sleep(1)
+        elapsed += 1
 
+        if elapsed >= timeout:
+            return {
+                "error": "Timeout: results.json not generated",
+                "stdout": stdout,
+            }
     
-    # copy the predict.R 
-    prediction_script = os.path.join(R_SCRIPT_DIR,'get_prediction.R')
-    shutil.copy(prediction_script,os.path.join(dest_path,'features') )
-    print('going to extract analysis_fodler ')
-    extract_analysis_folder(model_pk, os.path.join(dest_path,'features'))
-    prepare_plp_prediction_script(self.request.id, model_pk)
-    
-    docker_command = f'Rscript /home/ohdsi/media/plpData/{self.request.id}/features/get_prediction.R'
-    exec_log = container.exec_run(docker_command, stdout=True, stderr=True)
-
-    while not os.path.exists(os.path.join(dest_path,'features','results.json')):
-        print("File not found, waiting...")
-        print(exec_log)
-        time.sleep(2)  # Check every second
-    
-    with open(os.path.join(dest_path,'features','results.json'), 'r') as file:
-        data = json.load(file)  # Parses the JSON file into a Python dictionary or list
-    patient_id = data[0]['subjectId']
-    score = data[0]['score']    
+    # 6. Load results
+    try:
+        with open(result_json_path, "r") as file:
+            data = json.load(file)
+        patient_id = data[0]["subjectId"]
+        score = data[0]["score"]
+    except Exception as e:
+        return {"error": f"Failed to read results.json: {str(e)}"}   
 
     return {"patient_id":patient_id, "score":score}
 
-# TODO finish the task
+
+# # finish the task
 # @shared_task(bind=True)
 # def run_shiny_app(self, analysis_name):
 #     dest_path = os.path.join(MEDIA_ROOT,'plpData',self.request.id)
