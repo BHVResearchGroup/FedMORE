@@ -1,8 +1,7 @@
 from celery import shared_task
 import os, time, zipfile, shutil, docker, json
-from .helpers import extract_analysis_folder, prepare_plp_prediction_script
+from .helpers import extract_analysis_folder, prepare_plp_prediction_script, prepare_plp_results_evaluation_script
 from PREPARE_predictions.settings import MEDIA_ROOT, R_SCRIPT_DIR
-
 
 socket_path = 'unix:///var/run/docker.sock'
 
@@ -11,6 +10,68 @@ client = docker.DockerClient(base_url=socket_path)
 
 # Replace with your container name or ID
 container = client.containers.get("prediction_middleware_hades")
+
+@shared_task(bind=True)
+def save_model_results_evaluation(self, run_plp_path, covariate_importance_path):
+    task_id = self.request.id
+    dest_path = os.path.join(MEDIA_ROOT, 'model_evaluation', task_id)
+    os.makedirs(dest_path, exist_ok=True)
+
+    # 1. Copy required files
+    try:
+        shutil.copy(run_plp_path, os.path.join(dest_path, "runPlp.rds"))
+        shutil.copy(covariate_importance_path, os.path.join(dest_path, "covariateImportance.csv"))
+        shutil.copy(
+            os.path.join(R_SCRIPT_DIR, "plp_results_evaluation.R"),
+            os.path.join(dest_path, "plp_results_evaluation.R")
+        )
+        os.remove(run_plp_path)
+        os.remove(covariate_importance_path)
+    except Exception as e:
+        return {"error": f"File copy failed: {str(e)}"}
+    
+    # 2. Patch working directory inside R script
+    patch_result = prepare_plp_results_evaluation_script(task_id)
+    if "error" in patch_result:
+        return patch_result
+    
+    # 3. Build Docker execution command
+    script_path = f"/home/ohdsi/media/model_evaluation/{task_id}/plp_results_evaluation.R"
+    docker_command = f'Rscript {script_path}'
+    try:
+        exec_result = container.exec_run(
+            docker_command,
+            stdout=True,
+            stderr=True
+        )
+        stdout = exec_result.output.decode("utf-8", errors="ignore")
+    except Exception as e:
+        return {"error": f"Docker execution failed: {str(e)}"}
+
+    # 4.  Wait for required CSVs
+    required_files = [
+        "evaluationStatistics.csv",
+        "thresholdSummary.csv",
+        "demographicSummary.csv",
+        "calibrationSummary.csv",
+        "predictionDistribution.csv",
+    ]
+
+    timeout = 60 # define timeout in seconds
+    elapsed = 0
+    while elapsed < timeout:
+        if all(os.path.exists(os.path.join(dest_path, "results", f)) for f in required_files):
+            break
+        time.sleep(1)
+        elapsed += 1
+
+    if elapsed >= timeout:
+        return {"error": "Timeout waiting for evaluation CSVs", "stdout": stdout}
+    
+    return {
+        "status": "success",
+        "task_id": task_id
+    }
 
 
 @shared_task(bind=True)
@@ -60,7 +121,7 @@ def get_prediction(self, zip_path, model_pk):
 
     # 5. Wait for results.json (max 60 seconds)
     result_json_path = os.path.join(dest_path, "results.json")
-    timeout = 10 # define timeout in seconds
+    timeout = 60 # define timeout in seconds
     elapsed = 0
     while not os.path.exists(result_json_path):
         time.sleep(1)

@@ -158,7 +158,7 @@ $(document).ready(function() {
             "Authorization": "Basic " + btoa("certh_api:EWvhJZ5mS7scb")
           },
           success: function(response) {
-            console.log(response.message);
+            console.log(response);
           },
           error: function(xhr, status, error) {
             console.error(`Review failed for ${analysisId}: ${error}`);

@@ -71,7 +71,14 @@ def import_submission_result(request, datasource, submission_id, result_id):
 def review_submission_result(request, datasource, submission_id, result_id):
     client = get_user_arachne_client(request)
     external_response = client.review_submission_analysis(datasource, submission_id, result_id)
-    return Response(external_response)
+
+    status_link = request.build_absolute_uri(f"/middleware/api/tasks/{external_response['task_id']}/status/?type=model_evaluation")
+
+    # Return task ID in response
+    return Response({
+        'message': 'PLP results evaluation is running, use the status link to check progress',
+        'status_link': status_link
+    })
 
 
 ### External API Views ###
@@ -152,7 +159,7 @@ class PLPModelViewSet(viewsets.ViewSet):
 
         if "message" in results.keys():
             task = get_prediction.apply_async(args=[results['file_path'], model_pk])
-            status_link = request.build_absolute_uri(f'/middleware/api/tasks/{task.id}/status/')
+            status_link = request.build_absolute_uri(f'/middleware/api/tasks/{task.id}/status/?type=plpData')
             # Return task ID in response
             return Response({
                 'message': 'PLP is running, use the status link to check progress',
@@ -168,7 +175,8 @@ class PLPModelViewSet(viewsets.ViewSet):
         elif task.state == 'STARTED':
             return Response({'status': 'processing'})
         elif task.state == 'SUCCESS':
-            remove_task_link = request.build_absolute_uri(f'/middleware/api/tasks/{task_id}/remove/')
+            task_type = request.GET.get('type')
+            remove_task_link = request.build_absolute_uri(f'/middleware/api/tasks/{task_id}/remove/?type={task_type}')
             return Response({'status': 'complete', 'result': task.result, 'remove_task_link': remove_task_link})
         elif task.state == 'FAILURE':
             return Response({'status': 'failed', 'error': str(task.result)})
@@ -176,9 +184,9 @@ class PLPModelViewSet(viewsets.ViewSet):
     def remove_task(self, request, task_id):
         task = AsyncResult(task_id)
         task.forget()
-
+        task_type = request.GET.get('type')
         try:
-            remove_task_folder(task_id)
+            remove_task_folder(task_type, task_id)
         except Exception as e:
             return Response({
                 'message': f'Task {task_id} removed from Celery, but failed to delete folder.',

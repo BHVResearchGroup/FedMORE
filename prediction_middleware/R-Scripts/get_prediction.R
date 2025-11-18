@@ -1,5 +1,5 @@
 library(PatientLevelPrediction)
-working_dir <- '/home/ohdsi/media/{task.id}/'
+working_dir <- '/home/ohdsi/media/plpData/{task.id}/'
 setwd(working_dir)
 plpModel <- loadPlpModel('{analysis_id}/plpResult/model')
 plpData <- loadPlpData('features/plpData')

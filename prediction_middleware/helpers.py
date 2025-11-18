@@ -7,11 +7,7 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-
-def get_plp_results_evaluation(run_plp_path):
-    pass
-
-
+### Use in download_plp_data from api.py ###
 def prepare_plp_data_export(plp_model, patient_id):
     source_script_path = os.path.join(R_SCRIPT_DIR, 'extract_features.R')
     with tempfile.TemporaryDirectory(prefix="plpData_") as tmp_export_dir:
@@ -176,6 +172,7 @@ def update_cohort_ids_in_file(file_path, cohort_csv_path, plp_model):
         f.writelines(updated_lines)
 
 
+### Use in get_prediction_score from api.py ###
 def save_features_zip(zip_file, model_pk):
     """
     Saves the uploaded zip file to the server.
@@ -200,6 +197,7 @@ def save_features_zip(zip_file, model_pk):
     return {'message': 'Zip file saved successfully', 'file_path': zip_path}
 
 
+### Use in get_prediction from tasks.py ###
 def extract_analysis_folder(model_pk, destination_dir):
     try:
         # 1. Load PLP model (ZIP path + folder name)
@@ -242,6 +240,7 @@ def extract_analysis_folder(model_pk, destination_dir):
         return {'error': str(e)}
 
 
+### Use in get_prediction from tasks.py ###
 def prepare_plp_prediction_script(task_id, model_pk):
     try:
         # 1. Load model
@@ -280,11 +279,52 @@ def prepare_plp_prediction_script(task_id, model_pk):
         return {"error": f"Unexpected error: {str(e)}"}
 
 
-def remove_task_folder(task_id):
-    task_folder = os.path.join(MEDIA_ROOT, "plpData", task_id)
+### Use in review_submission_analysis from arachne_client.py ###
+def copy_tmp_file_to_media(file_path, submission_id, submission_analysis_id, file_type):
+    upload_directory = os.path.join(MEDIA_ROOT, 'model_evaluation')
+    os.makedirs(upload_directory, exist_ok=True)
+    
+    if file_type == 'rds':
+        prefix = "runPlp"
+    elif file_type == 'csv':
+        prefix = "covariateImportance"
+        
+    media_file_path = os.path.join(upload_directory, f"{prefix}_subm_{submission_id}_{submission_analysis_id}.{file_type}")
+    shutil.copy(file_path, media_file_path)
+    return media_file_path
+
+
+### Use in save_model_results_evaluation from tasks.py ###
+def prepare_plp_results_evaluation_script(task_id):
+    script_path = os.path.join(MEDIA_ROOT, 'model_evaluation', task_id, 'plp_results_evaluation.R')
+
+    try:
+        with open(script_path, "r") as f:
+            content = f.read()
+
+        # Replace setwd("...")
+        content = re.sub(
+            r"working_dir\s*<-\s*['\"].*?['\"]",
+            f"working_dir <- '/home/ohdsi/media/model_evaluation/{task_id}/'",
+            content
+        )
+        # Save modified script
+        with open(script_path, "w") as f:
+            f.write(content)
+
+        return {"success": True}
+
+    except Exception as e:
+        return {"error": f"Failed to patch R script: {str(e)}"}
+
+
+### Use in remove_task from api.py ###
+def remove_task_folder(subfolder_name, task_id):
+    task_folder = os.path.join(MEDIA_ROOT, subfolder_name, task_id)
     if os.path.exists(task_folder):
         shutil.rmtree(task_folder)
 
+   
 # def prepare_plp_viewer_script(file_path, model_analysis_id):
 #     script_path = os.path.join(file_path)
 #     with open(script_path, 'r') as file:

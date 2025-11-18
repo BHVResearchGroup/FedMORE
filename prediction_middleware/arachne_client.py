@@ -5,6 +5,8 @@ from django.core.files import File
 from django.core.files.storage import default_storage
 from PREPARE_predictions.settings import ARACHNE_USERNAME, ARACHNE_PASSWORD, ARACHNE_URL
 from prediction_middleware.models import PLPModel
+from .tasks import save_model_results_evaluation
+from .helpers import copy_tmp_file_to_media
 
 # To be removed after setting all verify=True in requests
 import urllib3
@@ -276,9 +278,20 @@ class ArachneClient:
             "plpResult",
             "runPlp.rds"
         )
-        print(run_plp_path)
+        covariate_importance_path = os.path.join(
+            extracted_dir,
+            "my_results",
+            submission_analysis_id,
+            "plpResult",
+            "model",
+            "covariateImportance.csv"
+        )
+        
+        media_run_plp_path = copy_tmp_file_to_media(run_plp_path, submission_id, submission_analysis_id, file_type='rds')
+        media_covariate_importance_path = copy_tmp_file_to_media(covariate_importance_path, submission_id, submission_analysis_id, file_type='csv')
+        task = save_model_results_evaluation.apply_async(args=[media_run_plp_path, media_covariate_importance_path])
 
-        return {"status": "ok", "message": f"Review made successfully for analysis {submission_analysis_id}"}
+        return {"task_id": task.id}
 
     def save_plp_model_from_tmp(self, datasource, submission_id, submission_analysis_id):
         try:
