@@ -12,7 +12,7 @@ client = docker.DockerClient(base_url=socket_path)
 container = client.containers.get("prediction_middleware_hades")
 
 @shared_task(bind=True)
-def save_model_results_evaluation(self, run_plp_path):
+def save_model_results_evaluation(self, run_plp_path, covariate_importance_path):
     task_id = self.request.id
     dest_path = os.path.join(MEDIA_ROOT, 'model_evaluation', task_id)
     os.makedirs(dest_path, exist_ok=True)
@@ -20,11 +20,13 @@ def save_model_results_evaluation(self, run_plp_path):
     # 1. Copy required files
     try:
         shutil.copy(run_plp_path, os.path.join(dest_path, "runPlp.rds"))
+        shutil.copy(covariate_importance_path, os.path.join(dest_path, "covariateImportance.csv"))
         shutil.copy(
             os.path.join(R_SCRIPT_DIR, "plp_results_evaluation.R"),
             os.path.join(dest_path, "plp_results_evaluation.R")
         )
         os.remove(run_plp_path)
+        os.remove(covariate_importance_path)
     except Exception as e:
         return {"error": f"File copy failed: {str(e)}"}
     

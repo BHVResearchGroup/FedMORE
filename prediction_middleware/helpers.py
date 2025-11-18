@@ -280,13 +280,18 @@ def prepare_plp_prediction_script(task_id, model_pk):
 
 
 ### Use in review_submission_analysis from arachne_client.py ###
-def copy_tmp_run_plp_rds_to_media(run_plp_path, submission_id, submission_analysis_id):
+def copy_tmp_file_to_media(file_path, submission_id, submission_analysis_id, file_type):
     upload_directory = os.path.join(MEDIA_ROOT, 'model_evaluation')
     os.makedirs(upload_directory, exist_ok=True)
     
-    media_run_plp_path = os.path.join(upload_directory, f"runPlp_subm_{submission_id}_{submission_analysis_id}.rds")
-    shutil.copy(run_plp_path, media_run_plp_path)
-    return media_run_plp_path
+    if file_type == 'rds':
+        prefix = "runPlp"
+    elif file_type == 'csv':
+        prefix = "covariateImportance"
+        
+    media_file_path = os.path.join(upload_directory, f"{prefix}_subm_{submission_id}_{submission_analysis_id}.{file_type}")
+    shutil.copy(file_path, media_file_path)
+    return media_file_path
 
 
 ### Use in save_model_results_evaluation from tasks.py ###
