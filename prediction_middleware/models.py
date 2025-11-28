@@ -81,7 +81,7 @@ class PLPModel(models.Model):
     file = models.FileField()
     plp_package_name = models.CharField(max_length=64)
     plp_data_path = models.CharField(max_length=64)
-    
+    tar = models.CharField(max_length=255, blank=False, null=False)
     datasource =  models.CharField(max_length=64,unique=False, blank=True, null=False,
                                       help_text="The datasource where we the model was trained on")
                                         

@@ -50,28 +50,42 @@ class PLPModelSerializer(serializers.ModelSerializer):
 
 
 class UseCaseSerializer(serializers.ModelSerializer):
-    target_cohorts = serializers.SerializerMethodField()
-    outcome_cohorts = serializers.SerializerMethodField()
-    # for each group of target_outcome_cohort we should have a model Identifier
+    available_time_at_risks = serializers.SerializerMethodField()
+
     class Meta:
         model = UseCase
         fields = [
             'use_case_owner',
-            'target_cohorts',
-            'outcome_cohorts',
+            'available_time_at_risks'
         ]
 
-    def get_target_cohorts(self, obj):
-        plp_models = obj.plp_models
-        target_cohorts = plp_models.all().values_list('target_cohort',flat=True).distinct()
-        # description can be retrieved with WebAPI Client
-        # for subcategories we need to establish naming conventions 
-        return target_cohorts
+    def get_available_time_at_risks(self, obj):
+        # We pull unique TAR + target + outcome combinations
+        records = (
+            obj.plp_models
+            .values('id', 'tar', 'target_cohort', 'outcome_cohort')
+            .distinct()
+        )
 
-    def get_outcome_cohorts(self, obj):
-        plp_models = obj.plp_models
-        target_cohorts = plp_models.all().values_list('outcome_cohort',flat=True).distinct()
-        # description can be retrieved with WebAPI Client
-        
-        return target_cohorts
+        grouped = {}
+
+        for rec in records:
+            tar = rec['tar']
+            if tar not in grouped:
+                grouped[tar] = []
+
+            grouped[tar].append({
+                "model_id": rec["id"],
+                "target_cohort": rec['target_cohort'],
+                "outcome_cohort": rec['outcome_cohort']
+            })
+
+        # Final response structure
+        return [
+            {
+                "tar": tar,
+                "models": cohort_list
+            }
+            for tar, cohort_list in grouped.items()
+        ]
 
