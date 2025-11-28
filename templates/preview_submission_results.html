@@ -54,8 +54,8 @@
             <tr>
                 <td>{{ analysis.analysisId }}</td>
                 <td>{{ analysis.base_estimator_name }}</td>
-                <td id='{{analysis.targetId}}'>{{ analysis.targetName }} <i class="bi bi-box-arrow-up-right text-primary" data-bs-toggle="modal" data-bs-target="#modal"></i></td>
-                <td id='{{analysis.outcomeId}}'>{{ analysis.outcomeName }} <i class="bi bi-box-arrow-up-right text-primary" data-bs-toggle="modal" data-bs-target="#modal"></i></td>
+                <td cohort_id='{{analysis.targetId}}'>{{ analysis.targetName }} <i class="bi bi-box-arrow-up-right text-primary" data-bs-toggle="modal" data-bs-target="#modal"></i></td>
+                <td cohort_id='{{analysis.outcomeId}}'>{{ analysis.outcomeName }} <i class="bi bi-box-arrow-up-right text-primary" data-bs-toggle="modal" data-bs-target="#modal"></i></td>
                 <td>{{ analysis.tar }}</td>
                 <td class="align-middle">
                   <div class="d-flex flex-row flex-wrap gap-3 justify-content-start align-items-center">
@@ -186,7 +186,7 @@ $(document).ready(function() {
         console.log('clicked cohort box')
         e.preventDefault();
         const $link = $(this);
-        const cohortId = $(this).parents().eq(0).attr('id');
+        const cohortId = $(this).parents().eq(0).attr('cohort_id');
         console.log('this is the cohort id ' + cohortId)
         $.ajax({
           url: "{% url 'prediction_middleware:webapi-cohort-definition' 'cohort_id' %}"
