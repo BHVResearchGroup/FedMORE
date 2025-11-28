@@ -432,14 +432,21 @@ class WebApiClient:
             print("\n Bearer header missing")
 
     def retrieve_cohort_description_html(self, cohort_id):
-        cohort_expression = self._get_cohort(cohort_id)
+        cohort_definition = self._get_cohort_definition(cohort_id)
+        
+        cohort_expression = json.loads(cohort_definition['expression'])
         html_definition = self._get_cohort_description_html(cohort_expression)
-        return html_definition
+        result = {
+            "name": cohort_definition['name'],
+            "description": cohort_definition['description'],
+            "cohort_definition": html_definition
+        }
+        return result
 
-    def _get_cohort(self, cohort_id):
+    def _get_cohort_definition(self, cohort_id):
         r = self.session.get(f"{self.webapi_host}/cohortdefinition/{cohort_id}")
-        cohort_expression  = json.loads(r.json()['expression'])
-        return cohort_expression
+        cohort_definition  = r.json()
+        return cohort_definition
     
     def _get_cohort_description_html(self, cohort_expression):
         self.session.headers.update({"Content-Type": "application/json"})

@@ -8,7 +8,7 @@ from .helpers import prepare_plp_data_export, save_features_zip, remove_task_fol
 from django.core.cache import cache
 from django.http import FileResponse
 from .tasks import get_prediction
-from .arachne_client import ArachneClient, WebApiClient
+from .clients import ArachneClient, WebApiClient
 from celery.result import AsyncResult
 import os
 
