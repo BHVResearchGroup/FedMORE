@@ -56,36 +56,43 @@ class UseCaseSerializer(serializers.ModelSerializer):
         model = UseCase
         fields = [
             'use_case_owner',
-            'available_time_at_risks'
+            'available_time_at_risks',
         ]
 
     def get_available_time_at_risks(self, obj):
-        # We pull unique TAR + target + outcome combinations
-        records = (
-            obj.plp_models
-            .values('id', 'tar', 'target_cohort', 'outcome_cohort')
-            .distinct()
-        )
+        """
+        Pull unique TAR + target + outcome combinations and
+        include nested subcategories under each PLPModel.
+        """
+        records = obj.plp_models.all()
 
         grouped = {}
-
-        for rec in records:
-            tar = rec['tar']
+        for model in records:
+            tar = model.tar
             if tar not in grouped:
                 grouped[tar] = []
 
+            # Add subcategories for this model
+            subcategories = [
+                {
+                    "id": sub.id,
+                    "tar": sub.tar,
+                    "target_cohort": sub.target_cohort,
+                    "outcome_cohort": sub.outcome_cohort,
+                    "name": sub.name
+                }
+                for sub in model.subcategory_model.all()
+            ]
+
             grouped[tar].append({
-                "model_id": rec["id"],
-                "target_cohort": rec['target_cohort'],
-                "outcome_cohort": rec['outcome_cohort']
+                "model_id": model.id,
+                "target_cohort": model.target_cohort,
+                "outcome_cohort": model.outcome_cohort,
+                "subcategories": subcategories
             })
 
         # Final response structure
         return [
-            {
-                "tar": tar,
-                "models": cohort_list
-            }
-            for tar, cohort_list in grouped.items()
+            {"tar": tar, "models": models_list}
+            for tar, models_list in grouped.items()
         ]
-

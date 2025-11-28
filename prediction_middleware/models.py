@@ -86,7 +86,7 @@ class PLPModel(models.Model):
                                       help_text="The datasource where we the model was trained on")
                                         
     uploaded_at = models.DateTimeField(help_text="When was the model uploaded to the platform")
-    
+    subcategory_model = models.ManyToManyField('self', related_name='subcategories',symmetrical=False, blank=True, null=True)
     
     class Meta:
         unique_together = ('analysis_folder_name', 'submission_id')
