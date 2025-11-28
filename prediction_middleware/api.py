@@ -8,7 +8,7 @@ from .helpers import prepare_plp_data_export, save_features_zip, remove_task_fol
 from django.core.cache import cache
 from django.http import FileResponse
 from .tasks import get_prediction
-from .arachne_client import ArachneClient
+from .clients import ArachneClient, WebApiClient
 from celery.result import AsyncResult
 import os
 
@@ -31,6 +31,24 @@ def get_user_arachne_client(request):
         cache.set(cache_key, client, timeout=3600)
 
     return client
+
+def get_user_webapi_client(request):
+    session_id = request.session.session_key
+    if not session_id:
+        request.session.save()
+        session_id = request.session.session_key
+
+    cache_key = f'webapi_client_{session_id}'
+    client = cache.get(cache_key)
+
+    if not client:
+        # create a new client for this session
+        client = WebApiClient()
+        # store it in cache, e.g., 1 hour expiration
+        cache.set(cache_key, client, timeout=3600)
+
+    return client
+
 
 
 ### Internal API views ###
@@ -80,6 +98,15 @@ def review_submission_result(request, datasource, submission_id, result_id):
         'status_link': status_link
     })
 
+@api_view(['GET'])
+@permission_classes({IsAuthenticated})
+def retrieve_cohort_definition(request, cohort_id):
+    client = get_user_webapi_client(request)
+    external_response = client.retrieve_cohort_description_html(cohort_id)
+
+    return Response({
+        'cohort_definition': external_response,
+    })
 
 ### External API Views ###
 @permission_classes({IsAuthenticated})

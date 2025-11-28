@@ -54,8 +54,8 @@
             <tr>
                 <td>{{ analysis.analysisId }}</td>
                 <td>{{ analysis.base_estimator_name }}</td>
-                <td>{{ analysis.targetName }}</td>
-                <td>{{ analysis.outcomeName }}</td>
+                <td cohort_id='{{analysis.targetId}}'>{{ analysis.targetName }} <i class="bi bi-box-arrow-up-right text-primary" data-bs-toggle="modal" data-bs-target="#modal"></i></td>
+                <td cohort_id='{{analysis.outcomeId}}'>{{ analysis.outcomeName }} <i class="bi bi-box-arrow-up-right text-primary" data-bs-toggle="modal" data-bs-target="#modal"></i></td>
                 <td>{{ analysis.tar }}</td>
                 <td class="align-middle">
                   <div class="d-flex flex-row flex-wrap gap-3 justify-content-start align-items-center">
@@ -78,6 +78,25 @@
     </div>
   </div>
 </div>
+
+
+<div class="modal fade" id="modal" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
+ <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h1 class="modal-title fs-5" id="staticBackdropLabel"></h1><br>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="spinner-border" role="status">
+          <span class="visually-hidden">Loading...</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
 {% endblock%}
 
 
@@ -164,6 +183,32 @@ $(document).ready(function() {
             console.error(`Review failed for ${analysisId}: ${error}`);
           }
         }); 
+    });
+
+
+    $('.bi-box-arrow-up-right').on('click', function(e) {
+        console.log('clicked cohort box')
+        e.preventDefault();
+        const $link = $(this);
+        const cohortId = $(this).parents().eq(0).attr('cohort_id');
+        console.log('this is the cohort id ' + cohortId)
+        $.ajax({
+          url: "{% url 'prediction_middleware:webapi-cohort-definition' 'cohort_id' %}"
+              .replace('cohort_id', cohortId),
+          method: 'GET',
+          headers: {
+            "Authorization": "Basic " + btoa("certh_api:EWvhJZ5mS7scb")
+          },
+          success: function(response) {
+            $('.modal-title').html(response.cohort_definition.name)
+            $('.modal-body').html(response.cohort_definition.cohort_definition)
+            $('.modal-body').prepend(response.cohort_definition.description)
+            console.log(response);
+          },
+          error: function(xhr, status, error) {
+            console.error(`Review failed for ${analysisId}: ${error}`);
+          }
+        });  
     });
 });
 </script>
