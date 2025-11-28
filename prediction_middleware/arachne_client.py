@@ -3,7 +3,7 @@ import pandas as pd
 from django.utils import timezone
 from django.core.files import File
 from django.core.files.storage import default_storage
-from PREPARE_predictions.settings import ARACHNE_USERNAME, ARACHNE_PASSWORD, ARACHNE_URL
+from PREPARE_predictions.settings import ARACHNE_USERNAME, ARACHNE_PASSWORD, ARACHNE_URL, WEBAPI_LDAP_PASSWORD, WEBAPI_LDAP_USERNAME,WEBAPI_HOST
 from prediction_middleware.models import PLPModel
 from .tasks import save_model_results_evaluation
 from .helpers import copy_tmp_file_to_media
@@ -236,7 +236,7 @@ class ArachneClient:
     def extract_unique_analysis_tags(self, temp_submission_extracted_dir):
         try:
             csv_path = os.path.join(temp_submission_extracted_dir, 'my_results', 'settings.csv')
-            df = pd.read_csv(csv_path, usecols=['analysisId', 'targetName', 'outcomeName'])
+            df = pd.read_csv(csv_path, usecols=['analysisId','targetId', 'targetName', 'outcomeName','outcomeId'])
             return df.to_dict(orient='records')
         except FileNotFoundError:
             logger.error(f"Settings CSV not found in {temp_submission_extracted_dir}")
@@ -319,6 +319,8 @@ class ArachneClient:
             plp_data_path = self.extract_plp_data_location(extracted_dir, str(submission_analysis_id))
 
             # 4. Prepare DB record
+            
+            logger.debug(f"this is the submission_analysis_id : {submission_analysis_id}")
             model, created = PLPModel.objects.update_or_create(
                 analysis_folder_name=str(submission_analysis_id),
                 submission_id=submission_id,
@@ -401,3 +403,47 @@ class ArachneClient:
         except Exception as e:
             logger.error(f"Failed to extract dataLocation for analysis {analysis_id}: {e}", exc_info=True)
             return None
+
+
+class WebApiClient:
+    webapi_host = WEBAPI_HOST
+
+    def __init__(self):
+        self.username = WEBAPI_LDAP_USERNAME
+        self.password = WEBAPI_LDAP_PASSWORD
+        self.session = requests.Session()
+
+        self.session.headers.update({
+            "X-Requested-With": "XMLHttpRequest",
+            "Content-Type": "application/x-www-form-urlencoded"
+        })
+
+        self.session.cookies.set("bearerToken", "null")
+        self.login()
+        
+    def login(self):
+        r = self.session.post(
+            f"{self.webapi_host}/user/login/ldap",
+            data={"login": self.username, "password": self.password}  
+        )
+
+        token = r.headers.get("Bearer")
+        if token:
+            self.session.headers.update({"Authorization": f"Bearer {token}"})
+        else:
+            print("\n Bearer header missing")
+
+    def retrieve_cohort_description_html(self, cohort_id):
+        cohort_expression = self._get_cohort(cohort_id)
+        html_definition = self._get_cohort_description_html(cohort_expression)
+        return html_definition
+
+    def _get_cohort(self, cohort_id):
+        r = self.session.get(f"{self.webapi_host}/cohortdefinition/{cohort_id}")
+        cohort_expression  = json.loads(r.json()['expression'])
+        return cohort_expression
+    
+    def _get_cohort_description_html(self, cohort_expression):
+        self.session.headers.update({"Content-Type": "application/json"})
+        r = self.session.post(f"{self.webapi_host}/cohortdefinition/printfriendly/cohort?format=html", json = cohort_expression )
+        return r.text
