@@ -62,7 +62,9 @@ class Study(models.Model):
     def __str__(self):
         return self.name
 
-    
+
+
+ 
 class PLPModel(models.Model):
     submission_id = models.CharField(max_length=64, blank=False, null=False)
     name = models.CharField(max_length=64, unique=False, blank=False, null=False, default="Add a name",
@@ -88,3 +90,23 @@ class PLPModel(models.Model):
     
     class Meta:
         unique_together = ('analysis_folder_name', 'submission_id')
+
+
+class UseCase(models.Model):
+    
+    class UseCaseOwner(models.TextChoices):
+        AUTH = 'AUTH', 'AUTH'
+        ISICO = 'ISICO', 'ISICO'
+        EMC = 'EMC', 'EMC'
+        RAD = 'RAD', 'RAD'
+        EUROSPINE = 'EUROSPINE', 'EUROSPINE'
+        UNIVPN = 'UNIVPN', 'UNIVPN'
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    use_case_owner = models.CharField(
+        max_length=50,
+        choices=UseCaseOwner.choices,
+        default=UseCaseOwner.AUTH
+    )
+    plp_models = models.ManyToManyField(PLPModel, related_name='use_cases')
+

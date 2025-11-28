@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from django.urls import reverse
 import os
-from .models import PLPModel
+from .models import PLPModel, UseCase
 
 
 class PLPModelSerializer(serializers.ModelSerializer):
@@ -40,7 +40,38 @@ class PLPModelSerializer(serializers.ModelSerializer):
         return f"{url}?patient_id={{patient_id}}"
 
     def get_prediction_score_url(self, obj):
-        return reverse(
-            'prediction_middleware:download-extracted-features',
-            kwargs={'model_pk': obj.pk}
-        )
+        try:
+            return reverse(
+                'prediction_middleware:download-extracted-features',
+                kwargs={'model_pk': obj.pk}
+            )
+        except:
+            return None
+
+
+class UseCaseSerializer(serializers.ModelSerializer):
+    target_cohorts = serializers.SerializerMethodField()
+    outcome_cohorts = serializers.SerializerMethodField()
+    # for each group of target_outcome_cohort we should have a model Identifier
+    class Meta:
+        model = UseCase
+        fields = [
+            'use_case_owner',
+            'target_cohorts',
+            'outcome_cohorts',
+        ]
+
+    def get_target_cohorts(self, obj):
+        plp_models = obj.plp_models
+        target_cohorts = plp_models.all().values_list('target_cohort',flat=True).distinct()
+        # description can be retrieved with WebAPI Client
+        # for subcategories we need to establish naming conventions 
+        return target_cohorts
+
+    def get_outcome_cohorts(self, obj):
+        plp_models = obj.plp_models
+        target_cohorts = plp_models.all().values_list('outcome_cohort',flat=True).distinct()
+        # description can be retrieved with WebAPI Client
+        
+        return target_cohorts
+
