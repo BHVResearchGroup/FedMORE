@@ -226,3 +226,8 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 10485760  # Same as above
 
 
 R_SCRIPT_DIR = os.path.join(BASE_DIR,'prediction_middleware','R-Scripts')
+
+
+WEBAPI_LDAP_USERNAME = os.getenv("WEBAPI_LDAP_USERNAME")
+WEBAPI_LDAP_PASSWORD = os.getenv("WEBAPI_LDAP_PASSWORD")
+WEBAPI_HOST = os.getenv("WEBAPI_HOST")
