@@ -182,19 +182,23 @@ class ArachneClient:
             # Already logged in download_temp_submission
             return []
 
-        analysis_list = self.extract_unique_analysis_tags(temp_submission_extracted_dir)
-        for analysis in analysis_list:
+        full_analysis_list = self.extract_unique_analysis_tags(temp_submission_extracted_dir)
+        remove_analysis_due_to_error = []
+        for analysis in full_analysis_list:
             analysis_id = analysis.get('analysisId')
             base_estimator_name, tar = self.extract_base_estimator_name_and_tar(temp_submission_extracted_dir, analysis_id)
             # Skip if extraction failed
             if base_estimator_name is None or tar is None:
                 logger.warning(f"Skipping analysis {analysis_id} due to extraction failure")
+                remove_analysis_due_to_error.append(analysis.get('analysisId'))
                 continue
-            analysis['base_estimator_name'] = base_estimator_name
-            analysis['tar'] = tar
-            analysis['datasource'] = datasource
-
-        return analysis_list
+            else:
+                analysis['base_estimator_name'] = base_estimator_name
+                analysis['tar'] = tar
+                analysis['datasource'] = datasource
+        analysis_list = [item for item in full_analysis_list if item.get('analysisId') not in remove_analysis_due_to_error]
+        failed_analyses = [item for item in full_analysis_list if item.get('analysisId') in remove_analysis_due_to_error]
+        return analysis_list, failed_analyses
     
     def download_temp_submission(self, submission_id):
         """
@@ -258,16 +262,33 @@ class ArachneClient:
                 "model",
                 "settings.json"
             )
+            
+            logger.debug(f'extractig tar and base estimator for {submission_analysis_id}')
             with open(settings_path, "r") as f:
+                logger.debug(f'settings_path for {settings_path}')
+                
                 data = json.load(f)
+                if 'type' in data.keys() and data['type']=='NULL':
+                    return None, None
+
                 # Navigate safely to the value
-                base_estimator_name = data["value"][7]["value"][1]["attributes"]["settings"]["value"][7]["value"][0]
-                tar = data["value"][6]["value"][7]["value"][0]
-            return base_estimator_name, tar + 1
+                try: #look for Lasso Logistic regression
+                    base_estimator_name = data["value"][7]["value"][1]["attributes"]["settings"]["value"][7]["value"][0]
+                    logger.debug(f'this is the base estimator name: {base_estimator_name} for {submission_analysis_id}')
+                    tar_start = data["value"][6]["value"][8]["value"][0]
+                    tar_end = data["value"][6]["value"][10]["value"][0]
+                except:
+                    base_estimator_name = data["value"][6]["value"][1]["attributes"]["settings"]["value"][0]['value'][0]
+                    tar_start = data["value"][5]["value"][8]["value"][0]
+                    tar_end = data["value"][5]["value"][10]["value"][0]
+                
+            return base_estimator_name, f"index date + {tar_start} | index date + {tar_end}"
         except Exception as e:
             logger.error(f"Failed to extract base estimator or TAR for analysis {submission_analysis_id}: {e}", exc_info=True)
             return None, None
         
+            
+    
     def review_submission_analysis(self, datasource, submission_id, submission_analysis_id):
         # 1. Locate extracted folder (created in download_temp_submission)
         extracted_dir = os.path.join(self.temp_dir, f"{submission_id}_extracted")
