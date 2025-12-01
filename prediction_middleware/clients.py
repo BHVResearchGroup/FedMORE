@@ -197,8 +197,7 @@ class ArachneClient:
                 analysis['tar'] = tar
                 analysis['datasource'] = datasource
         analysis_list = [item for item in full_analysis_list if item.get('analysisId') not in remove_analysis_due_to_error]
-        failed_analyses = [item for item in full_analysis_list if item.get('analysisId') in remove_analysis_due_to_error]
-        return analysis_list, failed_analyses
+        return analysis_list
     
     def download_temp_submission(self, submission_id):
         """
