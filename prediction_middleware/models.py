@@ -91,7 +91,8 @@ class PLPModel(models.Model):
     class Meta:
         unique_together = ('analysis_folder_name', 'submission_id')
 
-
+    def __str__(self):
+        return f'{self.target_cohort} and {self.outcome_cohort} for TAR: {self.tar}'
 class UseCase(models.Model):
     
     class UseCaseOwner(models.TextChoices):
@@ -106,7 +107,9 @@ class UseCase(models.Model):
     use_case_owner = models.CharField(
         max_length=50,
         choices=UseCaseOwner.choices,
-        default=UseCaseOwner.AUTH
+        unique=True
     )
-    plp_models = models.ManyToManyField(PLPModel, related_name='use_cases')
-
+    plp_models = models.ManyToManyField(PLPModel, related_name='use_cases', blank=True, null=True)
+    
+    def __str__(self):
+        return f"Use case for: {self.use_case_owner}"
