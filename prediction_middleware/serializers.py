@@ -49,7 +49,7 @@ class PLPModelSerializer(serializers.ModelSerializer):
             return None
 
 
-class UseCaseSerializer(serializers.ModelSerializer):
+class UseCaseModelsSerializer(serializers.ModelSerializer):
     available_time_at_risks = serializers.SerializerMethodField()
 
     class Meta:
@@ -96,3 +96,16 @@ class UseCaseSerializer(serializers.ModelSerializer):
             {"tar": tar, "models": models_list}
             for tar, models_list in grouped.items()
         ]
+
+
+class UseCaseSerializer(serializers.ModelSerializer):
+    available_models_count = serializers.SerializerMethodField()
+    class Meta:
+        model = UseCase
+        fields = [
+            'use_case_owner',
+            'available_models_count'
+        ]
+
+    def get_available_models_count(self, obj):
+        return obj.plp_models.count()
