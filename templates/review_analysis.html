@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block style %}
+
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex flex-row justify-content-center text-center">
+      <!-- Title Section -->
+      <div class="mt-4">
+        <h1 class="text-primary">Review {{ analysis_id }}</h1>
+        <p class="lead">
+          Explore a brief overview of this analysis, including performance metrics, evaluation results, 
+          and key characteristics of the model. Visualizations below provide insights at a glance.
+        </p>
+      </div>
+    </div>
+    <hr>
+</div>
+<div class="container-lg mt-4">
+    {% if csv_data.evaluationStatistics %}
+    <div class="d-flex flex-column justify-content-center mt-4 mb-5">
+        <h2 class="mb-3 text-center">Model Performance Summary</h2>
+
+        <div class="row">
+            {% for eval_type, metrics in csv_data.evaluationStatistics.items %}
+            <div class="col-md-4 mb-4">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-primary text-white text-center">
+                        <strong>{{ eval_type }}</strong>
+                    </div>
+                    <div class="card-body">
+                        <h6 class="text-muted">Dataset</h6>
+                        <ul>
+                            <li><strong>Population:</strong> {{ metrics.populationSize }}</li>
+                            <li><strong>Outcome Count:</strong> {{ metrics.outcomeCount }}</li>
+                            <li><strong>Prevalence:</strong> {{ metrics.prevalence|floatformat:3 }}</li>
+                        </ul>
+
+                        <h6 class="text-muted mt-3">Discrimination</h6>
+                        <ul>
+                            <li><strong>AUROC:</strong> {{ metrics.AUROC|floatformat:3 }}</li>
+                            <li><strong>AUPRC:</strong> {{ metrics.AUPRC|floatformat:3 }}</li>
+                            <li><strong>Avg Precision:</strong> {{ metrics.Average_Precision|floatformat:3 }}</li>
+                        </ul>
+
+                        <h6 class="text-muted mt-3">Calibration</h6>
+                        <ul>
+                            <li><strong>Brier:</strong> {{ metrics.brier_score|floatformat:4 }}</li>
+                            <li><strong>Brier scaled:</strong> {{ metrics.brier_score_scaled|floatformat:4 }}</li>
+                            <li><strong>Eavg:</strong> {{ metrics.Eavg|floatformat:4 }}</li>
+                            <li><strong>E90:</strong> {{ metrics.E90|floatformat:4 }}</li>
+                            <li><strong>Emax:</strong> {{ metrics.Emax|floatformat:4 }}</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}  
+
+{% block script %}
+
+{% endblock %}

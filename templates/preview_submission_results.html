@@ -126,19 +126,20 @@ $(document).ready(function() {
               } else {
                   showMessage('danger', response.message);
                   $icon.removeClass().addClass('bi bi-x-circle text-danger');
+                  setTimeout(() => {
+                      $icon.removeClass().addClass('bi bi-download text-primary');
+                      $link.data('loading', false); // allow clicks again
+                  }, 3000);
               }
           },
           error: function(xhr, status, error) {
               showMessage('danger', `Download failed for ${analysisId}: ${error}`);
               $icon.removeClass().addClass('bi bi-x-circle text-danger');
+              setTimeout(() => {
+                  $icon.removeClass().addClass('bi bi-download text-primary');
+                  $link.data('loading', false); // allow clicks again
+              }, 3000);
           },
-          complete: function() {
-            // Keep it disabled for 3 seconds, then revert
-            setTimeout(() => {
-                $icon.removeClass().addClass('bi bi-download text-primary');
-                $link.data('loading', false); // allow clicks again
-            }, 3000);
-          }
         }); 
     });
 
@@ -147,6 +148,14 @@ $(document).ready(function() {
         e.preventDefault();
         const $link = $(this);
         const analysisId = $(this).attr('analysis-id');
+        const $icon = $(this).find('i');
+
+        // Prevent multiple clicks while processing
+        if ($link.data('loading')) return; // already in progress
+        $link.data('loading', true);
+
+        // Show spinner while processing
+        $icon.removeClass().addClass('bi bi-arrow-clockwise spinning text-warning'); // add CSS spinning class
 
         $.ajax({
           url: "{% url 'prediction_middleware:review-submission-result' 'datasource' 'submission_id' 'result_id' %}"
@@ -158,13 +167,63 @@ $(document).ready(function() {
             "Authorization": "Basic " + btoa("certh_api:EWvhJZ5mS7scb")
           },
           success: function(response) {
-            console.log(response);
+            // console.log('Task started:', response);
+            // Start polling
+            pollStatus(response.status_link, '{{ submission_id }}', analysisId, $icon, $link);
           },
           error: function(xhr, status, error) {
             console.error(`Review failed for ${analysisId}: ${error}`);
+            showMessage('danger', `Review process failed for ${analysisId}: ${error}`);
+            $icon.removeClass().addClass('bi bi-x-circle text-danger');
+            $link.data('loading', false);
           }
         }); 
     });
+
+    function pollStatus(statusUrl, submissionId, analysisId, $icon, $link) {
+      const interval = setInterval(function() {
+        $.ajax({
+          url: statusUrl,
+          method: 'GET',
+          headers: {
+            "Authorization": "Basic " + btoa("certh_api:EWvhJZ5mS7scb")
+          },
+          success: function(resp) {
+              // console.log("Polling:", resp.status);
+              if (resp.status === "complete") {
+                clearInterval(interval);
+                const taskId = resp.result.task_id;
+                // Call your next view with the task_id
+                const targetUrl =
+                    "{% url 'review-analysis' 'submission_id' 'analysis_id' %}"
+                        .replace('submission_id', submissionId)
+                        .replace('analysis_id', analysisId)
+                    + `?task_id=${encodeURIComponent(taskId)}`;
+
+                window.open(targetUrl, "_blank");
+
+                // reset icon and link state
+                $icon.removeClass().addClass('bi bi-check-circle text-success');
+                setTimeout(() => {
+                    $icon.removeClass().addClass('bi bi-search text-primary');
+                    $link.data('loading', false); // allow clicks again
+                }, 3000);
+              }
+          },
+          error: function(xhr, status, error) {
+              console.error("Error checking task status");
+              clearInterval(interval);
+
+              showMessage('danger', `Review process failed for ${analysisId}: ${error}`);
+              $icon.removeClass().addClass('bi bi-x-circle text-danger');
+              setTimeout(() => {
+                  $icon.removeClass().addClass('bi bi-search text-primary');
+                  $link.data('loading', false); // allow clicks again
+              }, 3000);
+          }
+        });
+      }, 1000); // poll every second
+    }
 });
 </script>
 {% endblock %}
