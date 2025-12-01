@@ -262,8 +262,9 @@ class ArachneClient:
                 data = json.load(f)
                 # Navigate safely to the value
                 base_estimator_name = data["value"][7]["value"][1]["attributes"]["settings"]["value"][7]["value"][0]
-                tar = data["value"][6]["value"][7]["value"][0]
-            return base_estimator_name, tar + 1
+                start_tar = data["value"][6]["value"][8]["value"][0]
+                end_tar = data["value"][6]["value"][10]["value"][0]
+            return base_estimator_name, f"index_date + {start_tar} | index_date + {end_tar} "
         except Exception as e:
             logger.error(f"Failed to extract base estimator or TAR for analysis {submission_analysis_id}: {e}", exc_info=True)
             return None, None
@@ -326,6 +327,7 @@ class ArachneClient:
                 defaults={
                     'federated_model': False,
                     'datasource': datasource,
+                    'tar':tar,
                     'base_estimator': base_estimator_name,
                     'target_cohort': meta.get("targetName"),
                     'outcome_cohort': meta.get("outcomeName"),

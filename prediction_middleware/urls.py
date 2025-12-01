@@ -11,6 +11,8 @@ urlpatterns = [
     path('<datasource>/submissions/<submission_id>/<result_id>', review_submission_result, name='review-submission-result'),
     path('webapi/cohort_definition/<cohort_id>', retrieve_cohort_definition, name='webapi-cohort-definition'),
     ### External Postgres API endpoints ###
+    path('use-cases/', UseCaseViewset.as_view({'get': 'list_use_cases'}), name='list-all-imported-models'),
+    path('use-cases/<use_case_name>', UseCaseViewset.as_view({'get': 'retrieve_use_case'}), name='list-all-imported-models'),
     path('models/', PLPModelViewSet.as_view({'get': 'list_models'}), name='list-all-imported-models'),
     path('models/<int:pk>/', PLPModelViewSet.as_view({'get': 'retrieve_model'}), name='retrieve-model'),
     path('models/<int:pk>/submission_zip/download/', PLPModelViewSet.as_view({'get': 'download_submission_zip'}), name='download-submission-zip'),
