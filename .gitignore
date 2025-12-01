@@ -9,5 +9,3 @@ media
 *.zip
 *.ipynb
 PREPARE_predictions/__pycache__/*
-staticfiles
-staticfiles/*
