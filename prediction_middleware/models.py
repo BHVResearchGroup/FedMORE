@@ -62,7 +62,9 @@ class Study(models.Model):
     def __str__(self):
         return self.name
 
-    
+
+
+ 
 class PLPModel(models.Model):
     submission_id = models.CharField(max_length=64, blank=False, null=False)
     name = models.CharField(max_length=64, unique=False, blank=False, null=False, default="Add a name",
@@ -79,12 +81,35 @@ class PLPModel(models.Model):
     file = models.FileField()
     plp_package_name = models.CharField(max_length=64)
     plp_data_path = models.CharField(max_length=64)
-    
+    tar = models.CharField(max_length=255, blank=False, null=False)
     datasource =  models.CharField(max_length=64,unique=False, blank=True, null=False,
                                       help_text="The datasource where we the model was trained on")
                                         
     uploaded_at = models.DateTimeField(help_text="When was the model uploaded to the platform")
-    
+    subcategory_model = models.ManyToManyField('self', related_name='subcategories',symmetrical=False, blank=True, null=True)
     
     class Meta:
         unique_together = ('analysis_folder_name', 'submission_id')
+
+    def __str__(self):
+        return f'{self.target_cohort} and {self.outcome_cohort} for TAR: {self.tar}'
+class UseCase(models.Model):
+    
+    class UseCaseOwner(models.TextChoices):
+        AUTH = 'AUTH', 'AUTH'
+        ISICO = 'ISICO', 'ISICO'
+        EMC = 'EMC', 'EMC'
+        RAD = 'RAD', 'RAD'
+        EUROSPINE = 'EUROSPINE', 'EUROSPINE'
+        UNIVPN = 'UNIVPN', 'UNIVPN'
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    use_case_owner = models.CharField(
+        max_length=50,
+        choices=UseCaseOwner.choices,
+        unique=True
+    )
+    plp_models = models.ManyToManyField(PLPModel, related_name='use_cases', blank=True, null=True)
+    
+    def __str__(self):
+        return f"Use case for: {self.use_case_owner}"

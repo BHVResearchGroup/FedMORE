@@ -89,11 +89,13 @@
         <h1 class="modal-title fs-5" id="staticBackdropLabel"></h1><br>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
-      <div class="modal-body">
-        <div class="spinner-border" role="status">
+      <div class="modal-body text-center">
+        <div class="spinner-border text-primary " role="status">
           <span class="visually-hidden">Loading...</span>
         </div>
+        
       </div>
+      <span id='modal_body_text' class="ms-5 mb-5 mt-0"></span>
     </div>
   </div>
 </div>
@@ -189,11 +191,9 @@ $(document).ready(function() {
 
 
     $('.bi-box-arrow-up-right').on('click', function(e) {
-        console.log('clicked cohort box')
         e.preventDefault();
         const $link = $(this);
         const cohortId = $(this).parents().eq(0).attr('cohort_id');
-        console.log('this is the cohort id ' + cohortId)
         $.ajax({
           url: "{% url 'prediction_middleware:webapi-cohort-definition' 'cohort_id' %}"
               .replace('cohort_id', cohortId),
@@ -202,15 +202,23 @@ $(document).ready(function() {
             "Authorization": "Basic " + btoa("certh_api:EWvhJZ5mS7scb")
           },
           success: function(response) {
+            $('.spinner-border').hide()
             $('.modal-title').html(response.cohort_definition.name)
-            $('.modal-body').html(response.cohort_definition.cohort_definition)
-            $('.modal-body').prepend(response.cohort_definition.description)
+            $('#modal_body_text').html(response.cohort_definition.cohort_definition)
+            $('#modal_body_text').prepend(response.cohort_definition.description)
             console.log(response);
           },
           error: function(xhr, status, error) {
             console.error(`Review failed for ${analysisId}: ${error}`);
           }
         });  
+    });
+
+    document.getElementById('modal').addEventListener('hidden.bs.modal', function () {
+      console.log('Modal Closed!');
+      $('#modal_body_text').html('');
+      $('.modal-title').html('');
+      $('.spinner-border').show()
     });
 });
 </script>

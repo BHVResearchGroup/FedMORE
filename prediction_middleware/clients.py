@@ -346,6 +346,7 @@ class ArachneClient:
                 defaults={
                     'federated_model': False,
                     'datasource': datasource,
+                    'tar':tar,
                     'base_estimator': base_estimator_name,
                     'target_cohort': meta.get("targetName"),
                     'outcome_cohort': meta.get("outcomeName"),

@@ -2,12 +2,13 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status, viewsets
-from .models import PLPModel
+from .models import PLPModel,UseCase
 from .serializers import *
 from .helpers import prepare_plp_data_export, save_features_zip, remove_task_folder
 from django.core.cache import cache
 from django.http import FileResponse
 from .tasks import get_prediction
+from django.shortcuts import get_object_or_404
 from .clients import ArachneClient, WebApiClient
 from celery.result import AsyncResult
 import os
@@ -222,7 +223,18 @@ class PLPModelViewSet(viewsets.ViewSet):
 
         return Response({'message': f'Task {task_id} has been removed from the queue and folder deleted.'})
 
-    # def run_shiny_app(self,pk):
-    #     model = PLPModel.objects.get(pk=pk)
-    #     model_file = model.file
-    #     pass
+@permission_classes({IsAuthenticated})
+class UseCaseViewset(viewsets.ViewSet):
+    def list_use_cases(self, request):
+        use_cases = UseCase.objects.all()
+        serialized_use_cases = UseCaseSerializer(use_cases, many=True)
+        return Response(serialized_use_cases.data)
+
+    
+    def retrieve_use_case(self, request, use_case_name):
+        use_case = get_object_or_404(UseCase, use_case_owner=use_case_name)
+        if use_case.plp_models.count() == 0:
+            return Response({"Error": "No models available for this usecase"})
+        else:
+            serialized_plp_models = UseCaseModelsSerializer(use_case)
+            return Response(serialized_plp_models.data)
