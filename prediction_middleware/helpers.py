@@ -1,4 +1,3 @@
-from time import sleep
 import tempfile, zipfile, os, re, shutil, logging
 from PREPARE_predictions.settings import MEDIA_ROOT, R_SCRIPT_DIR
 from .models import PLPModel
@@ -323,6 +322,7 @@ def remove_task_folder(subfolder_name, task_id):
     if os.path.exists(task_folder):
         shutil.rmtree(task_folder)
 
+
 ### Use in review_analysis from views.py ###
 def read_model_evaluation_csv_file(task_id, csv_filename):
     if csv_filename != 'covariateImportance.csv':
@@ -371,8 +371,7 @@ def restructure_evaluation_statistics(rows):
             metrics["prevalence"] = None
 
     return structured
-
-
+   
 # def prepare_plp_viewer_script(file_path, model_analysis_id):
 #     script_path = os.path.join(file_path)
 #     with open(script_path, 'r') as file:

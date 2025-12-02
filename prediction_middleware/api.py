@@ -2,13 +2,13 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status, viewsets
-from .models import PLPModel
+from .models import PLPModel,UseCase
 from .serializers import *
 from .helpers import prepare_plp_data_export, save_features_zip, remove_task_folder
 from django.core.cache import cache
 from django.http import FileResponse
 from .tasks import get_prediction
-from .arachne_client import ArachneClient
+from .clients import ArachneClient, WebApiClient
 from celery.result import AsyncResult
 import os
 
@@ -39,7 +39,7 @@ def get_user_arachne_client(request):
 def get_organizations(request):
     client = get_user_arachne_client(request)
     external_response = client.get_organization_list()
-    return Response(external_response.json())
+    return Response(external_response)
 
 
 @api_view(['GET'])
@@ -59,7 +59,7 @@ def get_analysis_submissions(request, study_id, analysis_id):
 
 
 @api_view(['GET'])
-@permission_classes({IsAuthenticated})
+@permission_classes([IsAuthenticated])
 def import_submission_result(request, datasource, submission_id, result_id):
     client = get_user_arachne_client(request)
     external_response = client.save_plp_model_from_tmp(datasource, submission_id, result_id)
@@ -67,12 +67,12 @@ def import_submission_result(request, datasource, submission_id, result_id):
 
 
 @api_view(['GET'])
-@permission_classes({IsAuthenticated})
+@permission_classes([IsAuthenticated])
 def review_submission_result(request, datasource, submission_id, result_id):
     client = get_user_arachne_client(request)
     external_response = client.review_submission_analysis(datasource, submission_id, result_id)
 
-    status_link = request.build_absolute_uri(f"/middleware/api/tasks/{external_response['task_id']}/status/?type=model_evaluation")
+    status_link = request.build_absolute_uri(f"/middleware/api/tasks/{external_response['task_id']}/status/")
 
     # Return task ID in response
     return Response({
@@ -81,8 +81,50 @@ def review_submission_result(request, datasource, submission_id, result_id):
     })
 
 
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def retrieve_cohort_definition(request, cohort_id):
+    client = WebApiClient()
+    external_response = client.retrieve_cohort_description_html(cohort_id)
+
+    return Response(external_response)
+    
+
+### TASK STATUS VIEWS ###
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def get_task_status(request, task_id):
+    task = AsyncResult(task_id)
+    if task.state == 'PENDING':
+        return Response({'status': 'pending'})
+    elif task.state == 'STARTED':
+        return Response({'status': 'processing'})
+    elif task.state == 'SUCCESS':
+        return Response({'status': 'complete', 'result': task.result})
+    elif task.state == 'FAILURE':
+        return Response({'status': 'failed', 'error': str(task.result)})
+
+
+# NOT USED NOW
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def remove_task(request, task_id):
+    task = AsyncResult(task_id)
+    task.forget()
+    task_type = request.GET.get('type')
+    try:
+        remove_task_folder(task_type, task_id)
+    except Exception as e:
+        return Response({
+            'message': f'Task {task_id} removed from Celery, but failed to delete folder.',
+            'error': str(e)
+        })
+
+    return Response({'message': f'Task {task_id} has been removed from the queue and folder deleted.'})
+
+
 ### External API Views ###
-@permission_classes({IsAuthenticated})
+@permission_classes([IsAuthenticated])
 class PLPModelViewSet(viewsets.ViewSet):
     def list_models(self, request):
         plp_models = PLPModel.objects.all()
@@ -159,7 +201,7 @@ class PLPModelViewSet(viewsets.ViewSet):
 
         if "message" in results.keys():
             task = get_prediction.apply_async(args=[results['file_path'], model_pk])
-            status_link = request.build_absolute_uri(f'/middleware/api/tasks/{task.id}/status/?type=plpData')
+            status_link = request.build_absolute_uri(f'/middleware/api/tasks/{task.id}/status/')
             # Return task ID in response
             return Response({
                 'message': 'PLP is running, use the status link to check progress',
@@ -167,35 +209,22 @@ class PLPModelViewSet(viewsets.ViewSet):
             })
         elif "error" in results.keys():
             return Response({'error': results['error']}, status=status.HTTP_400_BAD_REQUEST)
-        
-    def get_task_status(self, request, task_id):
-        task = AsyncResult(task_id)
-        if task.state == 'PENDING':
-            return Response({'status': 'pending'})
-        elif task.state == 'STARTED':
-            return Response({'status': 'processing'})
-        elif task.state == 'SUCCESS':
-            task_type = request.GET.get('type')
-            remove_task_link = request.build_absolute_uri(f'/middleware/api/tasks/{task_id}/remove/?type={task_type}')
-            return Response({'status': 'complete', 'result': task.result, 'remove_task_link': remove_task_link})
-        elif task.state == 'FAILURE':
-            return Response({'status': 'failed', 'error': str(task.result)})
-    
-    def remove_task(self, request, task_id):
-        task = AsyncResult(task_id)
-        task.forget()
-        task_type = request.GET.get('type')
+
+
+@permission_classes([IsAuthenticated])
+class UseCaseViewset(viewsets.ViewSet):
+    def list_use_cases(self, request):
+        use_cases = UseCase.objects.all()
+        serialized_use_cases = UseCaseSerializer(use_cases, many=True)
+        return Response(serialized_use_cases.data)
+
+    def retrieve_use_case(self, request, use_case_name):
         try:
-            remove_task_folder(task_type, task_id)
-        except Exception as e:
-            return Response({
-                'message': f'Task {task_id} removed from Celery, but failed to delete folder.',
-                'error': str(e)
-            })
-
-        return Response({'message': f'Task {task_id} has been removed from the queue and folder deleted.'})
-
-    # def run_shiny_app(self,pk):
-    #     model = PLPModel.objects.get(pk=pk)
-    #     model_file = model.file
-    #     pass
+            use_case = UseCase.objects.get(use_case_owner=use_case_name)
+            serialized_plp_models = UseCaseModelsSerializer(use_case)
+            return Response(serialized_plp_models.data)
+        except UseCase.DoesNotExist:
+            return Response(
+                {"error": f"Use Case with name {use_case_name} not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
