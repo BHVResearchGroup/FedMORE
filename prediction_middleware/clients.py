@@ -52,7 +52,7 @@ class ArachneClient:
     def token_is_valid(self):
         """Check if token is still valid; reauthenticate if expired."""
         if not self.token or not self.token_expiry_time or time.time() >= self.token_expiry_time:
-            logger.info("Token expired or missing — reauthenticating.")
+            logger.info("Arachne Client token expired or missing — reauthenticating.")
             self.authenticate()
         return True
 
@@ -440,6 +440,7 @@ class WebApiClient:
             "X-Requested-With": "XMLHttpRequest",
         })
         self.token = None
+        self.token_expiry_time = None
         self.login()
         
     def login(self):
@@ -459,11 +460,21 @@ class WebApiClient:
         if token:
             self.token = token
             self.session.headers.update({"Authorization": f"Bearer {token}"})
+            decoded = jwt.decode(self.token, options={"verify_signature": False})
+            self.token_expiry_time = decoded['exp']
         else:
             logger.error("Missing bearer token from WebAPI login response", exc_info=True)
             raise Exception("Missing bearer token from WebAPI login response")
+        
+    def token_is_valid(self):
+        """Check if token is still valid; reauthenticate if expired."""
+        if not self.token or not self.token_expiry_time or time.time() >= self.token_expiry_time:
+            logger.info("WebAPI token expired or missing — reauthenticating.")
+            self.login()
+        return True
 
     def retrieve_cohort_description_html(self, cohort_id):
+        self.token_is_valid()
         cohort_definition = self._get_cohort_definition(cohort_id)
         cohort_expression = json.loads(cohort_definition['expression'])
         html_definition = self._get_cohort_description_html(cohort_expression)
@@ -493,3 +504,5 @@ class WebApiClient:
         except Exception as e:
             logger.error(f"Failed to retrieve cohort description HTML: {e}", exc_info=True)
             raise
+
+WebAPIclient_instance  = WebApiClient()

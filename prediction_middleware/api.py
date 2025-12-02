@@ -8,7 +8,7 @@ from .helpers import prepare_plp_data_export, save_features_zip, remove_task_fol
 from django.core.cache import cache
 from django.http import FileResponse
 from .tasks import get_prediction
-from .clients import ArachneClient, WebApiClient
+from .clients import ArachneClient, WebAPIclient_instance
 from celery.result import AsyncResult
 import os
 
@@ -84,9 +84,8 @@ def review_submission_result(request, datasource, submission_id, result_id):
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def retrieve_cohort_definition(request, cohort_id):
-    client = WebApiClient()
+    client = WebAPIclient_instance
     external_response = client.retrieve_cohort_description_html(cohort_id)
-
     return Response(external_response)
     
 
