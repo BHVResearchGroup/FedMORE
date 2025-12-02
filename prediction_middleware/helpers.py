@@ -1,9 +1,7 @@
-from time import sleep
-import tempfile, zipfile, os, re, shutil
+import tempfile, zipfile, os, re, shutil, logging
 from PREPARE_predictions.settings import MEDIA_ROOT, R_SCRIPT_DIR
 from .models import PLPModel
 import pandas as pd 
-import logging
 
 logger = logging.getLogger(__name__)
 
@@ -324,6 +322,55 @@ def remove_task_folder(subfolder_name, task_id):
     if os.path.exists(task_folder):
         shutil.rmtree(task_folder)
 
+
+### Use in review_analysis from views.py ###
+def read_model_evaluation_csv_file(task_id, csv_filename):
+    if csv_filename != 'covariateImportance.csv':
+        csv_path = os.path.join(MEDIA_ROOT, 'model_evaluation', task_id, 'results', csv_filename)
+    else:
+        csv_path = os.path.join(MEDIA_ROOT, 'model_evaluation', task_id, csv_filename)
+    if not os.path.exists(csv_path):
+        return None
+
+    try:
+        df = pd.read_csv(csv_path)
+        return df.to_dict(orient='records')
+    except Exception as e:
+        logger.error(f"Failed to read CSV {csv_path}: {str(e)}")
+        return None
+
+
+def restructure_evaluation_statistics(rows):
+    """
+    Converts long-format evaluationStatistics into:
+    { "Train": {...}, "Test": {...}, "CV": {...} }
+    """
+    structured = {}
+
+    for row in rows:
+        eval_type = row["evaluation"]
+        metric = row["metric"]
+        clean_key = metric.replace(" ", "_").replace("%", "pct").replace("-", "_")
+
+        if eval_type not in structured:
+            structured[eval_type] = {}
+
+        value = row["value"]
+        # Convert populationSize and outcomeCount to int if possible
+        if clean_key in ("populationSize", "outcomeCount") and value is not None:
+            value = int(value)
+        structured[eval_type][clean_key] = value
+
+    # Compute prevalence for each evaluation type
+    for eval_type, metrics in structured.items():
+        population = metrics.get("populationSize")
+        outcome = metrics.get("outcomeCount")
+        if population and outcome:
+            metrics["prevalence"] = outcome / population
+        else:
+            metrics["prevalence"] = None
+
+    return structured
    
 # def prepare_plp_viewer_script(file_path, model_analysis_id):
 #     script_path = os.path.join(file_path)

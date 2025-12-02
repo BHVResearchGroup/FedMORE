@@ -274,7 +274,7 @@ class ArachneClient:
             # logger.debug(f'Extractig tar and base estimator for {submission_analysis_id}')
             with open(settings_path, "r") as f:                
                 data = json.load(f)
-                # WHAT IS THIS?
+                # Random forest case or not executed
                 if 'type' in data.keys() and data['type']=='NULL':
                     return None, None
 
@@ -288,7 +288,7 @@ class ArachneClient:
                     base_estimator_name = data["value"][6]["value"][1]["attributes"]["settings"]["value"][0]['value'][0]
                     tar_start = data["value"][5]["value"][8]["value"][0]
                     tar_end = data["value"][5]["value"][10]["value"][0]
-                    # logger.debug("Extracted using fallback pattern")
+                    # logger.debug("Extracted using KNN pattern")
                 
             return base_estimator_name, f"index date + {tar_start} | index date + {tar_end}"
         except Exception as e:
