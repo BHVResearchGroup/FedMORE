@@ -3,7 +3,7 @@ import pandas as pd
 from django.utils import timezone
 from django.core.files import File
 from django.core.files.storage import default_storage
-from PREPARE_predictions.settings import ARACHNE_USERNAME, ARACHNE_PASSWORD, ARACHNE_URL, WEBAPI_LDAP_PASSWORD, WEBAPI_LDAP_USERNAME,WEBAPI_HOST
+from PREPARE_predictions.settings import ARACHNE_USERNAME, ARACHNE_PASSWORD, ARACHNE_URL, WEBAPI_LDAP_PASSWORD, WEBAPI_LDAP_USERNAME, WEBAPI_HOST
 from prediction_middleware.models import PLPModel
 from .tasks import save_model_results_evaluation
 from .helpers import copy_tmp_file_to_media
@@ -44,7 +44,7 @@ class ArachneClient:
             self.token = data['result']['token']
             decoded = jwt.decode(self.token, options={"verify_signature": False})
             self.token_expiry_time = decoded['exp']
-            logger.info("Authenticated successfully.")
+            logger.info("ArachneClient authenticated successfully.")
         except Exception as e:
             logger.exception(f"Authentication error: {e}")
             raise
@@ -79,13 +79,22 @@ class ArachneClient:
             logger.exception(f"Logout failed: {e}")
 
     def get_organization_list(self):
+        self.token_is_valid()  # ensure token is fresh or re-authenticated
         endpoint = "/api/v1/user-management/organizations"
-        return self.session.get(f'{self.base_url}{endpoint}', headers=self.get_headers('json'), verify=False)
+        organizations = []
+        try:
+            results = self.session.get(f'{self.base_url}{endpoint}', headers={"Content-Type": "application/json"}, verify=False)
+            results.raise_for_status()
+            organizations = results.json()
+        except Exception as e:
+            logger.exception(f"Failed to fetch organizations: {e}")
+            raise
+        return organizations
 
     def get_studies(self):
         self.token_is_valid()  # ensure token is fresh or re-authenticated
-
         endpoint = "/api/v1/study-management/studies"
+        studies = []
         try:
             results = self.session.get(
                 f"{self.base_url}{endpoint}",
@@ -96,7 +105,7 @@ class ArachneClient:
             studies = results.json()['result']['content']
         except Exception as e:
             logger.exception(f"Failed to fetch studies: {e}")
-            return []
+            raise
 
         for study in studies:
             ds, analyses = self.get_study_information(str(study['id']))
@@ -262,32 +271,30 @@ class ArachneClient:
                 "settings.json"
             )
             
-            logger.debug(f'extractig tar and base estimator for {submission_analysis_id}')
-            with open(settings_path, "r") as f:
-                logger.debug(f'settings_path for {settings_path}')
-                
+            # logger.debug(f'Extractig tar and base estimator for {submission_analysis_id}')
+            with open(settings_path, "r") as f:                
                 data = json.load(f)
+                # WHAT IS THIS?
                 if 'type' in data.keys() and data['type']=='NULL':
                     return None, None
 
                 # Navigate safely to the value
                 try: #look for Lasso Logistic regression
                     base_estimator_name = data["value"][7]["value"][1]["attributes"]["settings"]["value"][7]["value"][0]
-                    logger.debug(f'this is the base estimator name: {base_estimator_name} for {submission_analysis_id}')
                     tar_start = data["value"][6]["value"][8]["value"][0]
                     tar_end = data["value"][6]["value"][10]["value"][0]
+                    # logger.debug("Extracted using Lasso pattern")
                 except:
                     base_estimator_name = data["value"][6]["value"][1]["attributes"]["settings"]["value"][0]['value'][0]
                     tar_start = data["value"][5]["value"][8]["value"][0]
                     tar_end = data["value"][5]["value"][10]["value"][0]
+                    # logger.debug("Extracted using fallback pattern")
                 
             return base_estimator_name, f"index date + {tar_start} | index date + {tar_end}"
         except Exception as e:
             logger.error(f"Failed to extract base estimator or TAR for analysis {submission_analysis_id}: {e}", exc_info=True)
             return None, None
-        
             
-    
     def review_submission_analysis(self, datasource, submission_id, submission_analysis_id):
         # 1. Locate extracted folder (created in download_temp_submission)
         extracted_dir = os.path.join(self.temp_dir, f"{submission_id}_extracted")
@@ -338,8 +345,6 @@ class ArachneClient:
             plp_data_path = self.extract_plp_data_location(extracted_dir, str(submission_analysis_id))
 
             # 4. Prepare DB record
-            
-            logger.debug(f"this is the submission_analysis_id : {submission_analysis_id}")
             model, created = PLPModel.objects.update_or_create(
                 analysis_folder_name=str(submission_analysis_id),
                 submission_id=submission_id,
@@ -425,36 +430,41 @@ class ArachneClient:
 
 
 class WebApiClient:
-    webapi_host = WEBAPI_HOST
-
     def __init__(self):
+        self.webapi_host = WEBAPI_HOST
         self.username = WEBAPI_LDAP_USERNAME
         self.password = WEBAPI_LDAP_PASSWORD
         self.session = requests.Session()
-
+        # default headers
         self.session.headers.update({
             "X-Requested-With": "XMLHttpRequest",
-            "Content-Type": "application/x-www-form-urlencoded"
         })
-
-        self.session.cookies.set("bearerToken", "null")
+        self.token = None
         self.login()
         
     def login(self):
-        r = self.session.post(
-            f"{self.webapi_host}/user/login/ldap",
-            data={"login": self.username, "password": self.password}  
-        )
+        url = f"{self.webapi_host}/user/login/ldap"
+        try:
+            response = self.session.post(url, data={
+                "login": self.username,
+                "password": self.password
+            })
+            response.raise_for_status()
+            logger.info("WebAPI Client authenticated successfully.")
+        except Exception as e:
+            logger.error(f"WebAPI login error: {e}", exc_info=True)
+            raise
 
-        token = r.headers.get("Bearer")
+        token = response.headers.get("Bearer")
         if token:
+            self.token = token
             self.session.headers.update({"Authorization": f"Bearer {token}"})
         else:
-            print("\n Bearer header missing")
+            logger.error("Missing bearer token from WebAPI login response", exc_info=True)
+            raise Exception("Missing bearer token from WebAPI login response")
 
     def retrieve_cohort_description_html(self, cohort_id):
         cohort_definition = self._get_cohort_definition(cohort_id)
-        
         cohort_expression = json.loads(cohort_definition['expression'])
         html_definition = self._get_cohort_description_html(cohort_expression)
         result = {
@@ -465,11 +475,21 @@ class WebApiClient:
         return result
 
     def _get_cohort_definition(self, cohort_id):
-        r = self.session.get(f"{self.webapi_host}/cohortdefinition/{cohort_id}")
-        cohort_definition  = r.json()
-        return cohort_definition
+        url = f"{self.webapi_host}/cohortdefinition/{cohort_id}"
+        try:
+            r = self.session.get(url)
+            r.raise_for_status()
+            return r.json()
+        except Exception as e:
+            logger.error(f"Failed to retrieve cohort definition {cohort_id}: {e}", exc_info=True)
+            raise
     
     def _get_cohort_description_html(self, cohort_expression):
-        self.session.headers.update({"Content-Type": "application/json"})
-        r = self.session.post(f"{self.webapi_host}/cohortdefinition/printfriendly/cohort?format=html", json = cohort_expression )
-        return r.text
+        url = f"{self.webapi_host}/cohortdefinition/printfriendly/cohort?format=html"
+        try:
+            r = self.session.post(url, json=cohort_expression, headers={"Content-Type": "application/json"})
+            r.raise_for_status()
+            return r.text
+        except Exception as e:
+            logger.error(f"Failed to retrieve cohort description HTML: {e}", exc_info=True)
+            raise

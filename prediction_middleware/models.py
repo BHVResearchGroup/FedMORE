@@ -62,8 +62,6 @@ class Study(models.Model):
     def __str__(self):
         return self.name
 
-
-
  
 class PLPModel(models.Model):
     submission_id = models.CharField(max_length=64, blank=False, null=False)
@@ -86,13 +84,15 @@ class PLPModel(models.Model):
                                       help_text="The datasource where we the model was trained on")
                                         
     uploaded_at = models.DateTimeField(help_text="When was the model uploaded to the platform")
-    subcategory_model = models.ManyToManyField('self', related_name='subcategories',symmetrical=False, blank=True, null=True)
+    subcategory_model = models.ManyToManyField('self', related_name='subcategories', symmetrical=False, blank=True)
     
     class Meta:
         unique_together = ('analysis_folder_name', 'submission_id')
 
     def __str__(self):
         return f'{self.target_cohort} and {self.outcome_cohort} for TAR: {self.tar}'
+    
+
 class UseCase(models.Model):
     
     class UseCaseOwner(models.TextChoices):
@@ -109,7 +109,7 @@ class UseCase(models.Model):
         choices=UseCaseOwner.choices,
         unique=True
     )
-    plp_models = models.ManyToManyField(PLPModel, related_name='use_cases', blank=True, null=True)
+    plp_models = models.ManyToManyField(PLPModel, related_name='use_cases', blank=True) # TODO is it really Many to Many?
     
     def __str__(self):
         return f"Use case for: {self.use_case_owner}"

@@ -16,7 +16,6 @@
       pointer-events: none;
       opacity: 0.6;
   }
-
 </style>
 {% endblock %}
 
@@ -34,73 +33,68 @@
     </div>
     <hr>
     <!-- Status Messages -->
-<div id="status-messages" class="mb-3"></div>
-      <div class="table-responsive overflow-auto mb-3">
-        <table class="table table-striped table-hover">
-          <thead>
+    <div id="status-messages" class="mb-3"></div>
+    <!-- Table Section -->
+    <div class="table-responsive overflow-auto mb-3">
+      <table class="table table-striped table-hover">
+        <thead>
+          <tr>
+            <th class="bg-primary text-light">Analysis ID</th>
+            <th class="bg-primary text-light">Base Estimator</th>
+            <th class="bg-primary text-light">Target Cohort</th>
+            <th class="bg-primary text-light">Outcome Cohort</th>
+            <th class="bg-primary text-light">TAR (days)</th>
+            <th class="bg-primary text-light">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for analysis in analyses %}
             <tr>
-              <th class="bg-primary text-light">Analysis ID</th>
-              <th class="bg-primary text-light">Base Estimator</th>
-              <th class="bg-primary text-light">Target Cohort</th>
-              <th class="bg-primary text-light">Outcome Cohort</th>
-              <th class="bg-primary text-light">TAR (days)</th>
-              <th class="bg-primary text-light">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for analysis in analyses %}
-              <tr>
-                <td>{{ analysis.analysisId }}</td>
-                <td>{{ analysis.base_estimator_name }}</td>
-                <td cohort_id='{{analysis.targetId}}'>
-                    {{ analysis.targetName }} <i class="bi bi-box-arrow-up-right text-primary" data-bs-toggle="modal" data-bs-target="#modal"></i>
-                </td>
-                <td cohort_id='{{analysis.outcomeId}}'>
-                    {{ analysis.outcomeName }} <i class="bi bi-box-arrow-up-right text-primary" data-bs-toggle="modal" data-bs-target="#modal"></i>
-                </td>
-                <td>{{ analysis.tar }}</td>
-                <td>
-                  <a href="#" class="review-link text-primary" analysis-id="{{analysis.analysisId}}">
+              <td>{{ analysis.analysisId }}</td>
+              <td>{{ analysis.base_estimator_name }}</td>
+              <td cohort_id='{{analysis.targetId}}'>
+                  {{ analysis.targetName }} <i class="bi bi-box-arrow-up-right text-primary" data-bs-toggle="modal" data-bs-target="#cohort_modal"></i>
+              </td>
+              <td cohort_id='{{analysis.outcomeId}}'>
+                  {{ analysis.outcomeName }} <i class="bi bi-box-arrow-up-right text-primary" data-bs-toggle="modal" data-bs-target="#cohort_modal"></i>
+              </td>
+              <td>{{ analysis.tar }}</td>
+              <td class="align-middle">
+                <div class="d-flex flex-row flex-wrap gap-3 justify-content-start align-items-center">
+                  <a href="#" target="_blank"  class="review-link text-primary" title="Review" analysis-id="{{analysis.analysisId}}">
                       <i class="bi bi-search"></i>
                   </a>
-                  <a href="#" class="download-link text-primary" id="{{analysis.analysisId}}">
+                  <a href="#" class='download-link text-primary' id="{{analysis.analysisId}}" title="Import">
                       <i class="bi bi-download"></i>
                   </a>
-                </td>
-              </tr>
-            {% empty %}
-              <tr><td colspan="6" class="text-center">No analyses available.</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
+                </div>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="text-center">No analyses available.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
     </div>
-
-
 </div>
 
-</div>
-
-
-<div class="modal fade" id="modal" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
- <div class="modal-dialog modal-dialog-centered modal-lg">
+<div class="modal fade" id="cohort_modal" tabindex="-1" aria-labelledby="cohortModalLabel" aria-hidden="true">
+ <div class="modal-dialog modal-lg">
     <div class="modal-content">
-      <div class="modal-header">
-        <h1 class="modal-title fs-5" id="staticBackdropLabel"></h1><br>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      <div class="modal-header border-2 border-bottom border-primary">
+        <h4 class="modal-title text-primary" id="cohortModalLabel"></h4>
+        <button type="button" class="btn-close btn-primary" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
-      <div class="modal-body text-center">
-        <div class="spinner-border text-primary " role="status">
+      <div class="modal-body text-center" style="background: #f8f9fa;">
+        <div class="spinner-border text-primary" role="status">
           <span class="visually-hidden">Loading...</span>
         </div>
-        
+        <h6 id="modal_body_description" class="text-start"></h6>
+        <span id='modal_body_text' class="text-start"></span>
       </div>
-      <span id='modal_body_text' class="ms-5 mb-5 mt-0"></span>
     </div>
   </div>
 </div>
-
-
 {% endblock%}
 
 
@@ -191,34 +185,34 @@ $(document).ready(function() {
 
 
     $('.bi-box-arrow-up-right').on('click', function(e) {
-        e.preventDefault();
         const $link = $(this);
         const cohortId = $(this).parents().eq(0).attr('cohort_id');
         $.ajax({
-          url: "{% url 'prediction_middleware:webapi-cohort-definition' 'cohort_id' %}"
-              .replace('cohort_id', cohortId),
+          url: "{% url 'prediction_middleware:webapi-cohort-definition' 'cohort_id' %}".replace('cohort_id', cohortId),
           method: 'GET',
           headers: {
             "Authorization": "Basic " + btoa("certh_api:EWvhJZ5mS7scb")
           },
           success: function(response) {
             $('.spinner-border').hide()
-            $('.modal-title').html(response.cohort_definition.name)
-            $('#modal_body_text').html(response.cohort_definition.cohort_definition)
-            $('#modal_body_text').prepend(response.cohort_definition.description)
-            console.log(response);
+            $('.modal-title').html(response.name)
+            $('#modal_body_text').html(response.cohort_definition)
+            $('#modal_body_description').html(response.description)
           },
           error: function(xhr, status, error) {
-            console.error(`Review failed for ${analysisId}: ${error}`);
+            console.error(`Cohort retrieval failed for ${cohortId}: ${error}`);
+            $('.spinner-border').hide()
+            $('.modal-title').html('Loading error')
+            $('#modal_body_text').html('<ul class="list-group"><li class="list-group-item list-group-item-danger"> Failed to load cohort definition.</li></ul>')
           }
         });  
     });
 
-    document.getElementById('modal').addEventListener('hidden.bs.modal', function () {
-      console.log('Modal Closed!');
-      $('#modal_body_text').html('');
-      $('.modal-title').html('');
-      $('.spinner-border').show()
+    document.getElementById('cohort_modal').addEventListener('hidden.bs.modal', function () {
+        $('#modal_body_text').empty();
+        $('#modal_body_description').empty();
+        $('.modal-title').empty();
+        $('.spinner-border').show()
     });
 });
 </script>

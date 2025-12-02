@@ -40,13 +40,10 @@ class PLPModelSerializer(serializers.ModelSerializer):
         return f"{url}?patient_id={{patient_id}}"
 
     def get_prediction_score_url(self, obj):
-        try:
-            return reverse(
-                'prediction_middleware:download-extracted-features',
-                kwargs={'model_pk': obj.pk}
-            )
-        except:
-            return None
+        return reverse(
+            'prediction_middleware:extract-prediction-score',
+            kwargs={'model_pk': obj.pk}
+        )
 
 
 class UseCaseModelsSerializer(serializers.ModelSerializer):
@@ -100,6 +97,7 @@ class UseCaseModelsSerializer(serializers.ModelSerializer):
 
 class UseCaseSerializer(serializers.ModelSerializer):
     available_models_count = serializers.SerializerMethodField()
+    
     class Meta:
         model = UseCase
         fields = [

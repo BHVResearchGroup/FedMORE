@@ -5,7 +5,7 @@ from PREPARE_predictions.settings import CERTH_API_USER, CERTH_API_PASS
 from rest_framework.authtoken.models import Token
 
 @receiver(post_migrate)
-def create_exeter_user(sender, **kwargs):
+def create_api_user(sender, **kwargs):
     if sender.name == 'prediction_middleware':
         user, created = User.objects.get_or_create(username=CERTH_API_USER)
         if created:
