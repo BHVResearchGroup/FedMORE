@@ -4,9 +4,9 @@ from django.utils import timezone
 from django.core.files import File
 from django.core.files.storage import default_storage
 from PREPARE_predictions.settings import ARACHNE_USERNAME, ARACHNE_PASSWORD, ARACHNE_URL, WEBAPI_LDAP_PASSWORD, WEBAPI_LDAP_USERNAME, WEBAPI_HOST
-from prediction_middleware.models import PLPModel
+from prediction_middleware.models import PLPModel, UseCase
 from .tasks import save_model_results_evaluation
-from .helpers import copy_tmp_file_to_media
+from .helpers import copy_tmp_file_to_media, get_use_case_name_from_analysis_title
 
 # To be removed after setting all verify=True in requests
 import urllib3
@@ -320,7 +320,7 @@ class ArachneClient:
 
         return {"task_id": task.id}
 
-    def save_plp_model_from_tmp(self, datasource, submission_id, submission_analysis_id):
+    def save_plp_model_from_tmp(self, datasource, submission_id, submission_analysis_id, analysis_title):
         try:
             # 1. Locate extracted folder & zip file (both created in download_temp_submission)
             extracted_dir = os.path.join(self.temp_dir, f"{submission_id}_extracted")
@@ -360,6 +360,14 @@ class ArachneClient:
                     'uploaded_at': timezone.now(),
                 }
             )
+            use_case_name = get_use_case_name_from_analysis_title(analysis_title)
+            # Attach the model to a UseCase only if recognized
+            if use_case_name:
+                try:
+                    use_case = UseCase.objects.get(use_case_owner=use_case_name)
+                    use_case.plp_models.add(model)
+                except UseCase.DoesNotExist:
+                    logger.warning(f"UseCase '{use_case_name}' not found for analysis title '{analysis_title}'")
 
             # 5. Save ZIP file to Django storage
             relative_name = f"models/submission_{submission_id}.zip"

@@ -1,6 +1,6 @@
 import tempfile, zipfile, os, re, shutil, logging
 from PREPARE_predictions.settings import MEDIA_ROOT, R_SCRIPT_DIR
-from .models import PLPModel
+from .models import PLPModel, UseCase
 import pandas as pd 
 
 logger = logging.getLogger(__name__)
@@ -290,6 +290,31 @@ def copy_tmp_file_to_media(file_path, submission_id, submission_analysis_id, fil
     media_file_path = os.path.join(upload_directory, f"{prefix}_subm_{submission_id}_{submission_analysis_id}.{file_type}")
     shutil.copy(file_path, media_file_path)
     return media_file_path
+
+
+### Use in save_plp_model_from_tmp from clients.py ###
+def get_use_case_name_from_analysis_title(analysis_title):
+    if not analysis_title:
+        return None
+
+    # Normalize: remove leading/trailing spaces, uppercase everything
+    clean = analysis_title.strip().upper()
+
+    # Extract only the first alphanumeric word prefix
+    # AUTH-V1 → AUTH
+    # AUTH V1 → AUTH
+    # AUTH_V1 → AUTH
+    # EUROSPINE-TEST → EUROSPINE
+    match = re.match(r"([A-Z]+)", clean)
+    if not match:
+        return None
+
+    prefix = match.group(1)
+
+    # Validate against available UseCaseOwner choices
+    valid_owners = {choice: choice for choice, _ in UseCase.UseCaseOwner.choices}
+
+    return valid_owners.get(prefix, None)
 
 
 ### Use in save_model_results_evaluation from tasks.py ###

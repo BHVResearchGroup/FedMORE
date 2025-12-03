@@ -131,7 +131,8 @@ $(document).ready(function() {
           url: "{% url 'prediction_middleware:import-submission-result' 'datasource' 'submission_id' 'result_id' %}"
               .replace('datasource', '{{ datasource }}')
               .replace('submission_id', '{{ submission_id }}')
-              .replace('result_id', analysisId),
+              .replace('result_id', analysisId)
+              + '?analysis_title=' + encodeURIComponent('{{ analysis_title }}'),
           method: 'GET',
           headers: {
             "Authorization": "Basic " + btoa("certh_api:EWvhJZ5mS7scb")
