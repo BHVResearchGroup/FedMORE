@@ -233,8 +233,5 @@ class UseCaseViewset(viewsets.ViewSet):
     
     def retrieve_use_case(self, request, use_case_name):
         use_case = get_object_or_404(UseCase, use_case_owner=use_case_name)
-        if use_case.plp_models.count() == 0:
-            return Response({"Error": "No models available for this usecase"})
-        else:
-            serialized_plp_models = UseCaseModelsSerializer(use_case)
-            return Response(serialized_plp_models.data)
+        serialized_plp_models = UseCaseModelsSerializer(use_case)
+        return Response(serialized_plp_models.data)
