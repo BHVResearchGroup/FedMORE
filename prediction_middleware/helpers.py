@@ -2,6 +2,8 @@ import tempfile, zipfile, os, re, shutil, logging
 from PREPARE_predictions.settings import MEDIA_ROOT, R_SCRIPT_DIR
 from .models import PLPModel
 import pandas as pd 
+import logging
+import re 
 
 logger = logging.getLogger(__name__)
 
@@ -386,3 +388,9 @@ def restructure_evaluation_statistics(rows):
 #     # Save the modified script
 #     with open(script_path, 'w') as file:
 #         file.write(r_script)
+
+def extract_tar_start_date(tar):
+    return re.search(r"\d+", tar).group(0)
+
+def extract_tar_end_date(tar):
+    return re.search(r"(\d+)(?!.*\d)", tar).group(1)
