@@ -116,11 +116,19 @@ class UseCaseDetailSerializer(serializers.ModelSerializer):
 
         # Collect IDs of all sub-scenarios
         sub_ids = {sub.pk for s in scenarios for sub in s.sub_scenarios.all()}
-
+        
+        seen_combos = set()  # Track unique (tar, target, outcome) combinations
         grouped = {}
+
         for scenario in scenarios:
             if scenario.pk in sub_ids:
                 continue  # skip sub-scenarios at top level
+
+            key = (scenario.tar_end, scenario.target_cohort, scenario.outcome_cohort)
+            if key in seen_combos:
+                continue
+            seen_combos.add(key)
+            
             tar = scenario.tar_end
             grouped.setdefault(tar, []).append(
                 ScenarioTreeSerializer(scenario, context=self.context).data
