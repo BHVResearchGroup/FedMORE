@@ -121,12 +121,12 @@ class Scenario(models.Model):
         blank = True,
         related_name="scenarios"
     )
-    plp_model = models.ForeignKey(
+    plp_model = models.OneToOneField(
         PLPModel,
-        null = True,
-        blank = True,
+        null=True,
+        blank=True,
         on_delete=models.CASCADE,
-        related_name="scenarios"
+        related_name="scenario"
     )
     parent_scenario = models.ForeignKey(
         'self',

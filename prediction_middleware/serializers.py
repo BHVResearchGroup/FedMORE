@@ -132,20 +132,13 @@ class UseCaseDetailSerializer(serializers.ModelSerializer):
     # AVAILABLE MODELS
     # ------------------------
     def get_available_models(self, obj):
-        scenarios = obj.scenarios.all().prefetch_related("sub_scenarios", "plp_model")
-        models = set()
+        # Get all scenarios with a PLPModel
+        scenarios_with_model = obj.scenarios.filter(plp_model__isnull=False).select_related("plp_model")
 
-        def collect_models(scenario):
-            if scenario.plp_model:
-                models.add(scenario.plp_model)
-            for sub in scenario.sub_scenarios.all():
-                collect_models(sub)
-
-        for scenario in scenarios:
-            collect_models(scenario)
+        models = [s.plp_model for s in scenarios_with_model]
 
         return PLPModelSerializer(
-            list(models),
+            models,
             many=True,
             context=self.context,
             fields=["pk", "target_cohort", "outcome_cohort"]

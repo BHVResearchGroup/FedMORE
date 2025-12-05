@@ -4,9 +4,9 @@ from django.utils import timezone
 from django.core.files import File
 from django.core.files.storage import default_storage
 from PREPARE_predictions.settings import ARACHNE_USERNAME, ARACHNE_PASSWORD, ARACHNE_URL, WEBAPI_LDAP_PASSWORD, WEBAPI_LDAP_USERNAME, WEBAPI_HOST
-from prediction_middleware.models import PLPModel
+from prediction_middleware.models import PLPModel, Scenario, UseCase
 from .tasks import save_model_results_evaluation
-from .helpers import copy_tmp_file_to_media
+from .helpers import copy_tmp_file_to_media, get_use_case_name_from_analysis_title
 
 # To be removed after setting all verify=True in requests
 import urllib3
@@ -52,7 +52,7 @@ class ArachneClient:
     def token_is_valid(self):
         """Check if token is still valid; reauthenticate if expired."""
         if not self.token or not self.token_expiry_time or time.time() >= self.token_expiry_time:
-            logger.info("Token expired or missing — reauthenticating.")
+            logger.info("Arachne Client Token expired or missing — reauthenticating.")
             self.authenticate()
         return True
 
@@ -320,7 +320,7 @@ class ArachneClient:
 
         return {"task_id": task.id}
 
-    def save_plp_model_from_tmp(self, datasource, submission_id, submission_analysis_id):
+    def save_plp_model_from_tmp(self, datasource, submission_id, submission_analysis_id, analysis_title):
         try:
             # 1. Locate extracted folder & zip file (both created in download_temp_submission)
             extracted_dir = os.path.join(self.temp_dir, f"{submission_id}_extracted")
@@ -360,6 +360,18 @@ class ArachneClient:
                     'uploaded_at': timezone.now(),
                 }
             )
+            use_case_name = get_use_case_name_from_analysis_title(analysis_title)
+            # Attach the scenario of the model to a UseCase only if recognized
+            if use_case_name:
+                try:
+                    use_case = UseCase.objects.get(use_case_owner=use_case_name)
+                    # Get the scenario automatically created by the post_save signal
+                    scenario = Scenario.objects.get(plp_model=model)
+                    scenario.use_case.add(use_case)
+                except UseCase.DoesNotExist:
+                    logger.warning(f"UseCase '{use_case_name}' not found for analysis title '{analysis_title}'")
+                except Scenario.DoesNotExist:
+                    logger.warning(f"Scenario for PLPModel '{model}' not found. Signal may not have created it yet.")
 
             # 5. Save ZIP file to Django storage
             relative_name = f"models/submission_{submission_id}.zip"
@@ -440,6 +452,7 @@ class WebApiClient:
             "X-Requested-With": "XMLHttpRequest",
         })
         self.token = None
+        self.token_expiry_time = None
         self.login()
         
     def login(self):
@@ -459,11 +472,21 @@ class WebApiClient:
         if token:
             self.token = token
             self.session.headers.update({"Authorization": f"Bearer {token}"})
+            decoded = jwt.decode(self.token, options={"verify_signature": False})
+            self.token_expiry_time = decoded['exp']
         else:
             logger.error("Missing bearer token from WebAPI login response", exc_info=True)
             raise Exception("Missing bearer token from WebAPI login response")
+        
+    def token_is_valid(self):
+        """Check if token is still valid; reauthenticate if expired."""
+        if not self.token or not self.token_expiry_time or time.time() >= self.token_expiry_time:
+            logger.info("WebAPI token expired or missing — reauthenticating.")
+            self.login()
+        return True
 
     def retrieve_cohort_description_html(self, cohort_id):
+        self.token_is_valid()
         cohort_definition = self._get_cohort_definition(cohort_id)
         cohort_expression = json.loads(cohort_definition['expression'])
         html_definition = self._get_cohort_description_html(cohort_expression)
@@ -493,3 +516,5 @@ class WebApiClient:
         except Exception as e:
             logger.error(f"Failed to retrieve cohort description HTML: {e}", exc_info=True)
             raise
+
+WebAPIclient_instance  = WebApiClient()

@@ -2,13 +2,13 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status, viewsets
-from .models import PLPModel,UseCase
+from .models import PLPModel, UseCase
 from .serializers import *
 from .helpers import prepare_plp_data_export, save_features_zip, remove_task_folder
 from django.core.cache import cache
 from django.http import FileResponse
 from .tasks import get_prediction
-from .clients import ArachneClient, WebApiClient
+from .clients import ArachneClient, WebAPIclient_instance
 from celery.result import AsyncResult
 import os
 
@@ -61,8 +61,9 @@ def get_analysis_submissions(request, study_id, analysis_id):
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def import_submission_result(request, datasource, submission_id, result_id):
+    analysis_title = request.GET.get('analysis_title')
     client = get_user_arachne_client(request)
-    external_response = client.save_plp_model_from_tmp(datasource, submission_id, result_id)
+    external_response = client.save_plp_model_from_tmp(datasource, submission_id, result_id, analysis_title)
     return Response(external_response)
 
 
@@ -84,7 +85,7 @@ def review_submission_result(request, datasource, submission_id, result_id):
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def retrieve_cohort_definition(request, cohort_id):
-    client = WebApiClient()
+    client = WebAPIclient_instance
     external_response = client.retrieve_cohort_description_html(cohort_id)
 
     return Response(external_response)

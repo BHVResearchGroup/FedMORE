@@ -17,16 +17,14 @@ def create_api_user(sender, **kwargs):
             print(f"Created user {CERTH_API_USER}")
         token, _ = Token.objects.get_or_create(user=user)
         print(f"Token for {CERTH_API_USER}: {token.key}")
-        
-        
-# @receiver(m2m_changed, sender=UseCase.possible_cohorts.through)
-# def update_available_values_on_use_cases(sender, instance, **kwargs):
-#     # Update only after items were added or removed
-#     if kwargs["action"] in ("post_add", "post_remove", "post_clear"):
-#         instance.update_possible_target_cohort()
-#         instance.update_possible_outcome_cohort()
-#         instance.update_possible_tars()
 
+
+@receiver(post_migrate)
+def populate_default_use_cases(sender, **kwargs):
+    if sender.name == 'prediction_middleware':
+        for owner, _label in UseCase.UseCaseOwner.choices:
+            UseCase.objects.get_or_create(use_case_owner=owner)
+        
 
 @receiver(post_save, sender=PLPModel)
 def create_scenario_for_prediction_model(sender, instance, created, **kwargs):
