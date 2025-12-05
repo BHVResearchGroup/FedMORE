@@ -219,6 +219,12 @@ class UseCaseViewset(viewsets.ViewSet):
         return Response(serialized_use_cases.data)
 
     def retrieve_use_case(self, request, use_case_name):
-        use_case = get_object_or_404(UseCase, use_case_owner=use_case_name)
-        serialized_plp_models = UseCaseModelsSerializer(use_case)
-        return Response(serialized_plp_models.data)
+        try:
+            use_case = UseCase.objects.get(use_case_owner=use_case_name)
+            serialized_use_case = UseCaseDetailSerializer(use_case)
+            return Response(serialized_use_case.data)
+        except UseCase.DoesNotExist:
+            return Response(
+                {"error": f"Use Case with name {use_case_name} not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )

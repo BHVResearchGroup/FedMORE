@@ -11,3 +11,4 @@ media
 PREPARE_predictions/__pycache__/*
 staticfiles
 staticfiles/*
+migrations
