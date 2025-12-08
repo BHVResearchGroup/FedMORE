@@ -17,7 +17,7 @@ Below is a short overview of the available endpoints and their use can be split 
 
 ### Retrieve available use cases 
 
-- **API**: GET {{base_url}}/api/use-cases/
+- **API**: GET {{base_url}}/middleware/api/use-cases/
 - **Purpose**: Retrieve a list of all the supported use cases and information regarding their available scenarios and trained models. 
 ```
 [
@@ -39,7 +39,7 @@ Below is a short overview of the available endpoints and their use can be split 
 
 If the stratification tool can be supported for a use-case e.g.: **AUTH** the following endpoint can be accessed to retrieve all the available scenarios and trained models to support it. 
 
-- **API**: GET {{base_url}}/api/use-cases/<use_case_owner>
+- **API**: GET {{base_url}}/middleware/api/use-cases/<use_case_owner>
 - **Purpose**: Retrieve a list of all the available scenarios and trained models to render the stratification tool. 
 
 Time-at-risk elements indicate distinct time periods that should be displayed.
@@ -103,7 +103,7 @@ This workflow includes three coordinated steps to generate a **prediction score
 ## **Step 1: Retrieve Model PLP Data from Middleware**
 
 - **API:**  
-    `GET {{base_url}}/api/models/{{model_pk}}/plpData/download?patient_id={{patient_id}}
+    `GET {{base_url}}/middleware/api/models/{{model_pk}}/plpData/download?patient_id={{patient_id}}
 - **Purpose:**  
     Downloads the `plpData.zip` file, which contains model-specific metadata and scripts required to extract patient covariates.
 
@@ -124,7 +124,7 @@ This workflow includes three coordinated steps to generate a **prediction score
 ## **Step 3: Get Patient Prediction Score via Middleware**
 
 - **APIs:**
-    - `POST {{base_url}}/api/models/{{model_pk}}/inference/predict/` — Upload `features.zip`.
-    - `GET {{base_url}}/api/tasks/{{task_id}}/status/ — Poll until prediction result is available.
+    - `POST {{base_url}}/middleware/api/models/{{model_pk}}/inference/predict/` — Upload `features.zip`.
+    - `GET {{base_url}}/middleware/api/tasks/{{task_id}}/status/ — Poll until prediction result is available.
 - **Purpose:**  
     Submits patient features to the selected model for inference and retrieves the prediction score.
