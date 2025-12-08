@@ -2,7 +2,7 @@ Version: 1.1 (12/2025)
 
 This is a documentation for the REST API Endpoints of the PREPARE Middleware and their purpose of use. 
 
-The REST API Endpoint is hosted on CERTH's server and can be accessed through the prepare-rehab.iti.gr domain.
+The REST API endpoint is hosted on CERTH’s server and is accessible via the prepare-rehab.iti.gr domain. All current API requests require basic authentication using a username and password.
 
 Below is a short overview of the available endpoints and their use can be split for 2 purposes, with the first being the UI rendering of the stratification tool and the second one for inference. 
 
