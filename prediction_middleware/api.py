@@ -73,7 +73,7 @@ def review_submission_result(request, datasource, submission_id, result_id):
     client = get_user_arachne_client(request)
     external_response = client.review_submission_analysis(datasource, submission_id, result_id)
 
-    status_link = request.build_absolute_uri(f"/middleware/api/tasks/{external_response['task_id']}/status/")
+    status_link = f"/middleware/api/tasks/{external_response['task_id']}/status/"
 
     # Return task ID in response
     return Response({
@@ -202,7 +202,7 @@ class PLPModelViewSet(viewsets.ViewSet):
 
         if "message" in results.keys():
             task = get_prediction.apply_async(args=[results['file_path'], model_pk])
-            status_link = request.build_absolute_uri(f'/middleware/api/tasks/{task.id}/status/')
+            status_link = f"/middleware/api/tasks/{task.id}/status/"
             # Return task ID in response
             return Response({
                 'message': 'PLP is running, use the status link to check progress',
