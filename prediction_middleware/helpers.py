@@ -1,7 +1,10 @@
 import tempfile, zipfile, os, re, shutil, logging
 from PREPARE_predictions.settings import MEDIA_ROOT, R_SCRIPT_DIR
 from .models import PLPModel, UseCase
-import pandas as pd 
+import pandas as pd
+from collections import OrderedDict
+import plotly.graph_objects as go
+from plotly.offline import plot 
 
 logger = logging.getLogger(__name__)
 
@@ -395,7 +398,80 @@ def restructure_evaluation_statistics(rows):
         else:
             metrics["prevalence"] = None
 
-    return structured
+    # Enforce order: Train, Test, CV
+    ordered_structured = OrderedDict()
+    for key in ["Train", "Test", "CV"]:
+        if key in structured:
+            ordered_structured[key] = structured[key]
+
+    return ordered_structured
+
+def prepare_threshold_summary_charts(csv_data_threshold_summary):
+    df = pd.DataFrame(csv_data_threshold_summary)
+    threshold_charts = {}
+    for dataset in ["Train", "Test", "CV"]:
+        df_subset = df[df["evaluation"] == dataset]
+        if df_subset.empty:
+            continue
+
+        # Prediction threshold plots
+        pred_div = create_threshold_plot(df_subset, threshold_column="predictionThreshold")
+        # Preference threshold plots
+        pref_div = create_threshold_plot(df_subset, threshold_column="preferenceThreshold")
+
+        threshold_charts[dataset] = {
+            "prediction": pred_div,
+            "preference": pref_div
+        }
+    return threshold_charts
+
+def camel_to_title(text):
+    # Insert a space before each capital letter (except the first)
+    spaced = ''.join([' ' + c if c.isupper() else c for c in text]).strip()
+    # Capitalize the first character
+    return spaced[0].upper() + spaced[1:]
+
+def create_threshold_plot(df, threshold_column="predictionThreshold"):
+    fig = go.Figure()
+
+    # Plot F1 and Accuracy
+    fig.add_trace(go.Scatter(x=df[threshold_column], y=df["f1Score"],
+                             mode='lines+markers', name='F1 Score'))
+    fig.add_trace(go.Scatter(x=df[threshold_column], y=df["accuracy"],
+                             mode='lines+markers', name='Accuracy'))
+
+    # Plot Sensitivity and Specificity
+    fig.add_trace(go.Scatter(x=df[threshold_column], y=df["sensitivity"],
+                             mode='lines+markers', name='Sensitivity'))
+    fig.add_trace(go.Scatter(x=df[threshold_column], y=df["specificity"],
+                             mode='lines+markers', name='Specificity'))
+
+    # Find threshold that maximizes F1
+    max_f1_idx = df["f1Score"].idxmax()
+    optimal_threshold = df.loc[max_f1_idx, threshold_column]
+    
+    # Add vertical dotted line
+    fig.add_vline(x=optimal_threshold, line=dict(color='blue', dash='dot'),
+                  annotation_text=f"F1 max for threshold: {optimal_threshold:.3f}",
+                  annotation_position="top right")
+
+    fig.update_layout(
+        title=f"Performance Metrics vs {camel_to_title(threshold_column)}",
+        xaxis_title=camel_to_title(threshold_column),
+        yaxis_title="Metric Value",
+        template="plotly_white",
+        height=500,
+        autosize=True,
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=1.01,
+            xanchor="center",
+            x=0.5
+        )
+    )
+
+    return plot(fig, output_type='div', include_plotlyjs=False)
 
 
 ### Use in signals.py ###

@@ -86,6 +86,8 @@ def get_prediction(self, zip_path, model_pk):
             if bad:
                 return {"error": f"Corrupted file inside ZIP: {bad}"}
             zip_file.extractall(dest_path)
+            if os.path.exists(zip_path):
+                os.remove(zip_path)
     except Exception as e:
         return {"error": f"Failed to extract ZIP: {str(e)}"}
     
