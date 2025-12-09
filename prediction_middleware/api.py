@@ -2,7 +2,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status, viewsets
-from .models import PLPModel,UseCase
+from .models import PLPModel, UseCase
 from .serializers import *
 from .helpers import prepare_plp_data_export, save_features_zip, remove_task_folder
 from django.core.cache import cache
@@ -73,7 +73,7 @@ def review_submission_result(request, datasource, submission_id, result_id):
     client = get_user_arachne_client(request)
     external_response = client.review_submission_analysis(datasource, submission_id, result_id)
 
-    status_link = request.build_absolute_uri(f"/middleware/api/tasks/{external_response['task_id']}/status/")
+    status_link = f"/middleware/api/tasks/{external_response['task_id']}/status/"
 
     # Return task ID in response
     return Response({
@@ -201,7 +201,7 @@ class PLPModelViewSet(viewsets.ViewSet):
 
         if "message" in results.keys():
             task = get_prediction.apply_async(args=[results['file_path'], model_pk])
-            status_link = request.build_absolute_uri(f'/middleware/api/tasks/{task.id}/status/')
+            status_link = f"/middleware/api/tasks/{task.id}/status/"
             # Return task ID in response
             return Response({
                 'message': 'PLP is running, use the status link to check progress',
@@ -221,8 +221,8 @@ class UseCaseViewset(viewsets.ViewSet):
     def retrieve_use_case(self, request, use_case_name):
         try:
             use_case = UseCase.objects.get(use_case_owner=use_case_name)
-            serialized_plp_models = UseCaseModelsSerializer(use_case)
-            return Response(serialized_plp_models.data)
+            serialized_use_case = UseCaseDetailSerializer(use_case)
+            return Response(serialized_use_case.data)
         except UseCase.DoesNotExist:
             return Response(
                 {"error": f"Use Case with name {use_case_name} not found"},

@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from django.urls import reverse
 import os
-from .models import PLPModel, UseCase
+from .models import PLPModel, UseCase, Scenario
 
 
 class PLPModelSerializer(serializers.ModelSerializer):
@@ -27,6 +27,18 @@ class PLPModelSerializer(serializers.ModelSerializer):
             'prediction_score_url',
         ]
 
+    def __init__(self, *args, **kwargs):
+        # Pop 'fields' from kwargs if provided
+        fields = kwargs.pop('fields', None)
+        super().__init__(*args, **kwargs)
+
+        if fields is not None:
+            # Drop any fields not specified
+            allowed = set(fields)
+            existing = set(self.fields)
+            for field_name in existing - allowed:
+                self.fields.pop(field_name)
+
     def get_plp_data(self, obj):
         if not obj.plp_data_path:
             return None
@@ -45,65 +57,97 @@ class PLPModelSerializer(serializers.ModelSerializer):
             kwargs={'model_pk': obj.pk}
         )
 
-
-class UseCaseModelsSerializer(serializers.ModelSerializer):
-    available_time_at_risks = serializers.SerializerMethodField()
-
-    class Meta:
-        model = UseCase
-        fields = [
-            'use_case_owner',
-            'available_time_at_risks',
-        ]
-
-    def get_available_time_at_risks(self, obj):
-        """
-        Pull unique TAR + target + outcome combinations and
-        include nested subcategories under each PLPModel.
-        """
-        records = obj.plp_models.all()
-
-        grouped = {}
-        for model in records:
-            tar = model.tar
-            if tar not in grouped:
-                grouped[tar] = []
-
-            # Add subcategories for this model
-            subcategories = [
-                {
-                    "id": sub.id,
-                    "tar": sub.tar,
-                    "target_cohort": sub.target_cohort,
-                    "outcome_cohort": sub.outcome_cohort,
-                    "name": sub.name
-                }
-                for sub in model.subcategory_model.all()
-            ]
-
-            grouped[tar].append({
-                "model_id": model.id,
-                "target_cohort": model.target_cohort,
-                "outcome_cohort": model.outcome_cohort,
-                "subcategories": subcategories
-            })
-
-        # Final response structure
-        return [
-            {"tar": tar, "models": models_list}
-            for tar, models_list in grouped.items()
-        ]
-
-
+  
 class UseCaseSerializer(serializers.ModelSerializer):
     available_models_count = serializers.SerializerMethodField()
-    
+    defined_scenarios = serializers.SerializerMethodField()
+
     class Meta:
         model = UseCase
         fields = [
             'use_case_owner',
+            'defined_scenarios',
             'available_models_count'
         ]
 
     def get_available_models_count(self, obj):
-        return obj.plp_models.count()
+        return obj.scenarios.filter(plp_model__isnull=False).count()
+
+    def get_defined_scenarios(self, obj):
+        return obj.scenarios.count()
+    
+
+class ScenarioTreeSerializer(serializers.ModelSerializer):
+    sub_scenarios = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Scenario
+        fields = ["target_cohort", "description", "outcome_cohort", "sub_scenarios"]
+
+    def get_sub_scenarios(self, obj):
+        subs = obj.sub_scenarios.all()
+        serialized = [ScenarioTreeSerializer(sub, context=self.context).data for sub in subs]
+
+        # Remove outcome_cohort from sub-scenarios
+        for sub in serialized:
+            sub.pop("outcome_cohort", None)
+        return serialized or None
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if not data.get("sub_scenarios"):
+            data.pop("sub_scenarios", None)
+        return data
+
+
+class UseCaseDetailSerializer(serializers.ModelSerializer):
+    time_at_risks = serializers.SerializerMethodField()
+    available_models = serializers.SerializerMethodField()
+
+    class Meta:
+        model = UseCase
+        fields = ["use_case_owner", "time_at_risks", "available_models"]
+
+    # ------------------------
+    # TIME-AT-RISKS
+    # ------------------------
+    def get_time_at_risks(self, obj):
+        scenarios = obj.scenarios.all().prefetch_related("sub_scenarios", "plp_model")
+
+        # Collect IDs of all sub-scenarios
+        sub_ids = {sub.pk for s in scenarios for sub in s.sub_scenarios.all()}
+        
+        seen_combos = set()  # Track unique (tar, target, outcome) combinations
+        grouped = {}
+
+        for scenario in scenarios:
+            if scenario.pk in sub_ids:
+                continue  # skip sub-scenarios at top level
+
+            key = (scenario.tar_end, scenario.target_cohort, scenario.outcome_cohort)
+            if key in seen_combos:
+                continue
+            seen_combos.add(key)
+            
+            tar = scenario.tar_end
+            grouped.setdefault(tar, []).append(
+                ScenarioTreeSerializer(scenario, context=self.context).data
+            )
+
+        return [{"tar_end": tar, "scenarios": data} for tar, data in grouped.items()]
+
+    # ------------------------
+    # AVAILABLE MODELS
+    # ------------------------
+    def get_available_models(self, obj):
+        # Get all scenarios with a PLPModel
+        scenarios_with_model = obj.scenarios.filter(plp_model__isnull=False).select_related("plp_model")
+
+        models = [s.plp_model for s in scenarios_with_model]
+
+        return PLPModelSerializer(
+            models,
+            many=True,
+            context=self.context,
+            fields=["pk", "target_cohort", "outcome_cohort"]
+        ).data

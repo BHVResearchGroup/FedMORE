@@ -396,7 +396,16 @@ def restructure_evaluation_statistics(rows):
             metrics["prevalence"] = None
 
     return structured
-   
+
+
+### Use in signals.py ###
+def extract_tar_start_date(tar):
+    return re.search(r"\d+", tar).group(0)
+
+def extract_tar_end_date(tar):
+    return re.search(r"(\d+)(?!.*\d)", tar).group(1)
+
+
 # def prepare_plp_viewer_script(file_path, model_analysis_id):
 #     script_path = os.path.join(file_path)
 #     with open(script_path, 'r') as file:

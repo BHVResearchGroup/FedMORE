@@ -4,7 +4,7 @@ from django.utils import timezone
 from django.core.files import File
 from django.core.files.storage import default_storage
 from PREPARE_predictions.settings import ARACHNE_USERNAME, ARACHNE_PASSWORD, ARACHNE_URL, WEBAPI_LDAP_PASSWORD, WEBAPI_LDAP_USERNAME, WEBAPI_HOST
-from prediction_middleware.models import PLPModel, UseCase
+from prediction_middleware.models import PLPModel, Scenario, UseCase
 from .tasks import save_model_results_evaluation
 from .helpers import copy_tmp_file_to_media, get_use_case_name_from_analysis_title
 
@@ -52,7 +52,7 @@ class ArachneClient:
     def token_is_valid(self):
         """Check if token is still valid; reauthenticate if expired."""
         if not self.token or not self.token_expiry_time or time.time() >= self.token_expiry_time:
-            logger.info("Arachne Client token expired or missing — reauthenticating.")
+            logger.info("Arachne Client Token expired or missing — reauthenticating.")
             self.authenticate()
         return True
 
@@ -361,13 +361,17 @@ class ArachneClient:
                 }
             )
             use_case_name = get_use_case_name_from_analysis_title(analysis_title)
-            # Attach the model to a UseCase only if recognized
+            # Attach the scenario of the model to a UseCase only if recognized
             if use_case_name:
                 try:
                     use_case = UseCase.objects.get(use_case_owner=use_case_name)
-                    use_case.plp_models.add(model)
+                    # Get the scenario automatically created by the post_save signal
+                    scenario = Scenario.objects.get(plp_model=model)
+                    scenario.use_case.add(use_case)
                 except UseCase.DoesNotExist:
                     logger.warning(f"UseCase '{use_case_name}' not found for analysis title '{analysis_title}'")
+                except Scenario.DoesNotExist:
+                    logger.warning(f"Scenario for PLPModel '{model}' not found. Signal may not have created it yet.")
 
             # 5. Save ZIP file to Django storage
             relative_name = f"models/submission_{submission_id}.zip"
