@@ -1,7 +1,8 @@
-from django.db.models.signals import post_migrate, post_save
+from django.db.models.signals import post_migrate, post_save, post_delete
+import os, shutil
 from django.dispatch import receiver
 from django.contrib.auth.models import User
-from PREPARE_predictions.settings import CERTH_API_USER, CERTH_API_PASS
+from PREPARE_predictions.settings import CERTH_API_USER, CERTH_API_PASS, MEDIA_ROOT
 from rest_framework.authtoken.models import Token
 from .models import UseCase, PLPModel, Scenario
 from .helpers import extract_tar_start_date, extract_tar_end_date
@@ -46,3 +47,19 @@ def sync_parent_outcome(sender, instance, **kwargs):
         if instance.outcome_cohort != instance.parent_scenario.outcome_cohort:
             instance.outcome_cohort = instance.parent_scenario.outcome_cohort
             instance.save(update_fields=["outcome_cohort"])
+
+
+@receiver(post_delete, sender=PLPModel)
+def delete_model_evaluation_folder(sender, instance, **kwargs):
+    """
+    When a PLPModel is deleted, remove:
+    MEDIA_ROOT/saved_model_evaluation/model_{instance.pk}
+    """
+    base_path = os.path.join(MEDIA_ROOT, "saved_model_evaluation")
+    target_dir = os.path.join(base_path, f"model_{instance.pk}")
+
+    if os.path.exists(target_dir):
+        shutil.rmtree(target_dir)
+        print(f"[CLEANUP] Removed folder: {target_dir}")
+    else:
+        print(f"[CLEANUP] Folder not found: {target_dir}")

@@ -452,8 +452,8 @@ def create_threshold_plot(df, threshold_column="predictionThreshold"):
     
     # Add vertical dotted line
     fig.add_vline(x=optimal_threshold, line=dict(color='blue', dash='dot'),
-                  annotation_text=f"F1 max for threshold: {optimal_threshold:.3f}",
-                  annotation_position="top right")
+                  annotation_text=f"threshold: {optimal_threshold:.3f}",
+                  annotation_position="top left")
 
     fig.update_layout(
         title=f"Performance Metrics vs {camel_to_title(threshold_column)}",

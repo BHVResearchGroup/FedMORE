@@ -12,7 +12,7 @@ client = docker.DockerClient(base_url=socket_path)
 container = client.containers.get("prediction_middleware_hades")
 
 @shared_task(bind=True)
-def save_model_results_evaluation(self, run_plp_path, covariate_importance_path):
+def save_model_results_evaluation(self, run_plp_path, covariate_importance_path, model_pk=None):
     task_id = self.request.id
     dest_path = os.path.join(MEDIA_ROOT, 'model_evaluation', task_id)
     os.makedirs(dest_path, exist_ok=True)
@@ -48,7 +48,7 @@ def save_model_results_evaluation(self, run_plp_path, covariate_importance_path)
     except Exception as e:
         return {"error": f"Docker execution failed: {str(e)}"}
 
-    # 4.  Wait for required CSVs
+    # 4. Wait for required CSVs
     required_files = [
         "evaluationStatistics.csv",
         "thresholdSummary.csv",
@@ -67,6 +67,24 @@ def save_model_results_evaluation(self, run_plp_path, covariate_importance_path)
 
     if elapsed >= timeout:
         return {"error": "Timeout waiting for evaluation CSVs", "stdout": stdout}
+    
+    # 5. Move CSVs to media directory for permanent storage
+    if model_pk:
+        model_eval_path = os.path.join(MEDIA_ROOT, 'saved_model_evaluation', f"model_{model_pk}")
+        os.makedirs(model_eval_path, exist_ok=True)
+        try:
+            for f in required_files:
+                shutil.move(
+                    os.path.join(dest_path, "results", f),
+                    os.path.join(model_eval_path, f)
+                )
+            shutil.move(
+                os.path.join(dest_path, "covariateImportance.csv"),
+                os.path.join(model_eval_path, "covariateImportance.csv")
+            )
+            shutil.rmtree(dest_path)
+        except Exception as e:
+            return {"error": f"Failed to move evaluation CSVs: {str(e)}"}
     
     return {
         "status": "success",

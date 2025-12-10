@@ -295,7 +295,7 @@ class ArachneClient:
             logger.error(f"Failed to extract base estimator or TAR for analysis {submission_analysis_id}: {e}", exc_info=True)
             return None, None
             
-    def review_submission_analysis(self, datasource, submission_id, submission_analysis_id):
+    def review_submission_analysis(self, datasource, submission_id, submission_analysis_id, model_pk=None):
         # 1. Locate extracted folder (created in download_temp_submission)
         extracted_dir = os.path.join(self.temp_dir, f"{submission_id}_extracted")
         run_plp_path = os.path.join(
@@ -316,7 +316,7 @@ class ArachneClient:
         
         media_run_plp_path = copy_tmp_file_to_media(run_plp_path, submission_id, submission_analysis_id, file_type='rds')
         media_covariate_importance_path = copy_tmp_file_to_media(covariate_importance_path, submission_id, submission_analysis_id, file_type='csv')
-        task = save_model_results_evaluation.apply_async(args=[media_run_plp_path, media_covariate_importance_path])
+        task = save_model_results_evaluation.apply_async(args=[media_run_plp_path, media_covariate_importance_path, model_pk])
 
         return {"task_id": task.id}
 
@@ -382,6 +382,9 @@ class ArachneClient:
             else:
                 model.file.name = relative_name
                 model.save(update_fields=["file"])
+
+            # 6. Get and store evaluation files for saved model
+            self.review_submission_analysis(datasource, submission_id, submission_analysis_id, model_pk=model.pk)
 
             logger.info(f"Saved PLP model for analysis {submission_analysis_id} (submission {submission_id}) to DB.")
             return {"status": "ok", "message": f"Model saved successfully for analysis {submission_analysis_id}"}
