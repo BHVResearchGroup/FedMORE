@@ -1,4 +1,5 @@
 from django.urls import path, include
+from django.contrib.auth.views import LogoutView, LoginView
 from django.contrib import admin
 from django.views.generic import TemplateView
 from django.conf.urls.static import static
@@ -8,6 +9,9 @@ from prediction_middleware import views
 url_prefix = 'middleware/'
 urlpatterns = [
     path(url_prefix + 'admin/', admin.site.urls),
+    path(url_prefix + 'login/', LoginView.as_view(next_page='studies'), name='login'),
+    path(url_prefix + 'logout/', LogoutView.as_view(next_page='studies'), name='logout'),
+
     path(url_prefix + '', TemplateView.as_view(template_name='base.html'), name='home'),
     path(url_prefix + 'studies', TemplateView.as_view(template_name='studies.html'), name='studies'),
     path(url_prefix + 'analyses/<analysis_id>/<datasource>/submissions/<submission_id>/preview_results', views.preview_submission_results, name="preview-submission-results"),

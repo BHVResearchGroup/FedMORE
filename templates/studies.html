@@ -21,6 +21,7 @@
 
 
 {% block content %}
+{% if request.user.is_authenticated %}
   <div class="container-fluid">
     <div class="d-flex flex-row justify-content-center text-center">
       <!-- Title Section -->
@@ -54,17 +55,22 @@
       </div>
     </div>
   </div>
+{% else %}
+  <div class="container">
+      <div class="d-flex flex-row justify-content-center my-5">
+          {% include 'login.html' %}
+      </div>
+  </div>
+{% endif %}
 {% endblock%}
 
 {% block script %}
+{% if request.user.is_authenticated %}
 <script>
   // Fetch studies and populate cards
   $.ajax({
     url: "{% url 'prediction_middleware:get-studies' %}",
     type: "GET",
-    headers: {
-      "Authorization": "Basic " + btoa("certh_api:EWvhJZ5mS7scb")
-    },
     success: function(studies, status) {
       $('#study-cards-container').html('');
 
@@ -155,9 +161,6 @@
       $.ajax({
         url: "{% url 'prediction_middleware:get-analysis-submissions' 'study_id' 'analysis_id' %}".replace('study_id', studyId).replace('analysis_id', analysisId),
         method: 'GET',
-        headers: {
-          "Authorization": "Basic " + btoa("certh_api:EWvhJZ5mS7scb")
-        },
         success: function (submissions) {
           let html = '';
 
@@ -209,4 +212,5 @@
   });
   
 </script>
+{% endif %}
 {% endblock %}

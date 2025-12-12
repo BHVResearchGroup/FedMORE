@@ -1,10 +1,12 @@
 from django.shortcuts import render
+from django.contrib.auth.decorators import login_required
 from .api import get_user_arachne_client
 from .helpers import read_model_evaluation_csv_file, restructure_evaluation_statistics, prepare_threshold_summary_charts
 from .models import UseCase
 from .serializers import UseCaseSerializer, UseCaseDetailSerializer
 
 
+@login_required
 def preview_submission_results(request, analysis_id, datasource, submission_id):
     analysis_title = request.GET.get('analysis_title')
     client = get_user_arachne_client(request)
@@ -19,6 +21,7 @@ def preview_submission_results(request, analysis_id, datasource, submission_id):
     return render(request, "preview_submission_results.html", context)
 
 
+@login_required
 def review_analysis(request, submission_id, analysis_id):
     task_id = request.GET.get('task_id')
     filenames = [

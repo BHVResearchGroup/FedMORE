@@ -9,3 +9,4 @@ admin.site.register(Datasource)
 admin.site.register(Study)
 admin.site.register(UseCase)
 admin.site.register(Scenario)
+admin.site.site_url = '/middleware/'
