@@ -1,6 +1,8 @@
 from django.shortcuts import render
 from .api import get_user_arachne_client
 from .helpers import read_model_evaluation_csv_file, restructure_evaluation_statistics, prepare_threshold_summary_charts
+from .models import UseCase
+from .serializers import UseCaseSerializer, UseCaseDetailSerializer
 
 
 def preview_submission_results(request, analysis_id, datasource, submission_id):
@@ -48,3 +50,32 @@ def review_analysis(request, submission_id, analysis_id):
         "threshold_charts": threshold_charts
     }
     return render(request, "review_analysis.html", context)
+
+
+def imported_models(request):
+    use_cases = UseCase.objects.all()
+    serialized_use_cases = UseCaseSerializer(use_cases, many=True)
+
+    context = {
+        "use_cases": serialized_use_cases.data
+    }
+    return render(request, "imported_models.html", context)
+
+
+def use_case_models(request, use_case_owner):
+    try:
+        use_case = UseCase.objects.get(use_case_owner=use_case_owner)
+    except UseCase.DoesNotExist:
+        use_case = None
+
+    if use_case:
+        serialized_use_case = UseCaseDetailSerializer(use_case)
+        context = {
+            "use_case": serialized_use_case.data
+        }
+    else:
+        context = {
+            "use_case": None
+        }
+
+    return render(request, "use_case_models.html", context)

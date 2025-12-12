@@ -12,7 +12,8 @@ urlpatterns = [
     path(url_prefix + 'studies', TemplateView.as_view(template_name='studies.html'), name='studies'),
     path(url_prefix + 'analyses/<analysis_id>/<datasource>/submissions/<submission_id>/preview_results', views.preview_submission_results, name="preview-submission-results"),
     path(url_prefix + 'submissions/<submission_id>/analysis/<analysis_id>', views.review_analysis, name="review-analysis"), # revuiew a single analysis page
-    path(url_prefix + 'models', TemplateView.as_view(template_name='imported_models.html'), name='imported-models'),
+    path(url_prefix + 'models', views.imported_models, name='imported-models'),
+    path(url_prefix + 'models/<str:use_case_owner>/', views.use_case_models, name='use-case-models'),
     
     path(url_prefix + 'api/', include('prediction_middleware.urls'), name='middleware-api'),
     path(url_prefix + 'demo/', include('demoUI.urls'), name='demo'),

@@ -448,6 +448,7 @@ def create_threshold_plot(df, threshold_column="predictionThreshold"):
 
     # Find threshold that maximizes F1
     max_f1_idx = df["f1Score"].idxmax()
+    max_f1 = df.loc[max_f1_idx, "f1Score"]
     optimal_threshold = df.loc[max_f1_idx, threshold_column]
     
     # Add vertical dotted line
@@ -456,7 +457,16 @@ def create_threshold_plot(df, threshold_column="predictionThreshold"):
                   annotation_position="top left")
 
     fig.update_layout(
-        title=f"Performance Metrics vs {camel_to_title(threshold_column)}",
+        # title=f"Performance Metrics vs {camel_to_title(threshold_column)}",
+        title=dict(
+            text=(
+                f"Performance Metrics vs {camel_to_title(threshold_column)}"
+                f"<br><sup>Max F1 = {max_f1:.3f} at {camel_to_title(threshold_column)} = {optimal_threshold:.3f}</sup>"
+            ),
+            x=0.05,  # center the title
+            y=0.92
+        ),
+        margin=dict(t=120),
         xaxis_title=camel_to_title(threshold_column),
         yaxis_title="Metric Value",
         template="plotly_white",
