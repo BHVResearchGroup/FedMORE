@@ -6,6 +6,7 @@
 {% endblock %}
 
 {% block content %}
+<script src="https://cdn.plot.ly/plotly-3.3.0.min.js" charset="utf-8"></script>
 <div class="container-fluid">
     <div class="d-flex flex-row justify-content-center text-center">
       <!-- Title Section -->
@@ -20,12 +21,14 @@
     <hr>
 </div>
 <div class="container-lg mt-4">
-    {% if csv_data.evaluationStatistics %}
-    <div class="d-flex flex-column justify-content-center mt-4 mb-5">
-        <h2 class="mb-3 text-center">Model Performance Summary</h2>
-
+    <!-- Evaluation Statistics Sections -->
+    <div class="d-flex flex-column justify-content-center mt-4">
+        <div class="text-center mb-3 p-3 rounded shadow-sm bg-secondary bg-opacity-10">
+            <h4 class="fw-bold mb-0">Model Performance Summary</h4>
+        </div>
+        {% if evaluation_statistics %}
         <div class="row">
-            {% for eval_type, metrics in csv_data.evaluationStatistics.items %}
+            {% for eval_type, metrics in evaluation_statistics.items %}
             <div class="col-md-4 mb-4">
                 <div class="card shadow-sm">
                     <div class="card-header bg-primary text-white text-center">
@@ -51,7 +54,6 @@
                             <li><strong>Brier:</strong> {{ metrics.brier_score|floatformat:4 }}</li>
                             <li><strong>Brier scaled:</strong> {{ metrics.brier_score_scaled|floatformat:4 }}</li>
                             <li><strong>Eavg:</strong> {{ metrics.Eavg|floatformat:4 }}</li>
-                            <li><strong>E90:</strong> {{ metrics.E90|floatformat:4 }}</li>
                             <li><strong>Emax:</strong> {{ metrics.Emax|floatformat:4 }}</li>
                         </ul>
                     </div>
@@ -59,11 +61,60 @@
             </div>
             {% endfor %}
         </div>
+        {% else %}
+        <div class="alert alert-warning text-center" role="alert">
+            No evaluation statistics available to display.
+        </div>
+        {% endif %}
     </div>
-    {% endif %}
+    <!-- Threshold Summary Section -->
+    <div class="d-flex flex-column justify-content-center mt-4">
+        <div class="text-center mb-3 p-3 rounded shadow-sm bg-secondary bg-opacity-10">
+            <h4 class="fw-bold mb-0">Threshold Summary</h4>
+        </div>
+        {% if threshold_charts %}
+        <ul class="nav nav-tabs" id="thresholdTabs" role="tablist">
+            {% for dataset in threshold_charts.keys %}
+            <li class="nav-item" role="presentation">
+                <button class="nav-link {% if forloop.first %}active{% endif %}" 
+                        id="{{ dataset }}-tab" data-bs-toggle="tab" data-bs-target="#{{ dataset }}" 
+                        type="button" role="tab">{{ dataset }}</button>
+            </li>
+            {% endfor %}
+        </ul>
+        <div class="tab-content my-3">
+            {% for dataset, charts in threshold_charts.items %}
+            <div class="tab-pane fade {% if forloop.first %}show active{% endif %}" 
+                id="{{ dataset }}" role="tabpanel">
+                {{ charts.prediction|safe }}
+                <div class="my-3"></div>
+                {{ charts.preference|safe }}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="alert alert-warning text-center" role="alert">
+            No threshold summary charts available to display.
+        </div>
+        {% endif %}
+    </div>
 </div>
 {% endblock %}  
 
 {% block script %}
-
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var triggerTabList = document.querySelectorAll('#thresholdTabs button')
+    triggerTabList.forEach(function(tabEl) {
+        tabEl.addEventListener('shown.bs.tab', function (event) {
+            // Find all Plotly charts inside the newly active tab
+            var tabId = event.target.getAttribute('data-bs-target');
+            var charts = document.querySelectorAll(tabId + ' .js-plotly-plot');
+            charts.forEach(function(chart) {
+                Plotly.Plots.resize(chart);
+            });
+        });
+    });
+});
+</script>
 {% endblock %}

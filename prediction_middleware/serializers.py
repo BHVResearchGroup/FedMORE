@@ -66,6 +66,7 @@ class UseCaseSerializer(serializers.ModelSerializer):
         model = UseCase
         fields = [
             'use_case_owner',
+            'description',
             'defined_scenarios',
             'available_models_count'
         ]

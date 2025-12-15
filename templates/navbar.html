@@ -14,16 +14,25 @@
 
       <!-- Navbar Links -->
       <div class="collapse navbar-collapse border-top border-3 border-top-md-down" id="navbarNav">
-          <ul class="navbar-nav me-auto ms-md-0 ms-3 gap-3">
+          <ul class="navbar-nav me-auto ms-md-0 ms-3 gap-1 gap-md-3">
             <li class="nav-item">
-              <a class="nav-link fw-bold " href="{% url 'studies' %}">Studies</a>
+              <a class="nav-link fw-bold navbar-navlink" href="{% url 'studies' %}">Studies</a>
             </li>
             <li class="nav-item">
-              <a class="nav-link fw-bold " href="{% url 'imported-models' %}">Models</a>
+              <a class="nav-link fw-bold navbar-navlink" href="{% url 'imported-models' %}">Models</a>
             </li>
             <li class="nav-item">
-                <a class="nav-link fw-bold " href="{% url 'demoUI:patient-stratification' %}">Demo UI</a>
+                <a class="nav-link fw-bold navbar-navlink" href="{% url 'demoUI:patient-stratification' %}">Demo UI</a>
             </li>
+          </ul>
+          <ul class="navbar-nav ms-md-auto me-md-3 ms-3">
+            {% if user.is_authenticated %}
+            <li class="d-flex flex-row justify-content-center align-items-center gap-2">
+              <span class="">{{ user.username }} <i class="bi bi-person-circle ms-1"></i></span>
+              <span>|</span>
+              <a class="btn btn-sm btn-outline-primary" href="{% url 'logout' %}"> Logout <i class="bi bi-box-arrow-right"></i></a>
+            </li>
+            {% endif %}
           </ul>
       </div>
   </div>

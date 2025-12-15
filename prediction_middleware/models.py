@@ -103,6 +103,7 @@ class UseCase(models.Model):
         choices=UseCaseOwner.choices,
         unique=True
     )
+    description = models.TextField(max_length=256, blank=True, null=True)
     
     def __str__(self):
         return f"Use case for: {self.use_case_owner}"

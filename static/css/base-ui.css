@@ -1,11 +1,16 @@
-
 body{
   /* background-color: #ebedef; */
   background-color: #f8f9fa;
+  font-family: 'Inter', sans-serif !important;
 }
 
 @media (min-width: 768px) {
   .border-top-md-down {
     border-top: none !important;
   }
+}
+
+.navbar-navlink:hover {
+    color: var(--bs-secondary)!important;
+    transition: ease-in-out 0.25s;
 }

@@ -87,7 +87,6 @@ def review_submission_result(request, datasource, submission_id, result_id):
 def retrieve_cohort_definition(request, cohort_id):
     client = WebAPIclient_instance
     external_response = client.retrieve_cohort_description_html(cohort_id)
-
     return Response(external_response)
     
 

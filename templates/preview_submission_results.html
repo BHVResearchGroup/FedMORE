@@ -134,9 +134,6 @@ $(document).ready(function() {
               .replace('result_id', analysisId)
               + '?analysis_title=' + encodeURIComponent('{{ analysis_title }}'),
           method: 'GET',
-          headers: {
-            "Authorization": "Basic " + btoa("certh_api:EWvhJZ5mS7scb")
-          },
           success: function(response) {
               if(response.status === 'ok') {
                   showMessage('success', response.message);
@@ -181,9 +178,6 @@ $(document).ready(function() {
               .replace('submission_id', '{{ submission_id }}')
               .replace('result_id', analysisId),
           method: 'GET',
-          headers: {
-            "Authorization": "Basic " + btoa("certh_api:EWvhJZ5mS7scb")
-          },
           success: function(response) {
             // console.log('Task started:', response);
             // Start polling
@@ -204,9 +198,6 @@ $(document).ready(function() {
         $.ajax({
           url: statusUrl,
           method: 'GET',
-          headers: {
-            "Authorization": "Basic " + btoa("certh_api:EWvhJZ5mS7scb")
-          },
           success: function(resp) {
               // console.log("Polling:", resp.status);
               if (resp.status === "complete") {
@@ -251,9 +242,6 @@ $(document).ready(function() {
         $.ajax({
           url: "{% url 'prediction_middleware:webapi-cohort-definition' 'cohort_id' %}".replace('cohort_id', cohortId),
           method: 'GET',
-          headers: {
-            "Authorization": "Basic " + btoa("certh_api:EWvhJZ5mS7scb")
-          },
           success: function(response) {
             $('.spinner-border').hide()
             $('.modal-title').html(response.name)

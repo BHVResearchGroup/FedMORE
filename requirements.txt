@@ -12,6 +12,7 @@ ipykernel==6.29.5
 ipython==8.26.0
 numpy==2.1.0 
 pandas==2.2.2
+plotly==6.5.0
 psycopg2-binary==2.9.9
 PyJWT==2.10.1
 pytz==2025.2
