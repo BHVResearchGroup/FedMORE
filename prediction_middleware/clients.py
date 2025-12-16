@@ -354,6 +354,8 @@ class ArachneClient:
                     'tar':tar,
                     'base_estimator': base_estimator_name,
                     'target_cohort': meta.get("targetName"),
+                    'target_id': meta.get("targetId"),
+                    'outcome_id': meta.get("outcomeId"),
                     'outcome_cohort': meta.get("outcomeName"),
                     'plp_package_name': plp_package_name,
                     'plp_data_path': plp_data_path,

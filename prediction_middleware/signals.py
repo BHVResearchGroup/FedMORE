@@ -22,10 +22,33 @@ def create_api_user(sender, **kwargs):
 
 @receiver(post_migrate)
 def populate_default_use_cases(sender, **kwargs):
+    use_cases_dict = {
+        "AUTH": {'label': "Stroke risk prediction in hypertension", "description": "The developed prediction models are designed to estimate the risk of ischemic or hemorrhagic stroke (and stroke-related death) in hypertensive patients. Specifically, the models were designed to reflect the effects of the four primary drug categories commonly prescribed for hypertension."},
+        "ISICO": {'label': "Outcome prediction in idiopathic scoliosis", "description": "The developed prediction models are designed to estimate in individuals with idiopathic scoliosis undergoing different treatments, specific outcomes regarding radiographic progression, quality of life, aesthetics. Specifically, the models were designed to reflect the effects of three treatment options commonly followed for idiopathic scoliosis."},
+        "EMC": {'label': "Outcome prediction for people with thumb base osteoarthritis", "description": "The developed prediction models are designed to estimate in people with thumb base osteoarthritis undergoing non-surgical treatment (i.e splinting, hand therapy, corticosteroid injection) specific outcomes regarding the likelihood of surgical intervention and satisfaction with the treatment results."},
+        "RAD": {'label': "Estimated outcome of supervised exercise therapy for an individual with intermittent claudication", "description": "The developed prediction models are designed to estimate, in individuals with intermittent claudication undergoing supervised exercise therapy, specific outcomes regarding improvement in walking distance and quality of life."},
+        "EUROSPINE": {'label': "Outcome prediction following surgical treatment for spinal disorders", "description": "The developed prediction models are designed to estimate, in patients with spinal disorders undergoing surgical treatment, specific outcomes at 3 months and 1 year after intervention. Primary outcomes include COMI score and pain levels (back/leg pain for back pain patients and neck/arm pain for neck pain patients). Secondary outcomes include patient satisfaction, global treatment outcome, and the occurrence of surgical and general complications."},
+        "UNIVPM": {'label': "Outcome prediction in Parkinson’s disease and Parkinsonism", "description": "The developed prediction models are designed to estimate, in patients with Parkinson’s disease or Parkinsonism undergoing intensive rehabilitation or device-related drug/surgical treatments, changes in independence in activities of daily living as measured by UPDRS Part II. Outcomes are evaluated at 3 and 6 months after treatment, with clinical relevance defined by the minimal clinically important difference (MCID) of 3 points."},
+        "OGSA": {'label': "Outcome prediction in inpatient rehabilitation after hip and knee replacement", "description": "The models estimate, at discharge, the length of stay and secondary outcomes including place of discharge, walking autonomy, care burden, and use of walking aids in patients undergoing inpatient rehabilitation after hip or knee replacement."},
+        "UMIL": {'label': "Outcome prediction in temporomandibular joint disorders", "description": "The models estimate, in patients with temporomandibular joint disorders, outcomes of interventions aimed at improving quality of life, reducing pain, enhancing jaw function, and minimizing complications. They support clinical decisions across diagnosis, patient assessment, imaging, pain management, treatment planning, multidisciplinary care, and follow-up."},
+        "URI": {'label': "Outcome prediction in lower limb loss rehabilitation", "description": "The models estimate, at admission, outcomes of comprehensive rehabilitation in patients with lower limb loss, including successful prosthesis fitting, prevention of falls, and avoidance of wounds."}
+    }
     if sender.name == 'prediction_middleware':
         for owner, _label in UseCase.UseCaseOwner.choices:
-            UseCase.objects.get_or_create(use_case_owner=owner)
-        
+            defaults = use_cases_dict.get(owner, {})
+            obj, created = UseCase.objects.get_or_create(use_case_owner=owner, defaults=defaults)
+
+            updated = False
+            if not obj.label and "label" in defaults:
+                obj.label = defaults["label"]
+                updated = True
+            if not obj.description and "description" in defaults:
+                obj.description = defaults["description"]
+                updated = True
+
+            if updated:
+                obj.save()
+            
 
 @receiver(post_save, sender=PLPModel)
 def create_scenario_for_prediction_model(sender, instance, created, **kwargs):

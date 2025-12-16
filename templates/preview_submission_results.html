@@ -136,7 +136,6 @@ $(document).ready(function() {
           method: 'GET',
           success: function(response) {
               if(response.status === 'ok') {
-                  showMessage('success', response.message);
                   $icon.removeClass().addClass('bi bi-check-circle text-success');
               } else {
                   showMessage('danger', response.message);

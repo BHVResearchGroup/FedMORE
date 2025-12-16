@@ -18,7 +18,9 @@ class PLPModelSerializer(serializers.ModelSerializer):
             'base_estimator',
             'analysis_folder_name',
             'target_cohort',
+            'target_id',
             'outcome_cohort',
+            'outcome_id',
             'datasource',
             'uploaded_at',
             'federated_model',
@@ -67,6 +69,7 @@ class UseCaseSerializer(serializers.ModelSerializer):
         fields = [
             'use_case_owner',
             'description',
+            'label',
             'defined_scenarios',
             'available_models_count'
         ]
@@ -141,11 +144,19 @@ class UseCaseDetailSerializer(serializers.ModelSerializer):
     # AVAILABLE MODELS
     # ------------------------
     def get_available_models(self, obj):
+        full_plp = self.context.get("full_plp", False)
         # Get all scenarios with a PLPModel
         scenarios_with_model = obj.scenarios.filter(plp_model__isnull=False).select_related("plp_model")
 
         models = [s.plp_model for s in scenarios_with_model]
 
+        if full_plp:
+            return PLPModelSerializer(
+                models,
+                many=True,
+                context=self.context
+            ).data
+        
         return PLPModelSerializer(
             models,
             many=True,
