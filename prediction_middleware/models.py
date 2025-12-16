@@ -72,7 +72,9 @@ class PLPModel(models.Model):
     base_estimator = models.CharField(max_length=64, blank=True, null=False)
     analysis_folder_name = models.CharField(max_length=255, blank=False, null=False)
     target_cohort = models.CharField(max_length=255, blank=False, null=False)
+    target_id = models.CharField(max_length=16, blank=True, null=True)
     outcome_cohort = models.CharField(max_length=255, blank=False, null=False)
+    outcome_id = models.CharField(max_length=16, blank=True, null=True)
     file = models.FileField()
     plp_package_name = models.CharField(max_length=64)
     plp_data_path = models.CharField(max_length=64)
@@ -88,14 +90,17 @@ class PLPModel(models.Model):
     
     
 class UseCase(models.Model):
-    
+
     class UseCaseOwner(models.TextChoices):
         AUTH = 'AUTH', 'AUTH'
         ISICO = 'ISICO', 'ISICO'
         EMC = 'EMC', 'EMC'
         RAD = 'RAD', 'RAD'
         EUROSPINE = 'EUROSPINE', 'EUROSPINE'
-        UNIVPN = 'UNIVPN', 'UNIVPN'
+        UNIVPM = 'UNIVPM', 'UNIVPM'
+        OGSA = 'OGSA', 'OGSA'
+        UMIL = 'UMIL', 'UMIL'
+        URI = 'URI', 'URI'
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     use_case_owner = models.CharField(
@@ -103,7 +108,8 @@ class UseCase(models.Model):
         choices=UseCaseOwner.choices,
         unique=True
     )
-    description = models.TextField(max_length=256, blank=True, null=True)
+    description = models.TextField(max_length=512, blank=True, null=True)
+    label = models.CharField(max_length=128, blank=True, null=True)
     
     def __str__(self):
         return f"Use case for: {self.use_case_owner}"
