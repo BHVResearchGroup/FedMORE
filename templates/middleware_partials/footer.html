@@ -1,0 +1,44 @@
+{% load static %}
+<div class="mt-auto mb-5"></div>
+<footer class="bg-primary bg-opacity-25 border-top mt-auto py-4">
+  <div class="container">
+    <!-- Logos row -->
+    <div class="row align-items-start">
+      <div class="col-12 col-md-8 d-flex flex-column flex-wrap justify-content-start">
+        <a href="https://prepare-rehab.eu/" target="_blank" class="footer-logo">
+          <img src="{% static 'images/Prepare-Rehab-Logo.png' %}" alt="PREPARE Rehab" height="45">
+        </a>
+        <p class="text-muted small mt-3 text-justify">Funded by the European Union. UK participants in Horizon Europe Project PREPARE are supported by UKRI grant number 10086219 
+            (Trilateral Research). Views and opinions expressed are however those of the author(s) only and do not necessarily reflect those of the European Union 
+            or European Health and Digital Executive Agency (HADEA) or UKRI. Neither the European Union nor the granting authority nor UKRI can be held responsible 
+            for them. Grant Agreement 101080288 PREPARE HORIZON-HLTH-2022-TOOL-12-01.
+        </p>
+      </div>
+      <div class="col-12 col-md-4 d-flex flex-column flex-wrap justify-content-start">
+        <h6 class="text-muted">Developed by:</h6>
+        <div class="d-flex flex-row flex-wrap gap-5">
+            <a href="https://www.certh.gr/root.en.aspx" target="_blank" class="footer-logo">
+            <img src="{% static 'images/CERTH-Logo.png' %}" alt="CERTH" height="45">
+            </a>
+
+            <a href="https://www.iti.gr/iti/en/home/" target="_blank" class="footer-logo">
+            <img src="{% static 'images/iti-logo.png' %}" alt="ITI" height="45">
+            </a>
+
+            <a href="https://bhv.iti.gr/" target="_blank" class="footer-logo">
+            <img src="{% static 'images/bhv-logo.png' %}" alt="BHV Group" height="45">
+            </a>
+        </div>
+      </div>
+    </div>
+    <!-- Text row -->
+    <div class="row mt-5">
+      <div class="col text-center text-muted small">
+        <p class="mb-0">
+          © <span id="currentYear"></span> CERTH – ITI. All rights reserved.
+        </p>
+      </div>
+    </div>
+
+  </div>
+</footer>

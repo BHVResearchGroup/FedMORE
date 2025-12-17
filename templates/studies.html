@@ -58,7 +58,7 @@
 {% else %}
   <div class="container">
       <div class="d-flex flex-row justify-content-center my-5">
-          {% include 'login.html' %}
+          {% include 'middleware_partials/login.html' %}
       </div>
   </div>
 {% endif %}
@@ -90,7 +90,7 @@
 
                   <div class="mt-3">
                     <h6 class="card-subtitle mb-2 text-muted">Analyses:</h6>
-                    <div id="analyses-list-${study.id}" class="d-flex flex-wrap gap-2" study_id="${study.id}"></div>
+                    <div id="analyses-list-${study.id}" class="d-flex flex-wrap gap-2" study_id="${study.id}" study_title="${study.title}"></div>
                   </div>
                 </div>
 
@@ -145,6 +145,7 @@
       analysisId = $(this).attr('id');
       analysisTitle = $(this).attr('analysis_title');
       studyId = $(this).closest('div[study_id]').attr('study_id');
+      studyTitle = $(this).closest('div[study_id]').attr('study_title');
   });
 
   
@@ -178,7 +179,8 @@
                 .replace('analysis_id', analysisId)
                 .replace('datasource', submission.datasource)
                 .replace('submission_id', submission.id)
-                + `?analysis_title=${encodeURIComponent(analysisTitle)}`;
+                + `?study_title=${encodeURIComponent(studyTitle)}`
+                + `&analysis_title=${encodeURIComponent(analysisTitle)}`;
 
               html += `
                 <ul class="list-group">

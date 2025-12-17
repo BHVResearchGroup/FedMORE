@@ -8,6 +8,7 @@ from .serializers import UseCaseSerializer, UseCaseDetailSerializer
 
 @login_required
 def preview_submission_results(request, analysis_id, datasource, submission_id):
+    study_title = request.GET.get('study_title')
     analysis_title = request.GET.get('analysis_title')
     client = get_user_arachne_client(request)
     analysis_list = client.preview_temp_submission(datasource=datasource, submission_id=submission_id)
@@ -16,6 +17,7 @@ def preview_submission_results(request, analysis_id, datasource, submission_id):
         "analyses": analysis_list,
         "submission_id": submission_id,
         "datasource": datasource,
+        "study_title": study_title,
         "analysis_title": analysis_title
     }
     return render(request, "preview_submission_results.html", context)
@@ -24,6 +26,9 @@ def preview_submission_results(request, analysis_id, datasource, submission_id):
 @login_required
 def review_analysis(request, submission_id, analysis_id):
     task_id = request.GET.get('task_id')
+    study_title = request.GET.get('study_title')
+    analysis_title = request.GET.get('analysis_title')
+    
     filenames = [
         "evaluationStatistics",
         "thresholdSummary",
@@ -50,7 +55,9 @@ def review_analysis(request, submission_id, analysis_id):
         "analysis_id": analysis_id,
         "task_id": task_id,
         "evaluation_statistics": evaluation_statistics,
-        "threshold_charts": threshold_charts
+        "threshold_charts": threshold_charts,
+        "study_title": study_title,
+        "analysis_title": analysis_title
     }
     return render(request, "review_analysis.html", context)
 
