@@ -22,6 +22,7 @@ class PLPModelSerializer(serializers.ModelSerializer):
             'outcome_cohort',
             'outcome_id',
             'datasource',
+            'tar',
             'uploaded_at',
             'federated_model',
             'plp_data',

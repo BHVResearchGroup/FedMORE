@@ -14,3 +14,8 @@ body{
     color: var(--bs-secondary)!important;
     transition: ease-in-out 0.25s;
 }
+
+.text-justify {
+  text-align: justify;
+  hyphens: auto;
+}

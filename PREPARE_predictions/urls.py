@@ -12,7 +12,7 @@ urlpatterns = [
     path(url_prefix + 'login/', LoginView.as_view(next_page='studies'), name='login'),
     path(url_prefix + 'logout/', LogoutView.as_view(next_page='studies'), name='logout'),
 
-    path(url_prefix + '', TemplateView.as_view(template_name='base.html'), name='home'),
+    path(url_prefix + '', TemplateView.as_view(template_name='home.html'), name='home'),
     path(url_prefix + 'studies', TemplateView.as_view(template_name='studies.html'), name='studies'),
     path(url_prefix + 'analyses/<analysis_id>/<datasource>/submissions/<submission_id>/preview_results', views.preview_submission_results, name="preview-submission-results"),
     path(url_prefix + 'submissions/<submission_id>/analysis/<analysis_id>', views.review_analysis, name="review-analysis"), # revuiew a single analysis page

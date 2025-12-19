@@ -221,7 +221,7 @@ class UseCaseViewset(viewsets.ViewSet):
     def retrieve_use_case(self, request, use_case_name):
         try:
             use_case = UseCase.objects.get(use_case_owner=use_case_name)
-            serialized_use_case = UseCaseDetailSerializer(use_case)
+            serialized_use_case = UseCaseDetailSerializer(use_case,  context={"full_plp": True})
             return Response(serialized_use_case.data)
         except UseCase.DoesNotExist:
             return Response(

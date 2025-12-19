@@ -1,6 +1,4 @@
-{% load crispy_forms_tags %}
 {% load static %}
-{% csrf_token %}
 <!doctype html>
 <html>
 <head>
@@ -24,16 +22,18 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <!-- Custom CSS -->
     <link rel="stylesheet" type="text/css" href="{% static 'css/base-ui.css' %}">
-    
     {% block style %}{% endblock %}
 </head>
-<body>
-    {% include "navbar.html" %}
+<body class="d-flex flex-column min-vh-100">
+    {% include "middleware_partials/navbar.html" %}
 
     {% block content %}
     {% endblock %}
 
+    {% include "middleware_partials/footer.html" %}
+
     <!-- Custom JS -->
+    <script>document.getElementById('currentYear').textContent = new Date().getFullYear();</script>
     {% block script %}{% endblock %}
     <!--Bootstrap JS-->
     <script src="{% static 'bootstrap-5.3.8/dist/js/bootstrap.bundle.min.js' %}"></script>
