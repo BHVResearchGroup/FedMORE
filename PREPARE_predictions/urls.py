@@ -9,7 +9,7 @@ from prediction_middleware import views
 url_prefix = 'middleware/'
 urlpatterns = [
     path(url_prefix + 'admin/', admin.site.urls),
-    path(url_prefix + 'login/', LoginView.as_view(next_page='studies'), name='login'),
+    path(url_prefix + 'login/', LoginView.as_view(next_page='studies', template_name='studies.html'), name='login'),
     path(url_prefix + 'logout/', LogoutView.as_view(next_page='studies'), name='logout'),
 
     path(url_prefix + '', TemplateView.as_view(template_name='home.html'), name='home'),
