@@ -2,7 +2,7 @@ from django.shortcuts import render
 from django.contrib.auth.decorators import login_required
 from .api import get_user_arachne_client
 from .helpers import read_model_evaluation_csv_file, restructure_evaluation_statistics, prepare_threshold_summary_charts
-from .models import UseCase
+from .models import PLPModel, UseCase
 from .serializers import UseCaseSerializer, UseCaseDetailSerializer
 
 
@@ -51,6 +51,7 @@ def review_analysis(request, submission_id, analysis_id):
         threshold_charts = prepare_threshold_summary_charts(csv_data["thresholdSummary"])
     
     context = {
+        "is_saved_model": False,
         "submission_id": submission_id,
         "analysis_id": analysis_id,
         "task_id": task_id,
@@ -96,3 +97,37 @@ def use_case_models(request, use_case_owner):
         }
 
     return render(request, "use_case_models.html", context)
+
+
+def saved_models_review_analysis(request, use_case_owner, model_pk):
+    filenames = [
+        "evaluationStatistics",
+        "thresholdSummary",
+        "demographicSummary",
+        "calibrationSummary",
+        "predictionDistribution",
+        "covariateImportance"
+    ]
+    model = PLPModel.objects.get(pk=model_pk)
+    analysis_id = model.analysis_folder_name
+    csv_data = {}
+    for filename in filenames:
+        csv_content = read_model_evaluation_csv_file(f"model_{model_pk}", filename+".csv", subfolder_name='saved_model_evaluation', results_folder='')
+        csv_data[filename] = csv_content
+
+    evaluation_statistics = {}
+    if "evaluationStatistics" in csv_data:
+        evaluation_statistics = restructure_evaluation_statistics(csv_data["evaluationStatistics"])
+    
+    threshold_charts = {}
+    if "thresholdSummary" in csv_data:
+        threshold_charts = prepare_threshold_summary_charts(csv_data["thresholdSummary"])
+    
+    context = {
+        "is_saved_model": True,
+        "use_case_owner": use_case_owner,
+        "analysis_id": analysis_id,
+        "evaluation_statistics": evaluation_statistics,
+        "threshold_charts": threshold_charts,
+    }
+    return render(request, "review_analysis.html", context)

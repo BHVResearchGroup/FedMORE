@@ -18,7 +18,8 @@ urlpatterns = [
     path(url_prefix + 'submissions/<submission_id>/analysis/<analysis_id>', views.review_analysis, name="review-analysis"), # revuiew a single analysis page
     path(url_prefix + 'models', views.imported_models, name='imported-models'),
     path(url_prefix + 'models/<str:use_case_owner>/', views.use_case_models, name='use-case-models'),
-    
+    path(url_prefix + 'models/<str:use_case_owner>/review/<int:model_pk>/', views.saved_models_review_analysis, name='saved-models-review-analysis'),
+
     path(url_prefix + 'api/', include('prediction_middleware.urls'), name='middleware-api'),
     path(url_prefix + 'demo/', include('demoUI.urls'), name='demo'),
 

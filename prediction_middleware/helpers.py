@@ -352,11 +352,12 @@ def remove_task_folder(subfolder_name, task_id):
 
 
 ### Use in review_analysis from views.py ###
-def read_model_evaluation_csv_file(task_id, csv_filename):
+def read_model_evaluation_csv_file(task_id, csv_filename, subfolder_name='model_evaluation', results_folder='results'):
     if csv_filename != 'covariateImportance.csv':
-        csv_path = os.path.join(MEDIA_ROOT, 'model_evaluation', task_id, 'results', csv_filename)
+        csv_path = os.path.join(MEDIA_ROOT, subfolder_name, task_id, results_folder, csv_filename)
     else:
-        csv_path = os.path.join(MEDIA_ROOT, 'model_evaluation', task_id, csv_filename)
+        csv_path = os.path.join(MEDIA_ROOT, subfolder_name, task_id, csv_filename)
+
     if not os.path.exists(csv_path):
         return None
 
