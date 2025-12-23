@@ -33,6 +33,7 @@
         <thead>
           <tr>
             <th class="bg-primary text-light">#</th>
+            <th class="bg-primary text-light">Analysis ID</th>
             <th class="bg-primary text-light">Base Estimator</th>
             <th class="bg-primary text-light">Target Cohort</th>
             <th class="bg-primary text-light">Outcome Cohort</th>
@@ -44,6 +45,7 @@
           {% for model in models %}
             <tr>
               <td>{{ forloop.counter }}</td>
+              <td>{{ model.analysis_folder_name }}</td>
               <td>{{ model.base_estimator }}</td>
               <td cohort_id='{{model.target_id}}'>
                   {{ model.target_cohort }} <i class="bi bi-box-arrow-up-right text-primary" data-bs-toggle="modal" data-bs-target="#cohort_modal"></i>
@@ -53,7 +55,7 @@
               </td>
               <td>{{ model.tar }}</td>
               <td>
-                  <a href="#" target="_blank"  class="review-link btn btn-sm btn-outline-primary" title="Review" analysis-id="{{model.analysis_folder_name}}">
+                  <a href="{% url 'saved-models-review-analysis' use_case_owner model.pk %}" target="_blank"  class="review-link btn btn-sm btn-outline-primary" title="Review" analysis-id="{{model.analysis_folder_name}}">
                       Review <i class="bi bi-search"></i>
                   </a>
               </td>
