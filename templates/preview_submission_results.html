@@ -139,7 +139,7 @@ $(document).ready(function() {
               .replace('datasource', '{{ datasource }}')
               .replace('submission_id', '{{ submission_id }}')
               .replace('result_id', analysisId)
-              + '?analysis_title=' + encodeURIComponent('{{ analysis_title }}'),
+              + '?study_title=' + encodeURIComponent('{{ study_title }}'),
           method: 'GET',
           success: function(response) {
               if(response.status === 'ok') {

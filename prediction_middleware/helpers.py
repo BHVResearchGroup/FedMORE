@@ -296,12 +296,12 @@ def copy_tmp_file_to_media(file_path, submission_id, submission_analysis_id, fil
 
 
 ### Use in save_plp_model_from_tmp from clients.py ###
-def get_use_case_name_from_analysis_title(analysis_title):
-    if not analysis_title:
+def get_use_case_name_from_study_title(study_title):
+    if not study_title:
         return None
 
     # Normalize: remove leading/trailing spaces, uppercase everything
-    clean = analysis_title.strip().upper()
+    clean = study_title.strip().upper()
 
     # Extract only the first alphanumeric word prefix
     # AUTH-V1 → AUTH
