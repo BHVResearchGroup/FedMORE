@@ -61,9 +61,9 @@ def get_analysis_submissions(request, study_id, analysis_id):
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def import_submission_result(request, datasource, submission_id, result_id):
-    analysis_title = request.GET.get('analysis_title')
+    study_title = request.GET.get('study_title')
     client = get_user_arachne_client(request)
-    external_response = client.save_plp_model_from_tmp(datasource, submission_id, result_id, analysis_title)
+    external_response = client.save_plp_model_from_tmp(datasource, submission_id, result_id, study_title)
     return Response(external_response)
 
 
