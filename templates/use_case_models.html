@@ -92,9 +92,14 @@
     $('.bi-box-arrow-up-right').on('click', function(e) {
         const $link = $(this);
         const cohortId = $(this).parents().eq(0).attr('cohort_id');
+        const username = "{{ CERTH_API_USER }}";
+        const password = "{{ CERTH_API_PASS }}";
+        // Encode credentials
+        const credentials = btoa(`${username}:${password}`);
         $.ajax({
           url: "{% url 'prediction_middleware:webapi-cohort-definition' 'cohort_id' %}".replace('cohort_id', cohortId),
           method: 'GET',
+          headers: {'Authorization': `Basic ${credentials}`},
           success: function(response) {
             $('.spinner-border').hide()
             $('.modal-title').html(response.name)

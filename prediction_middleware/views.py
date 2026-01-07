@@ -4,7 +4,7 @@ from .api import get_user_arachne_client
 from .helpers import read_model_evaluation_csv_file, restructure_evaluation_statistics, prepare_threshold_summary_charts
 from .models import PLPModel, UseCase
 from .serializers import UseCaseSerializer, UseCaseDetailSerializer
-
+from PREPARE_predictions.settings import CERTH_API_USER, CERTH_API_PASS
 
 @login_required
 def preview_submission_results(request, analysis_id, datasource, submission_id):
@@ -86,14 +86,18 @@ def use_case_models(request, use_case_owner):
             "models": use_case_detail["available_models"],
             "time_at_risks": use_case_detail["time_at_risks"],
             "datasource": use_case_detail["available_models"][0]["datasource"] if use_case_detail["available_models"] else None,
-            "use_case_owner": use_case_owner
+            "use_case_owner": use_case_owner,
+            "CERTH_API_USER": CERTH_API_USER,
+            "CERTH_API_PASS": CERTH_API_PASS
         }
     else:
         context = {
             "models": None,
             "time_at_risks": None,
             "datasource": None,
-            "use_case_owner": use_case_owner
+            "use_case_owner": use_case_owner,
+            "CERTH_API_USER": CERTH_API_USER,
+            "CERTH_API_PASS": CERTH_API_PASS
         }
 
     return render(request, "use_case_models.html", context)
