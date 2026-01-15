@@ -38,7 +38,7 @@ CohortGenerator::generateCohortSet(connectionDetails = connectionDetails,
 
 plpData <- PatientLevelPrediction::getPlpData(databaseDetails = databaseDetails,metaData$covariateSettings, metaData$restrictPlpDataSettings )
 study_population<- createStudyPopulation(plpData,
-                                         databaseDetails$outcomeIds,
+                                         outcomeIds,
                                          createStudyPopulationSettings(),
                                          population = NULL
 )

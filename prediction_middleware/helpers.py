@@ -5,6 +5,7 @@ import pandas as pd
 from collections import OrderedDict
 import plotly.graph_objects as go
 from plotly.offline import plot 
+import json
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +33,10 @@ def prepare_plp_data_export(plp_model, patient_id):
 
         # update R script to include the target and outcome cohort ids
         update_cohort_ids_in_file(dest_path, os.path.join(tmp_export_dir, 'Cohorts.csv'), plp_model) 
+        
+        # update population settings based on the analysis folder 
+        update_population_settings_in_file(dest_path, plp_model.file, plp_model.analysis_folder_name)
+        
         
         # Extract sqlFolder into temp folder 
         sql_folder_path = os.path.join(plp_package_name, 'inst', 'sql', 'sql_server')
@@ -507,3 +512,59 @@ def extract_tar_end_date(tar):
 #     # Save the modified script
 #     with open(script_path, 'w') as file:
 #         file.write(r_script)
+
+
+def extract_population_settings(submission_file, analysis_id):
+    model_path = os.path.join(MEDIA_ROOT,str(submission_file))
+    with zipfile.ZipFile(model_path, 'r') as zip_ref: 
+        all_paths = zip_ref.namelist() 
+        for path in all_paths:
+            if f'{analysis_id}/plpResult/model/settings.json' in path:
+                print(path)
+                with zip_ref.open(path) as f:
+                    analysis_json = json.load(f)
+    params_lines = []
+    population_settings = analysis_json['value'][6]
+    population_settings_parameter_names = population_settings['attributes']['names']['value']
+    for i in range(len(population_settings_parameter_names)):
+        param = population_settings_parameter_names[i]
+        val = population_settings['value'][i]['value'][0]
+        # Format string values with quotes
+        if isinstance(val, str):
+            val_str = f'"{val}"'
+        elif isinstance(val, bool):
+            val_str = 'T' if val else 'F'  # R-style logical
+        else:
+            val_str = str(val)
+        params_lines.append(f"  {param} = {val_str}")
+    params_str = ",\n".join(params_lines)
+    population_settings_str = f"""
+    createStudyPopulationSettings(
+        {params_str}
+    )
+    """
+    return population_settings_str
+
+def update_population_settings_in_file(file_path, submission_file, analysis_id):
+    """
+    Replaces the full createStudyPopulationSettings(...) call
+    based on the settings.json file that is located in the model dir of the analysis
+    e.g.: Analysis_1/model/settings.json
+    """
+    population_settings_str = extract_population_settings(submission_file, analysis_id)
+    pattern = re.compile(
+            r"createStudyPopulationSettings\s*\((?:[^()]*|\([^()]*\))*\)",
+            re.DOTALL
+        )
+
+    with open(file_path, "r+", encoding="utf-8") as f:
+        content = f.read()
+
+        if not pattern.search(content):
+            raise ValueError("createStudyPopulationSettings() not found")
+
+        content = pattern.sub(population_settings_str, content, count=1)
+
+        f.seek(0)
+        f.write(content)
+        f.truncate()
