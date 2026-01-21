@@ -3,10 +3,10 @@ import pandas as pd
 from django.utils import timezone
 from django.core.files import File
 from django.core.files.storage import default_storage
-from PREPARE_predictions.settings import ARACHNE_USERNAME, ARACHNE_PASSWORD, ARACHNE_URL, WEBAPI_LDAP_PASSWORD, WEBAPI_LDAP_USERNAME, WEBAPI_HOST
+from PREPARE_predictions.settings import MEDIA_ROOT, ARACHNE_USERNAME, ARACHNE_PASSWORD, ARACHNE_URL, WEBAPI_LDAP_PASSWORD, WEBAPI_LDAP_USERNAME, WEBAPI_HOST, TRI_API_HOST, TRI_API_USERNAME, TRI_API_PASSWORD
 from prediction_middleware.models import PLPModel, Scenario, UseCase
 from .tasks import save_model_results_evaluation
-from .helpers import copy_tmp_file_to_media, get_use_case_name_from_study_title
+from .helpers import copy_tmp_file_to_media, get_use_case_name_from_study_title, extract_prediction_dataset
 
 # To be removed after setting all verify=True in requests
 import urllib3
@@ -388,6 +388,11 @@ class ArachneClient:
             # 6. Get and store evaluation files for saved model
             self.review_submission_analysis(datasource, submission_id, submission_analysis_id, model_pk=model.pk)
 
+            # 7. Get and store Bias Assessment results zip for saved model
+            saved_model_dir = os.path.join(MEDIA_ROOT, 'saved_model_evaluation', f"model_{model.pk}")
+            extract_prediction_dataset(saved_model_dir)
+            bias_client_instance.get_fairness_assessment(saved_model_dir)
+
             logger.info(f"Saved PLP model for analysis {submission_analysis_id} (submission {submission_id}) to DB.")
             return {"status": "ok", "message": f"Model saved successfully for analysis {submission_analysis_id}"}
         except Exception as e:
@@ -523,3 +528,359 @@ class WebApiClient:
             raise
 
 WebAPIclient_instance  = WebApiClient()
+
+
+import ast
+import base64
+import plotly.express as px
+import plotly.graph_objects as go
+from plotly.subplots import make_subplots
+import io
+
+class BiasAssessmentClient:
+    """
+    Client for interacting with the Bias/Fairness Assessment API and visualising returned metrics.
+    """
+    BLUE = "#427FB6"
+    GREEN = "#23DB94"
+
+    def __init__(self):
+        self.base_url = TRI_API_HOST
+        self.username = TRI_API_USERNAME
+        self.password = TRI_API_PASSWORD
+        self.session = requests.Session()
+        self.access_token = None
+        self.token_type = None
+        self.token_expiry_time = None
+        self.login()
+
+    def login(self):
+        """Authenticate and store access token."""
+        try:
+            response = self.session.post(
+                url=f"{self.base_url}/api/login",
+                json={"username": self.username, "password": self.password},
+            )
+            response.raise_for_status()
+            data = response.json()
+            logger.info("BiasAssessmentClient authenticated successfully.")
+        except Exception as e:
+            logger.exception(f"Authentication error: {e}")
+            raise
+
+        if data["access_token"]:
+            self.access_token = data["access_token"]
+            self.token_type = data["token_type"]
+            decoded = jwt.decode(self.access_token, options={"verify_signature": False})
+            self.token_expiry_time = decoded['exp']
+        else:
+            logger.error("Missing bearer token from BiasAssessmentClient login response", exc_info=True)
+            raise Exception("Missing bearer token from BiasAssessmentClient login response")
+
+    def token_is_valid(self):
+        """Check if token is still valid; reauthenticate if expired."""
+        if not self.access_token or not self.token_expiry_time or time.time() >= self.token_expiry_time:
+            logger.info("BiasAssessmentAPI token expired or missing — reauthenticating.")
+            self.login()
+        return True
+
+    def get_fairness_assessment(self, saved_model_dir):
+        """Upload dataset and save returned results ZIP."""
+        self.token_is_valid()
+
+        file_path = os.path.join(saved_model_dir, 'bias_assessment', 'predictions.csv')
+        bias_zip = os.path.join(saved_model_dir, 'bias_assessment', 'bias.zip')
+
+        if not os.path.exists(file_path):
+            raise FileNotFoundError(f"Predictions file not found: {file_path}")
+        
+        try: 
+            with open(file_path, "rb") as f:
+                response = self.session.post(
+                    url=f"{self.base_url}/api/fairness",
+                    files={"file": f},
+                    headers={
+                        "Authorization": f"{self.token_type} {self.access_token}"
+                    },
+                )
+                response.raise_for_status()
+            zip_data = base64.b64decode(response.text)
+            with open(bias_zip, "wb") as f:
+                f.write(zip_data)
+
+            # extract the zip file
+            with zipfile.ZipFile(bias_zip, "r") as z:
+                z.extractall(os.path.dirname(bias_zip))
+            # remove the zip after extraction
+            os.remove(bias_zip)  
+        except Exception as e:
+            logger.error(f"Failed to get fairness assessment: {e}", exc_info=True)
+            raise
+
+    def _load_csv_from_extracted_zip(self, model_pk, filename):
+        """Load a CSV file from the results ZIP."""
+        bias_extracted_zip = os.path.join(MEDIA_ROOT, 'saved_model_evaluation', f'model_{model_pk}', 'bias_assessment')
+        csv_path = os.path.join(bias_extracted_zip, filename)
+        return pd.read_csv(csv_path)
+            
+    def _generic_bar_plot(self, model_pk, csv_name, category_col="Attribute", title="", xaxis_title="", log_x=True):
+        # Load CSV
+        df = self._load_csv_from_extracted_zip(model_pk, csv_name)
+
+        # Create horizontal bar plot with all bars the same color
+        fig = px.bar(
+            df,
+            x="EO_Difference",     # now horizontal
+            y=category_col,
+            text="EO_Difference",
+            orientation='h',
+            color_discrete_sequence=[self.BLUE]  # all bars same color
+        )
+
+        # Update layout
+        fig.update_layout(
+            title=title,
+            xaxis_title=xaxis_title,
+            yaxis_title="",
+            bargap=0.3,
+            bargroupgap=0.2,
+        )
+
+        # Log scale if requested
+        fig.update_xaxes(range=[0, 100])
+
+        # Show values at the end of bars
+        fig.update_traces(textposition="outside")
+
+        img_bytes = io.BytesIO()
+        fig.write_image(img_bytes, format='png')
+        img_bytes.seek(0)
+
+        img_base64 = base64.b64encode(img_bytes.getvalue()).decode('utf-8')
+
+        markdown_image = f"![Plot](data:image/png;base64,{img_base64})"
+
+        return markdown_image, df.to_markdown()
+
+
+    def _class_balance_plot(self, model_pk, csv_name, category_col, title, xaxis_title, log_y=True,):
+        """Generic stacked class balance plot."""
+        df = self._load_csv_from_extracted_zip(model_pk, csv_name)
+
+        df_long = df.melt(
+            id_vars=category_col,
+            value_vars=["0", "1"],
+            var_name="Outcome",
+            value_name="Count",
+        )
+
+        fig = px.bar(
+            df_long,
+            x=category_col,
+            y="Count",
+            color="Outcome",
+            color_discrete_map={"0": self.BLUE, "1": self.GREEN},
+        )
+
+        fig.update_layout(
+            title=title,
+            xaxis_title=xaxis_title,
+            yaxis_title="Outcome Count",
+            legend_title_text="Outcome Class",
+            bargap=0.3,
+            bargroupgap=0.2,
+        )
+
+        if log_y:
+            fig.update_yaxes(type="log")
+
+        fig.update_traces(textposition="outside")
+        img_bytes = io.BytesIO()
+        fig.write_image(img_bytes, format='png')
+        img_bytes.seek(0)
+
+        img_base64 = base64.b64encode(img_bytes.getvalue()).decode('utf-8')
+
+        markdown_image = f"![Plot](data:image/png;base64,{img_base64})"
+
+        return markdown_image, df.to_markdown(index=False)
+    
+    
+    def _eo_heatmap_plot(self, model_pk, csv_name, group_columns, index_col, column_col, title, yaxis_title):
+        df = self._load_csv_from_extracted_zip(model_pk, csv_name)
+        df["Group"] = df["Group"].apply(ast.literal_eval)
+
+        df[group_columns] = pd.DataFrame(df["Group"].tolist(), index=df.index)
+
+        fpr_matrix = df.pivot(index=index_col, columns=column_col, values="FPR")
+        fnr_matrix = df.pivot(index=index_col, columns=column_col, values="FNR")
+
+        fig = make_subplots(
+            rows=1,
+            cols=2,
+            subplot_titles=("FPR (%)", "FNR (%)"),
+            shared_yaxes=True,
+            horizontal_spacing=0.15,
+        )
+
+        fig.add_trace(
+            go.Heatmap(
+                z=fpr_matrix.values,
+                x=fpr_matrix.columns,
+                y=fpr_matrix.index,
+                colorscale=[[0, "#FFFFFF"], [1, self.BLUE]],
+                text=fpr_matrix.values,
+                texttemplate="%{text:.1f}%",
+                zmin=0,
+                zmax=100,
+            ),
+            row=1,
+            col=1,
+        )
+
+        fig.add_trace(
+            go.Heatmap(
+                z=fnr_matrix.values,
+                x=fnr_matrix.columns,
+                y=fnr_matrix.index,
+                colorscale=[[0, "#FFFFFF"], [1, self.GREEN]],
+                text=fnr_matrix.values,
+                texttemplate="%{text:.1f}%",
+                zmin=0,
+                zmax=100,
+            ),
+            row=1,
+            col=2,
+        )
+
+        fig.update_layout(
+            title=title,
+            height=500,
+            width=1000,
+            yaxis=dict(title=yaxis_title),
+        )
+
+        img_bytes = io.BytesIO()
+        fig.write_image(img_bytes, format='png')
+        img_bytes.seek(0)
+
+        img_base64 = base64.b64encode(img_bytes.getvalue()).decode('utf-8')
+
+        markdown_image = f"![Plot](data:image/png;base64,{img_base64})"
+
+        return markdown_image, df.to_markdown(index=False)
+
+
+    def generate_age_group_class_balance_plot(self, model_pk):
+        return self._class_balance_plot(
+            model_pk,
+            "age_group_class_balance.csv",
+            "age_group",
+            "Class by Age Group",
+            "Age Group",
+        )
+
+    def generate_gender_class_balance_plot(self, model_pk):
+        return self._class_balance_plot(
+            model_pk,
+            "GENDER_SOURCE_VALUE_class_balance.csv",
+            "GENDER_SOURCE_VALUE",
+            "Class by Gender",
+            "Gender",
+        )
+
+    def generate_race_class_balance_plot(self, model_pk):
+        return self._class_balance_plot(
+            model_pk,
+            "RACE_SOURCE_VALUE_class_balance.csv",
+            "RACE_SOURCE_VALUE",
+            "Class by Race",
+            "Race",
+        )
+
+    def generate_ethnicity_class_balance_plot(self, model_pk):
+        return self._class_balance_plot(
+            model_pk,
+            "ETHNICITY_SOURCE_VALUE_class_balance.csv",
+            "ETHNICITY_SOURCE_VALUE",
+            "Class by Ethnicity",
+            "Ethnicity",
+        )
+
+
+    def generate_age_group_race_eo_difference_plot(self, model_pk):
+        return self._eo_heatmap_plot(
+            model_pk,
+            "('age_group', 'RACE_SOURCE_VALUE')_subgroup_EO_metrics.csv",
+            ["age_group", "race"],
+            index_col="race",
+            column_col="age_group",
+            title="FPR and FNR by Age Group and Race",
+            yaxis_title="Race",
+        )
+
+    def generate_age_group_gender_eo_difference_plot(self, model_pk):
+        return self._eo_heatmap_plot(
+            model_pk,
+            "('age_group', 'GENDER_SOURCE_VALUE')_subgroup_EO_metrics.csv",
+            ["age_group", "gender"],
+            index_col="gender",
+            column_col="age_group",
+            title="FPR and FNR by Age Group and Gender",
+            yaxis_title="Gender",
+        )
+
+    def generate_age_group_ethnicity_eo_difference_plot(self, model_pk):
+        return self._eo_heatmap_plot(
+            model_pk,
+            "('age_group', 'ETHNICITY_SOURCE_VALUE')_subgroup_EO_metrics.csv",
+            ["age_group", "ethnicity"],
+            index_col="ethnicity",
+            column_col="age_group",
+            title="FPR and FNR by Age Group and Ethnicity",
+            yaxis_title="Ethnicity",
+        )
+
+    def generate_gender_race_eo_difference_plot(self, model_pk):
+        return self._eo_heatmap_plot(
+            model_pk,
+            "('GENDER_SOURCE_VALUE', 'RACE_SOURCE_VALUE')_subgroup_EO_metrics.csv",
+            ["gender", "race"],
+            index_col="race",
+            column_col="gender",
+            title="FPR and FNR by Gender and Race",
+            yaxis_title="Race",
+        )
+
+    def generate_gender_ethnicity_eo_difference_plot(self, model_pk):
+        return self._eo_heatmap_plot(
+            model_pk,
+            "('GENDER_SOURCE_VALUE', 'ETHNICITY_SOURCE_VALUE')_subgroup_EO_metrics.csv",
+            ["gender", "ethnicity"],
+            index_col="ethnicity",
+            column_col="gender",
+            title="FPR and FNR by Gender and Ethnicity",
+            yaxis_title="Ethnicity",
+        )
+
+    def generate_race_ethnicity_eo_difference_plot(self, model_pk):
+        return self._eo_heatmap_plot(
+            model_pk,
+            "('RACE_SOURCE_VALUE', 'ETHNICITY_SOURCE_VALUE')_subgroup_EO_metrics.csv",
+            ["race", "ethnicity"],
+            index_col="ethnicity",
+            column_col="race",
+            title="FPR and FNR by Race and Ethnicity",
+            yaxis_title="Ethnicity",
+        )
+        
+    def generate_max_eo_diff_plot(self, model_pk):
+        return self._generic_bar_plot(
+            model_pk,
+            "max_EO_difference.csv",
+            "Attribute",
+            "EO Difference per group",
+            "EO diff",
+        )
+    
+bias_client_instance = BiasAssessmentClient()

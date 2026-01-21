@@ -82,6 +82,10 @@ def save_model_results_evaluation(self, run_plp_path, covariate_importance_path,
                 os.path.join(dest_path, "covariateImportance.csv"),
                 os.path.join(model_eval_path, "covariateImportance.csv")
             )
+            shutil.move(
+                os.path.join(dest_path, "runPlp.rds"),
+                os.path.join(model_eval_path, "runPlp.rds")
+            )
             shutil.rmtree(dest_path)
         except Exception as e:
             return {"error": f"Failed to move evaluation CSVs: {str(e)}"}

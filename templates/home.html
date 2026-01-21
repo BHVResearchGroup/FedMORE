@@ -7,12 +7,12 @@
         text-decoration: none;
     }
     .hover-card {
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
-}
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
 
     .hover-card:hover {
         transform: scale(1.05);
-        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2)!important;
     }   
 </style>
 {% endblock %}
@@ -21,7 +21,7 @@
 <section class="container-lg my-5">
   <div class="row justify-content-center">
     <div class="col-12">
-      <div class="card shadow-sm border-0">
+      <div class="card shadow-sm border-0 rounded-4">
         <div class="card-body p-4 p-md-5">
           <!-- Title -->
           <h2 class="fw-bold text-primary mb-3">
@@ -58,7 +58,7 @@
         <h4 class="text-secondary fw-bold">Quick Access</h4>
         <div class="col-12 col-sm-6 col-md-4">
             <a href="{% url 'studies' %}">
-                <div class="card h-100 hover-card">
+                <div class="card h-100 hover-card border-0 shadow-sm rounded-4">
                     <div class="card-body">
                         <div class="d-flex flex-column justify-content-center align-items-center gap-3 p-1">
                             <h5>Studies</h5>
@@ -73,7 +73,7 @@
         </div>
         <div class="col-12 col-sm-6 col-md-4">
             <a href="{% url 'imported-models' %}">
-                <div class="card h-100 hover-card">
+                <div class="card h-100 hover-card border-0 shadow-sm rounded-4">
                     <div class="card-body">
                         <div class="d-flex flex-column justify-content-center align-items-center gap-3 p-1">
                             <h5>Models</h5>
@@ -88,7 +88,7 @@
         </div>
         <div class="col-12 col-sm-6 col-md-4">
             <a href="{% url 'demoUI:patient-stratification' %}">
-                <div class="card h-100 hover-card">
+                <div class="card h-100 hover-card border-0 shadow-sm rounded-4">
                     <div class="card-body">
                         <div class="d-flex flex-column justify-content-center align-items-center gap-3 p-1">
                             <h5>Demo UI</h5>

@@ -2,115 +2,70 @@
 {% load static %}
 
 {% block style %}
-
+    <link rel="stylesheet" href="{% static 'css/review-tabs.css' %}">
 {% endblock %}
 
 {% block content %}
 <script src="https://cdn.plot.ly/plotly-3.3.0.min.js" charset="utf-8"></script>
-<div class="container-fluid">
-    <div class="d-flex flex-row justify-content-center text-center">
-      <!-- Title Section -->
-      <div class="mt-4">
-        <h1 class="text-primary">Review {{ analysis_id }}</h1>
-        <p class="lead">
-          Explore a brief overview of this analysis, including performance metrics, evaluation results, 
-          and key characteristics of the model. Visualizations below provide insights at a glance.
-        </p>
-      </div>
+<div class="container-lg mt-4 ">
+    <div class="card header-container p-3 rounded shadow-sm border-0 rounded-4">
+        <div class="d-flex flex-column align-items-center text-center mt-2">
+            <h1 class="text-primary">Review {{ analysis_id }}</h1>
+            <p class="lead">
+                Explore a brief overview of this analysis, including performance metrics, evaluation results, 
+                and key characteristics of the model. Visualizations below provide insights at a glance.
+            </p>
+        </div>
+
+        <nav class="mt-3" aria-label="breadcrumb">
+            <ol class="breadcrumb mb-2">
+                {% if is_saved_model %}
+                <li class="breadcrumb-item"><a href="{% url 'imported-models' %}">Models</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'use-case-models' use_case_owner %}">{{ use_case_owner }}</a></li>
+                {% else %}
+                <li class="breadcrumb-item"><a href="{% url 'studies' %}">Studies</a></li>
+                <li class="breadcrumb-item" aria-current="page">{{ study_title }}</li>
+                <li class="breadcrumb-item" aria-current="page">{{ analysis_title }}</li>
+                {% endif %}
+                <li class="breadcrumb-item active" aria-current="page">{{ analysis_id }}</li>
+            </ol>
+        </nav>
     </div>
-    <nav class="mt-3" style="--bs-breadcrumb-divider: url(&#34;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M2.5 0L1 1.5 3.5 4 1 6.5 2.5 8l4-4-4-4z' fill='%236c757d'/%3E%3C/svg%3E&#34;);" aria-label="breadcrumb">
-      <ol class="breadcrumb">
-        {% if is_saved_model %}
-        <li class="breadcrumb-item"><a href="{% url 'imported-models' %}">Models</a></li>
-        <li class="breadcrumb-item"><a href="{% url 'use-case-models' use_case_owner %}">{{ use_case_owner }}</a></li>
-        {% else %}
-        <li class="breadcrumb-item"><a href="{% url 'studies' %}">Studies</a></li>
-        <li class="breadcrumb-item" aria-current="page">{{ study_title }}</li>
-        <li class="breadcrumb-item" aria-current="page">{{ analysis_title }}</li>
-        {% endif %}
-        <li class="breadcrumb-item active" aria-current="page">{{ analysis_id }}</li>
-      </ol>
-    </nav>
-    <hr>
 </div>
+
 <div class="container-lg mt-4">
-    <!-- Evaluation Statistics Sections -->
-    <div class="d-flex flex-column justify-content-center mt-4">
-        <div class="text-center mb-3 p-3 rounded shadow-sm bg-secondary bg-opacity-10">
-            <h4 class="fw-bold mb-0">Model Performance Summary</h4>
-        </div>
-        {% if evaluation_statistics %}
-        <div class="row">
-            {% for eval_type, metrics in evaluation_statistics.items %}
-            <div class="col-md-4 mb-4">
-                <div class="card shadow-sm">
-                    <div class="card-header bg-primary text-white text-center">
-                        <strong>{% if eval_type == 'CV' %} Cross Validation {% else %} {{ eval_type }} {% endif %}</strong>
-                    </div>
-                    <div class="card-body">
-                        <h6 class="text-muted">Dataset</h6>
-                        <ul>
-                            <li><strong>Population:</strong> {{ metrics.populationSize }}</li>
-                            <li><strong>Outcome Count:</strong> {{ metrics.outcomeCount }}</li>
-                            <li><strong>Prevalence:</strong> {{ metrics.prevalence|floatformat:3 }}</li>
-                        </ul>
+    {% if is_saved_model %}
+    <ul class="nav nav-pills nav-fill custom-tabs mb-4 mx-auto" style="max-width: 600px;" role="tablist">
 
-                        <h6 class="text-muted mt-3">Discrimination</h6>
-                        <ul>
-                            <li><strong>AUROC:</strong> {{ metrics.AUROC|floatformat:3 }}</li>
-                            <li><strong>AUPRC:</strong> {{ metrics.AUPRC|floatformat:3 }}</li>
-                            <li><strong>Avg Precision:</strong> {{ metrics.Average_Precision|floatformat:3 }}</li>
-                        </ul>
+        <li class="nav-item">
+            <button class="nav-link active" id="performance-tab"
+                data-bs-toggle="tab" data-bs-target="#performance"
+                type="button" role="tab">
+                <i class="bi bi-graph-up me-2"></i>
+                Model Performance
+            </button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link" id="bias-tab"
+                data-bs-toggle="tab" data-bs-target="#bias"
+                type="button" role="tab">
+                <i class="bi bi-shield-check me-2"></i>
+                Bias & Fairness
+            </button>
+        </li>
+    </ul>
 
-                        <h6 class="text-muted mt-3">Calibration</h6>
-                        <ul>
-                            <li><strong>Brier:</strong> {{ metrics.brier_score|floatformat:4 }}</li>
-                            <li><strong>Brier scaled:</strong> {{ metrics.brier_score_scaled|floatformat:4 }}</li>
-                            <li><strong>Eavg:</strong> {{ metrics.Eavg|floatformat:4 }}</li>
-                            <li><strong>Emax:</strong> {{ metrics.Emax|floatformat:4 }}</li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-            {% endfor %}
+    <div class="tab-content my-3">
+        <div class="tab-pane fade show active" id="performance" role="tabpanel">
+            {% include "middleware_partials/_performance_review.html" %}
         </div>
-        {% else %}
-        <div class="alert alert-warning text-center" role="alert">
-            No evaluation statistics available to display.
+        <div class="tab-pane fade" id="bias" role="tabpanel">
+            {% include "middleware_partials/_bias_assessment_review.html" %}
         </div>
-        {% endif %}
     </div>
-    <!-- Threshold Summary Section -->
-    <div class="d-flex flex-column justify-content-center mt-4">
-        <div class="text-center mb-3 p-3 rounded shadow-sm bg-secondary bg-opacity-10">
-            <h4 class="fw-bold mb-0">Threshold Summary</h4>
-        </div>
-        {% if threshold_charts %}
-        <ul class="nav nav-tabs" id="thresholdTabs" role="tablist">
-            {% for dataset in threshold_charts.keys %}
-            <li class="nav-item" role="presentation">
-                <button class="nav-link {% if forloop.first %}active{% endif %}" 
-                        id="{{ dataset }}-tab" data-bs-toggle="tab" data-bs-target="#{{ dataset }}" 
-                        type="button" role="tab">{{ dataset }}</button>
-            </li>
-            {% endfor %}
-        </ul>
-        <div class="tab-content my-3">
-            {% for dataset, charts in threshold_charts.items %}
-            <div class="tab-pane fade {% if forloop.first %}show active{% endif %}" 
-                id="{{ dataset }}" role="tabpanel">
-                {{ charts.prediction|safe }}
-                <div class="my-3"></div>
-                {{ charts.preference|safe }}
-            </div>
-            {% endfor %}
-        </div>
-        {% else %}
-        <div class="alert alert-warning text-center" role="alert">
-            No threshold summary charts available to display.
-        </div>
-        {% endif %}
-    </div>
+    {% else %}
+        {% include "middleware_partials/_performance_review.html" %}
+    {% endif %}
 </div>
 {% endblock %}  
 

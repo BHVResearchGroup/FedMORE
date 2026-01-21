@@ -19,3 +19,25 @@ body{
   text-align: justify;
   hyphens: auto;
 }
+
+/* Lead paragraph */
+.header-container p.lead {
+    font-size: 1.125rem;
+    max-width: 900px;
+}
+
+/* Breadcrumb styling */
+.header-container .breadcrumb a {
+    color: var(--bs-primary);
+    text-decoration: none;
+    transition: color 0.25s ease;
+}
+
+.header-container .breadcrumb a:hover {
+    color: var(--bs-secondary);
+    text-decoration: underline;
+}
+
+.header-container .breadcrumb-item + .breadcrumb-item::before {
+    color: #adb5bd; /* light gray separator */
+}
