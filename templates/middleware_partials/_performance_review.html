@@ -1,0 +1,81 @@
+ <!-- Evaluation Statistics Sections -->
+<div class="d-flex flex-column justify-content-center mt-4">
+    <div class="d-flex justify-content-center mb-4 p-3 rounded-4 shadow-sm bg-secondary bg-opacity-10">
+        <h4 class="fw-bold mb-0">Model Performance Summary</h4>
+    </div>
+
+    {% if evaluation_statistics %}
+    <div class="row">
+        {% for eval_type, metrics in evaluation_statistics.items %}
+        <div class="col-md-4 mb-4">
+            <div class="card shadow-sm rounded-4 border-0">
+                <div class="card-header bg-primary bg-opacity-10 text-primary text-center rounded-top-4">
+                    <strong>{% if eval_type == 'CV' %} Cross Validation {% else %} {{ eval_type }} Set{% endif %}</strong>
+                </div>
+                <div class="card-body rounded-bottom-4">
+                    <h6 class="text-muted">Dataset</h6>
+                    <ul>
+                        <li><strong>Population:</strong> {{ metrics.populationSize }}</li>
+                        <li><strong>Outcome Count:</strong> {{ metrics.outcomeCount }}</li>
+                        <li><strong>Prevalence:</strong> {{ metrics.prevalence|floatformat:3 }}</li>
+                    </ul>
+
+                    <h6 class="text-muted mt-3">Discrimination</h6>
+                    <ul>
+                        <li><strong>AUROC:</strong> {{ metrics.AUROC|floatformat:3 }}</li>
+                        <li><strong>AUPRC:</strong> {{ metrics.AUPRC|floatformat:3 }}</li>
+                        <li><strong>Avg Precision:</strong> {{ metrics.Average_Precision|floatformat:3 }}</li>
+                    </ul>
+
+                    <h6 class="text-muted mt-3">Calibration</h6>
+                    <ul>
+                        <li><strong>Brier:</strong> {{ metrics.brier_score|floatformat:4 }}</li>
+                        <li><strong>Brier scaled:</strong> {{ metrics.brier_score_scaled|floatformat:4 }}</li>
+                        <li><strong>Eavg:</strong> {{ metrics.Eavg|floatformat:4 }}</li>
+                        <li><strong>Emax:</strong> {{ metrics.Emax|floatformat:4 }}</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="alert alert-warning text-center" role="alert">
+        No evaluation statistics available to display.
+    </div>
+    {% endif %}
+</div>
+<!-- Threshold Summary Section -->
+<div class="d-flex flex-column justify-content-center mt-4">
+    <div class="d-flex justify-content-center mb-3 p-3 rounded-4 shadow-sm bg-secondary bg-opacity-10">
+        <h4 class="fw-bold mb-0">Threshold Summary</h4>
+    </div>
+    {% if threshold_charts %}
+    <ul class="nav nav-pills nav-justified justify-content-start flex-wrap custom-sub-tabs" id="thresholdTabs" role="tablist" style="max-width: 450px;">
+        {% for dataset in threshold_charts.keys %}
+        <li class="nav-item mx-2 my-1" role="presentation">
+            <button class="nav-link w-100 py-2 px-4 {% if forloop.first %}active{% endif %}" 
+                    id="{{ dataset }}-tab" data-bs-toggle="tab" data-bs-target="#{{ dataset }}" 
+                    type="button" role="tab">{{ dataset }}</button>
+        </li>
+        {% endfor %}
+    </ul>
+    <div class="tab-content my-3">
+        {% for dataset, charts in threshold_charts.items %}
+        <div class="tab-pane fade {% if forloop.first %}show active{% endif %}" 
+            id="{{ dataset }}" role="tabpanel">
+            <div class="card rounded-4 border-0 shadow-sm p-3 mb-4">
+                {{ charts.prediction|safe }}
+            </div>
+            <div class="card rounded-4 border-0 shadow-sm p-3">
+                {{ charts.preference|safe }}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="alert alert-warning text-center" role="alert">
+        No threshold summary charts available to display.
+    </div>
+    {% endif %}
+</div>

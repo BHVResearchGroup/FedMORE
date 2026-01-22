@@ -1,11 +1,11 @@
-import tempfile, zipfile, os, re, shutil, logging
+import tempfile, zipfile, os, re, shutil, logging, json
 from PREPARE_predictions.settings import MEDIA_ROOT, R_SCRIPT_DIR
 from .models import PLPModel, UseCase
 import pandas as pd
 from collections import OrderedDict
 import plotly.graph_objects as go
 from plotly.offline import plot 
-import json
+from rds2py import read_rds
 
 logger = logging.getLogger(__name__)
 
@@ -176,6 +176,62 @@ def update_cohort_ids_in_file(file_path, cohort_csv_path, plp_model):
 
     with open(file_path, 'w', encoding='utf-8') as f:
         f.writelines(updated_lines)
+
+
+def extract_population_settings(submission_file, analysis_id):
+    model_path = os.path.join(MEDIA_ROOT,str(submission_file))
+    with zipfile.ZipFile(model_path, 'r') as zip_ref: 
+        all_paths = zip_ref.namelist() 
+        for path in all_paths:
+            if f'{analysis_id}/plpResult/model/settings.json' in path:
+                print(path)
+                with zip_ref.open(path) as f:
+                    analysis_json = json.load(f)
+    params_lines = []
+    population_settings = analysis_json['value'][6]
+    population_settings_parameter_names = population_settings['attributes']['names']['value']
+    for i in range(len(population_settings_parameter_names)):
+        param = population_settings_parameter_names[i]
+        val = population_settings['value'][i]['value'][0]
+        # Format string values with quotes
+        if isinstance(val, str):
+            val_str = f'"{val}"'
+        elif isinstance(val, bool):
+            val_str = 'T' if val else 'F'  # R-style logical
+        else:
+            val_str = str(val)
+        params_lines.append(f"  {param} = {val_str}")
+    params_str = ",\n".join(params_lines)
+    population_settings_str = f"""
+    createStudyPopulationSettings(
+        {params_str}
+    )
+    """
+    return population_settings_str
+
+def update_population_settings_in_file(file_path, submission_file, analysis_id):
+    """
+    Replaces the full createStudyPopulationSettings(...) call
+    based on the settings.json file that is located in the model dir of the analysis
+    e.g.: Analysis_1/model/settings.json
+    """
+    population_settings_str = extract_population_settings(submission_file, analysis_id)
+    pattern = re.compile(
+            r"createStudyPopulationSettings\s*\((?:[^()]*|\([^()]*\))*\)",
+            re.DOTALL
+        )
+
+    with open(file_path, "r+", encoding="utf-8") as f:
+        content = f.read()
+
+        if not pattern.search(content):
+            raise ValueError("createStudyPopulationSettings() not found")
+
+        content = pattern.sub(population_settings_str, content, count=1)
+
+        f.seek(0)
+        f.write(content)
+        f.truncate()
 
 
 ### Use in get_prediction_score from api.py ###
@@ -498,73 +554,49 @@ def extract_tar_end_date(tar):
     return re.search(r"(\d+)(?!.*\d)", tar).group(1)
 
 
-# def prepare_plp_viewer_script(file_path, model_analysis_id):
-#     script_path = os.path.join(file_path)
-#     with open(script_path, 'r') as file:
-#         r_script = file.read()
-#     rds_path = os.path.join(file_path, model_analysis_id)
-#     # Modify `results` line
-#     r_script = re.sub(
-#         r"results\s*<-\s*['\"].*?['\"]",
-#         f'results <- readRDS("{rds_path}")',
-#         r_script
-#     )
-#     # Save the modified script
-#     with open(script_path, 'w') as file:
-#         file.write(r_script)
+### Use in BiasAssessmentClient in clients.py ###
+"""
+Your `predictions.csv` must include these columns:
+- `ageYear` - Person's age in years EXISTS
+- `GENDER_SOURCE_VALUE` - Gender attribute Needs to be mapped on gender column
+- `RACE_SOURCE_VALUE` - Needs to be retrieved from the main db
+- `ETHNICITY_SOURCE_VALUE` - Needs to be retrieved from the main db
+- `outcomeCount` - Exists
+- `threshold_applied` - Exists
+- `evaluationType` - Exists
 
 
-def extract_population_settings(submission_file, analysis_id):
-    model_path = os.path.join(MEDIA_ROOT,str(submission_file))
-    with zipfile.ZipFile(model_path, 'r') as zip_ref: 
-        all_paths = zip_ref.namelist() 
-        for path in all_paths:
-            if f'{analysis_id}/plpResult/model/settings.json' in path:
-                print(path)
-                with zip_ref.open(path) as f:
-                    analysis_json = json.load(f)
-    params_lines = []
-    population_settings = analysis_json['value'][6]
-    population_settings_parameter_names = population_settings['attributes']['names']['value']
-    for i in range(len(population_settings_parameter_names)):
-        param = population_settings_parameter_names[i]
-        val = population_settings['value'][i]['value'][0]
-        # Format string values with quotes
-        if isinstance(val, str):
-            val_str = f'"{val}"'
-        elif isinstance(val, bool):
-            val_str = 'T' if val else 'F'  # R-style logical
-        else:
-            val_str = str(val)
-        params_lines.append(f"  {param} = {val_str}")
-    params_str = ",\n".join(params_lines)
-    population_settings_str = f"""
-    createStudyPopulationSettings(
-        {params_str}
-    )
+ageYear              
+GENDER_SOURCE_VALUE - gender             float64
+RACE_SOURCE_VALUE - need to extract from database
+ETHNICITY_SOURCE_VALUE - need to extract from database
+outcomeCount         float64
+threshold_applied      int64
+evaluationType        object
+"""
+
+def _apply_optimal_threshold(model_dir):
+    df = pd.read_csv(os.path.join(model_dir, 'thresholdSummary.csv'))
+    optimal_threshold = df['f1Score'].max()
+    return optimal_threshold
+
+
+def extract_prediction_dataset(model_dir):
     """
-    return population_settings_str
-
-def update_population_settings_in_file(file_path, submission_file, analysis_id):
+        Model dir should be the model_dir where the runPlp.rds is stored 
     """
-    Replaces the full createStudyPopulationSettings(...) call
-    based on the settings.json file that is located in the model dir of the analysis
-    e.g.: Analysis_1/model/settings.json
-    """
-    population_settings_str = extract_population_settings(submission_file, analysis_id)
-    pattern = re.compile(
-            r"createStudyPopulationSettings\s*\((?:[^()]*|\([^()]*\))*\)",
-            re.DOTALL
-        )
+    runPlp_path = os.path.join(model_dir, 'runPlp.rds')
+    r_obj = read_rds(runPlp_path)
+    columns = r_obj['data'][1]['attributes']['names']['data']
+    data = [d['data'] for d in  r_obj['data'][1]['data']]
 
-    with open(file_path, "r+", encoding="utf-8") as f:
-        content = f.read()
-
-        if not pattern.search(content):
-            raise ValueError("createStudyPopulationSettings() not found")
-
-        content = pattern.sub(population_settings_str, content, count=1)
-
-        f.seek(0)
-        f.write(content)
-        f.truncate()
+    df = pd.DataFrame(data, columns).T
+    optimal_threshold = _apply_optimal_threshold(model_dir)
+    df['threshold_applied'] = df.apply(lambda x: 1 if x['value']>=optimal_threshold else 0,axis=1)
+    df = df.rename(columns={'gender': 'GENDER_SOURCE_VALUE'})
+    df['RACE_SOURCE_VALUE'] = None
+    df['ETHNICITY_SOURCE_VALUE'] = None
+    # df= _extract_demographics(df)
+    bias_assessment_path = os.path.join(model_dir, 'bias_assessment')
+    os.makedirs(bias_assessment_path, exist_ok=True)
+    df.to_csv(os.path.join(bias_assessment_path, 'predictions.csv'), index=False)
