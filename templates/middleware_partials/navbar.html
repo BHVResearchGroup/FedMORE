@@ -31,7 +31,7 @@
             <li class="d-flex flex-row justify-content-center align-items-center gap-2">
               <span class="">{{ user.username }} <i class="bi bi-person-circle ms-1"></i></span>
               <span>|</span>
-              <a class="btn btn-sm btn-outline-primary" href="{% url 'logout' %}"> Logout <i class="bi bi-box-arrow-right"></i></a>
+              <a class="btn btn-sm btn-outline-primary" href="{% url 'logout' %}" id="logout-link"> Logout <i class="bi bi-box-arrow-right"></i></a>
             </li>
             {% endif %}
           </ul>

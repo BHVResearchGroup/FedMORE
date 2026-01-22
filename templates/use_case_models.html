@@ -13,6 +13,9 @@
         font-weight: 600;
         font-size: 1.12rem;
     }
+    .review-link:hover {
+        color: #fff !important;
+    }
 </style>
 {% endblock %}
 
@@ -113,7 +116,7 @@
 <script>
     $('.bi-box-arrow-up-right').on('click', function(e) {
         const $link = $(this);
-        const cohortId = $(this).parents().eq(0).attr('cohort_id');
+        const cohortId = $(this).parents().eq(1).attr('cohort_id');
         const username = "{{ CERTH_API_USER }}";
         const password = "{{ CERTH_API_PASS }}";
         // Encode credentials

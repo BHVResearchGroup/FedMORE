@@ -269,7 +269,7 @@ $(document).ready(function() {
 
     $('.bi-box-arrow-up-right').on('click', function(e) {
         const $link = $(this);
-        const cohortId = $(this).parents().eq(0).attr('cohort_id');
+        const cohortId = $(this).parents().eq(1).attr('cohort_id');
         $.ajax({
           url: "{% url 'prediction_middleware:webapi-cohort-definition' 'cohort_id' %}".replace('cohort_id', cohortId),
           method: 'GET',

@@ -15,6 +15,11 @@ body{
     transition: ease-in-out 0.25s;
 }
 
+#logout-link:hover {
+    color: #fff !important;
+    transition: ease-in-out 0.25s;
+}
+
 .text-justify {
   text-align: justify;
   hyphens: auto;
