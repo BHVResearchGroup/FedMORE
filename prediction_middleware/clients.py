@@ -705,7 +705,7 @@ class BiasAssessmentClient:
             bargroupgap=0.2,
             template="plotly_white",
             height=450,
-            margin=dict(l=120, r=120, t=60, b=40),
+            margin=dict(l=70, r=70, t=60, b=40),
             autosize=True
         )
 
