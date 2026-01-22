@@ -668,8 +668,7 @@ class BiasAssessmentClient:
         first_col = df.columns[0]
         df[first_col] = df[first_col].apply(self._safe_parse)
         df[first_col] = df[first_col].apply(self._gender_mapping)
-        print(df)
-        print(df.dtypes)
+
         return df
             
     def _generic_bar_plot(self, model_pk, csv_name, category_col="Attribute", title="", xaxis_title="", log_x=True):
