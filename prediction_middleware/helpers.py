@@ -605,6 +605,7 @@ def extract_prediction_dataset(model_dir, max_wait=15, check_interval=1):
     columns = r_obj['data'][1]['attributes']['names']['data']
     data = [d['data'] for d in  r_obj['data'][1]['data']]
     df = pd.DataFrame(data, columns).T
+    df = df[df["evaluationType"] != "CV"]
     # Apply optimal threshold
     optimal_threshold = _apply_optimal_threshold(model_dir)
     df['threshold_applied'] = df.apply(lambda x: 1 if x['value']>=optimal_threshold else 0,axis=1)
