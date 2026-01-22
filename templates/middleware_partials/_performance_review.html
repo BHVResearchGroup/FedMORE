@@ -9,7 +9,7 @@
         {% for eval_type, metrics in evaluation_statistics.items %}
         <div class="col-md-4 mb-4">
             <div class="card shadow-sm rounded-4 border-0">
-                <div class="card-header bg-primary text-white text-center rounded-top-4">
+                <div class="card-header bg-primary bg-opacity-10 text-primary text-center rounded-top-4">
                     <strong>{% if eval_type == 'CV' %} Cross Validation {% else %} {{ eval_type }} Set{% endif %}</strong>
                 </div>
                 <div class="card-body rounded-bottom-4">
@@ -64,9 +64,12 @@
         {% for dataset, charts in threshold_charts.items %}
         <div class="tab-pane fade {% if forloop.first %}show active{% endif %}" 
             id="{{ dataset }}" role="tabpanel">
-            {{ charts.prediction|safe }}
-            <div class="my-3"></div>
-            {{ charts.preference|safe }}
+            <div class="card rounded-4 border-0 shadow-sm p-3 mb-4">
+                {{ charts.prediction|safe }}
+            </div>
+            <div class="card rounded-4 border-0 shadow-sm p-3">
+                {{ charts.preference|safe }}
+            </div>
         </div>
         {% endfor %}
     </div>

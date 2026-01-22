@@ -4,6 +4,7 @@ from .api import get_user_arachne_client
 from .helpers import read_model_evaluation_csv_file, restructure_evaluation_statistics, prepare_threshold_summary_charts
 from .models import PLPModel, UseCase
 from .serializers import UseCaseSerializer, UseCaseDetailSerializer
+from .clients import bias_client_instance
 from PREPARE_predictions.settings import CERTH_API_USER, CERTH_API_PASS
 
 @login_required
@@ -126,12 +127,16 @@ def saved_models_review_analysis(request, use_case_owner, model_pk):
     threshold_charts = {}
     if "thresholdSummary" in csv_data:
         threshold_charts = prepare_threshold_summary_charts(csv_data["thresholdSummary"])
-    
+
+    raw_plots = bias_client_instance.get_bias_assessment_plots(model_pk)
+    bias_assessment_plots = {k.replace('_', ' ').title(): v for k, v in raw_plots.items()}
+
     context = {
         "is_saved_model": True,
         "use_case_owner": use_case_owner,
         "analysis_id": analysis_id,
         "evaluation_statistics": evaluation_statistics,
         "threshold_charts": threshold_charts,
+        "bias_assessment_plots": bias_assessment_plots
     }
     return render(request, "review_analysis.html", context)

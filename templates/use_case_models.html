@@ -5,6 +5,7 @@
 <style>
     td {
         vertical-align: middle;
+        min-width: 115px;
     }
     .custom-table-hover > tbody > tr:hover > * {
         background-color: rgba(var(--bs-primary-rgb), 0.05) !important;
@@ -56,7 +57,7 @@
         <tbody>
           {% for model in models %}
             <tr>
-              <td>{{ forloop.counter }}</td>
+              <td style="min-width: fit-content !important;">{{ forloop.counter }}</td>
               <td>              
                 <span class="fw-semibold text-primary">
                   {{ model.analysis_folder_name }}
@@ -79,7 +80,7 @@
                 </span>
               </td>
               <td>
-                  <a href="{% url 'saved-models-review-analysis' use_case_owner model.pk %}" target="_blank"  class="review-link btn btn-sm btn-outline-primary rounded-pill px-3" title="Review" analysis-id="{{model.analysis_folder_name}}">
+                  <a href="{% url 'saved-models-review-analysis' use_case_owner model.pk %}" target="_blank"  class="review-link btn btn-sm btn-outline-primary rounded-pill px-3 text-nowrap" title="Review" analysis-id="{{model.analysis_folder_name}}">
                       <i class="bi bi-search me-1"></i> Review
                   </a>
               </td>

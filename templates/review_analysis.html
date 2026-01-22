@@ -82,6 +82,18 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         });
     });
+
+    var triggerTabList2 = document.querySelectorAll('#bias-tab')
+    triggerTabList2.forEach(function(tabEl) {
+        tabEl.addEventListener('shown.bs.tab', function (event) {
+            // Find all Plotly charts inside the newly active tab
+            var tabId = event.target.getAttribute('data-bs-target');
+            var charts = document.querySelectorAll(tabId + ' .js-plotly-plot');
+            charts.forEach(function(chart) {
+                Plotly.Plots.resize(chart);
+            });
+        });
+    });
 });
 </script>
 {% endblock %}
