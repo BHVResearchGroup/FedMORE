@@ -1,3 +1,4 @@
+from time import time
 import tempfile, zipfile, os, re, shutil, logging, json
 from PREPARE_predictions.settings import MEDIA_ROOT, R_SCRIPT_DIR
 from .models import PLPModel, UseCase
@@ -581,22 +582,37 @@ def _apply_optimal_threshold(model_dir):
     return optimal_threshold
 
 
-def extract_prediction_dataset(model_dir):
+def extract_prediction_dataset(model_dir, max_wait=15, check_interval=1):
     """
         Model dir should be the model_dir where the runPlp.rds is stored 
     """
     runPlp_path = os.path.join(model_dir, 'runPlp.rds')
-    r_obj = read_rds(runPlp_path)
+    start_time = time.time()
+    r_obj = None
+    # Retry loop
+    while True:
+        try:
+            r_obj = read_rds(runPlp_path)
+            break  # success, exit loop
+        except FileNotFoundError:
+            elapsed = time.time() - start_time
+            if elapsed >= max_wait:
+                raise FileNotFoundError(f"{runPlp_path} not found after {max_wait} seconds.")
+            time.sleep(check_interval)  # wait a bit before retrying
+    
+    # Extract columns and data
     columns = r_obj['data'][1]['attributes']['names']['data']
     data = [d['data'] for d in  r_obj['data'][1]['data']]
-
     df = pd.DataFrame(data, columns).T
+    # Apply optimal threshold
     optimal_threshold = _apply_optimal_threshold(model_dir)
     df['threshold_applied'] = df.apply(lambda x: 1 if x['value']>=optimal_threshold else 0,axis=1)
+    # Rename / add demographic columns
     df = df.rename(columns={'gender': 'GENDER_SOURCE_VALUE'})
     df['RACE_SOURCE_VALUE'] = None
     df['ETHNICITY_SOURCE_VALUE'] = None
     # df= _extract_demographics(df)
+    # Save CSV
     bias_assessment_path = os.path.join(model_dir, 'bias_assessment')
     os.makedirs(bias_assessment_path, exist_ok=True)
     df.to_csv(os.path.join(bias_assessment_path, 'predictions.csv'), index=False)
