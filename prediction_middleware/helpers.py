@@ -1,4 +1,4 @@
-from time import time
+import time
 import tempfile, zipfile, os, re, shutil, logging, json
 from PREPARE_predictions.settings import MEDIA_ROOT, R_SCRIPT_DIR
 from .models import PLPModel, UseCase
@@ -588,17 +588,18 @@ def extract_prediction_dataset(model_dir, max_wait=15, check_interval=1):
     """
     runPlp_path = os.path.join(model_dir, 'runPlp.rds')
     start_time = time.time()
+    # Wait loop until the file exists
+    while not os.path.exists(runPlp_path):
+        elapsed = time.time() - start_time
+        if elapsed >= max_wait:
+            raise FileNotFoundError(f"{runPlp_path} not found after {max_wait} seconds.")
+        time.sleep(check_interval)
+    
     r_obj = None
-    # Retry loop
-    while True:
-        try:
-            r_obj = read_rds(runPlp_path)
-            break  # success, exit loop
-        except FileNotFoundError:
-            elapsed = time.time() - start_time
-            if elapsed >= max_wait:
-                raise FileNotFoundError(f"{runPlp_path} not found after {max_wait} seconds.")
-            time.sleep(check_interval)  # wait a bit before retrying
+    try:
+        r_obj = read_rds(runPlp_path)
+    except Exception as e:
+        raise RuntimeError(f"Failed to read RDS file: {str(e)}")
     
     # Extract columns and data
     columns = r_obj['data'][1]['attributes']['names']['data']
