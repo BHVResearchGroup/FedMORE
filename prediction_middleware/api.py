@@ -141,6 +141,32 @@ class PLPModelViewSet(viewsets.ViewSet):
                 {"error": f"PLP Model with id {pk} not found"},
                 status=status.HTTP_404_NOT_FOUND
             )
+        
+    def update_model(self, request, pk=None):
+        try:
+            plp_model = PLPModel.objects.get(pk=pk)
+        except PLPModel.DoesNotExist:
+            return Response({'error': 'Model not found'}, status=404)
+
+        target = request.data.get("target")
+        outcome = request.data.get("outcome")
+
+        if target is not None:
+            plp_model.target_cohort = target
+
+        if outcome is not None:
+            plp_model.outcome_cohort = outcome
+
+        plp_model.save()
+
+        return Response({"status": "updated"})
+
+    def delete_models(self, request):
+        ids = request.data.get("ids", [])
+
+        PLPModel.objects.filter(pk__in=ids).delete()
+
+        return Response({"status": "deleted"})
     
     def download_submission_zip(self, request, pk):
         try:
