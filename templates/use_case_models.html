@@ -41,38 +41,80 @@
 <div class="container-fluid mt-4">
   <div class="card border-0 shadow-sm rounded-4 p-3 mb-3">
     <!-- Table Section -->
+    <div class="d-flex justify-content-end mb-2">
+        {% if user.is_authenticated %}
+        <button id="delete-selected" class="btn btn-sm btn-danger rounded-pill px-3 shadow-sm" title="Delete Selected">
+            <i class="bi bi-trash me-1"></i> Delete Selected
+        </button>
+        {% endif %}
+    </div>
     <div class="table-responsive rounded-3 overflow-auto">
       <table class="table table-hover align-middle mb-0 custom-table-hover">
         <thead>
           <tr>
+            {% if user.is_authenticated %}
+            <th class="bg-primary bg-opacity-10 text-primary">
+              <div class="form-check m-0">
+                <input class="form-check-input" type="checkbox" id="select-all">
+              </div>
+            </th>
+            {% endif %}
             <th class="bg-primary bg-opacity-10 text-primary">#</th>
             <th class="bg-primary bg-opacity-10 text-primary">Analysis ID</th>
             <th class="bg-primary bg-opacity-10 text-primary">Base Estimator</th>
             <th class="bg-primary bg-opacity-10 text-primary">Target Cohort</th>
             <th class="bg-primary bg-opacity-10 text-primary">Outcome Cohort</th>
             <th class="bg-primary bg-opacity-10 text-primary">TAR (days)</th>
-            <th class="bg-primary bg-opacity-10 text-primary">Action</th>
+            {% if user.is_authenticated %}
+              <th class="bg-primary bg-opacity-10 text-primary">Actions</th>
+            {% else %}
+              <th class="bg-primary bg-opacity-10 text-primary">Action</th> 
+            {% endif %}
           </tr>
         </thead>
         <tbody>
           {% for model in models %}
-            <tr>
+            <tr  data-id="{{ model.pk }}">
+
+              {% if user.is_authenticated %}
+              <td style="min-width: fit-content !important;">
+                <div class="form-check m-0">
+                    <input class="form-check-input row-check" type="checkbox" value="{{ model.pk }}">
+                </div>
+              </td>
+              {% endif %}
               <td style="min-width: fit-content !important;">{{ forloop.counter }}</td>
               <td>              
-                <span class="fw-semibold text-primary">
+                <span class="fw-semibold text-primary analysis-id">
                   {{ model.analysis_folder_name }}
                 </span>
               </td>
               <td class="text-muted">{{ model.base_estimator }}</td>
               <td cohort_id='{{model.target_id}}'>
-                <span class="d-inline-flex align-items-center gap-1 cohort-link">
-                  {{ model.target_cohort }} <i class="bi bi-box-arrow-up-right small text-secondary" data-bs-toggle="modal" data-bs-target="#cohort_modal"></i>
+                <span class="view target-text d-inline-flex align-items-center gap-1 cohort-link">
+                    <span class="cohort-name">{{ model.target_cohort }}</span>
+                    <i class="bi bi-box-arrow-up-right small text-secondary" data-bs-toggle="modal" data-bs-target="#cohort_modal"></i>
                 </span>
+
+                {% if user.is_authenticated %}
+                <!-- EDIT MODE -->
+                <input type="text"
+                      class="form-control form-control-sm edit d-none target-input mt-1 rounded-3"
+                      value="{{ model.target_cohort }}">
+                {% endif %}
               </td>
+              
               <td cohort_id='{{model.outcome_id}}'>
-                <span class="d-inline-flex align-items-center gap-1 cohort-link">
-                  {{ model.outcome_cohort }} <i class="bi bi-box-arrow-up-right small text-secondary" data-bs-toggle="modal" data-bs-target="#cohort_modal"></i>
+                <span class="view outcome-text d-inline-flex align-items-center gap-1 cohort-link">
+                    <span class="cohort-name">{{ model.outcome_cohort }}</span>
+                    <i class="bi bi-box-arrow-up-right small text-secondary" data-bs-toggle="modal" data-bs-target="#cohort_modal"></i>
                 </span>
+                {% if user.is_authenticated %}
+                <!-- EDIT MODE -->
+                <input type="text"
+                      class="form-control form-control-sm edit d-none outcome-input mt-1 rounded-3"
+                      value="{{ model.outcome_cohort }}">
+                {% endif %}
               </td>
               <td>
                 <span class="badge rounded-pill bg-secondary bg-opacity-10 text-secondary fs-6 shadow-sm">
@@ -80,9 +122,15 @@
                 </span>
               </td>
               <td>
-                  <a href="{% url 'saved-models-review-analysis' use_case_owner model.pk %}" target="_blank"  class="review-link btn btn-sm btn-outline-primary rounded-pill px-3 text-nowrap shadow-sm" title="Review" analysis-id="{{model.analysis_folder_name}}">
-                      <i class="bi bi-search me-1"></i> Review
-                  </a>
+                  <div class="d-flex flex-row flex-wrap justify-content-start align-items-center gap-3">
+                    <a href="{% url 'saved-models-review-analysis' use_case_owner model.pk %}" target="_blank"  class="review-link btn btn-sm btn-outline-primary rounded-pill px-3 text-nowrap shadow-sm" title="Review" analysis-id="{{model.analysis_folder_name}}">
+                        <i class="bi bi-search me-1"></i> Review
+                    </a>
+                    {% if user.is_authenticated %}
+                      <button class="btn btn-sm btn-outline-secondary edit-btn rounded-5 px-3 shadow-sm" title="Edit"><i class="bi bi-pencil"></i> Edit</button>
+                      <button class="btn btn-sm btn-success save-btn d-none rounded-5 px-3 shadow-sm" title="Save"><i class="bi bi-floppy"></i> Save</button>
+                    {% endif %}
+                  </div>
               </td>
             </tr>
           {% empty %}
@@ -107,6 +155,27 @@
         </div>
         <h6 id="modal_body_description" class="text-start"></h6>
         <span id='modal_body_text' class="text-start"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="confirmDeleteModal" tabindex="-1" aria-labelledby="confirmDeleteModalLabel" aria-hidden="true">
+  <div class="modal-dialog rounded-4">
+    <div class="modal-content rounded-4">
+      <div class="modal-header border-2 border-bottom border-danger rounded-top-4">
+        <h5 class="modal-title text-danger" id="confirmDeleteModalLabel">Confirm Deletion</h5>
+        <button type="button" class="btn-close btn-danger" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" style="background: #f8f9fa;">
+        <p>The following model(s) will be deleted:</p>
+        <ul id="models-to-delete" class="list-group"></ul>
+        <p class="text-danger mt-2">This action cannot be undone.</p>
+      </div>
+      <div class="modal-footer rounded-bottom-4" style="background: #f8f9fa;">
+        <button type="button" class="btn btn-dark px-3 rounded-5 shadow-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" id="confirm-delete-btn" class="btn btn-danger px-3 rounded-5 shadow-sm">Delete</button>
       </div>
     </div>
   </div>
@@ -148,4 +217,147 @@
         $('.spinner-border').show()
     });
 </script>
+
+{% if user.is_authenticated %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+
+    const csrftoken = "{{ csrf_token }}";
+
+    // --- EDIT / SAVE ---
+    document.querySelectorAll(".edit-btn").forEach(btn => {
+        btn.addEventListener("click", e => {
+            const row = e.target.closest("tr");
+
+            row.querySelectorAll(".view").forEach(el => el.classList.add("d-none"));
+            row.querySelectorAll(".edit").forEach(el => el.classList.remove("d-none"));
+
+            row.querySelector(".save-btn").classList.remove("d-none");
+            e.target.classList.add("d-none");
+        });
+    });
+
+    document.querySelectorAll(".save-btn").forEach(btn => {
+        btn.addEventListener("click", e => {
+            const row = e.target.closest("tr");
+            const id = row.dataset.id;
+
+            fetch(`/middleware/api/models/${id}/update/`, {
+                method: "PATCH",
+                headers: {
+                    "X-CSRFToken": csrftoken,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    target: row.querySelector(".target-input").value,
+                    outcome: row.querySelector(".outcome-input").value
+                })
+            })
+            .then(r => r.json())
+            .then(() => {
+                row.querySelector(".target-text .cohort-name").textContent =
+                    row.querySelector(".target-input").value;
+                row.querySelector(".outcome-text .cohort-name").textContent =
+                    row.querySelector(".outcome-input").value;
+
+                row.querySelectorAll(".view").forEach(el => el.classList.remove("d-none"));
+                row.querySelectorAll(".edit").forEach(el => el.classList.add("d-none"));
+
+                row.querySelector(".edit-btn").classList.remove("d-none");
+                row.querySelector(".save-btn").classList.add("d-none");
+            });
+        });
+    });
+
+   // --- DELETE / SELECT ALL ---
+    const deleteBtn = document.getElementById("delete-selected");
+    const confirmDeleteModal = new bootstrap.Modal(document.getElementById("confirmDeleteModal"));
+    const modelsListEl = document.getElementById("models-to-delete");
+    const confirmDeleteBtn = document.getElementById("confirm-delete-btn");
+    const selectAll = document.getElementById("select-all");
+
+    // Helper: get current selected checkboxes
+    function getSelectedCheckboxes() {
+        return Array.from(document.querySelectorAll(".row-check:checked"));
+    }
+
+    // Helper: update Delete button state
+    function updateDeleteButtonState() {
+        deleteBtn.disabled = getSelectedCheckboxes().length === 0;
+    }
+
+    // --- Select All Checkbox ---
+    selectAll?.addEventListener("change", function() {
+        const allCheckboxes = Array.from(document.querySelectorAll(".row-check"));
+        allCheckboxes.forEach(cb => cb.checked = this.checked);
+        updateDeleteButtonState();
+    });
+
+    // --- Individual Row Checkboxes ---
+    document.addEventListener("change", e => {
+        if (!e.target.classList.contains("row-check")) return;
+
+        const allCheckboxes = Array.from(document.querySelectorAll(".row-check"));
+        const checkedCheckboxes = allCheckboxes.filter(cb => cb.checked);
+
+        if (selectAll) selectAll.checked = allCheckboxes.length === checkedCheckboxes.length;
+        updateDeleteButtonState();
+    });
+
+    // --- Delete Selected Click ---
+    deleteBtn.addEventListener("click", () => {
+        const selectedCheckboxes = getSelectedCheckboxes();
+        if (selectedCheckboxes.length === 0) return;
+
+        modelsListEl.innerHTML = ""; // clear previous list
+
+        // Add each selected model to modal list
+        selectedCheckboxes.forEach(cb => {
+            const row = cb.closest("tr");
+            const analysisId = row.querySelector(".analysis-id")?.textContent || row.dataset.id;
+            const li = document.createElement("li");
+            li.className = "list-group-item list-group-item-dark fw-semibold";
+            li.textContent = analysisId;
+            modelsListEl.appendChild(li);
+        });
+
+        confirmDeleteModal.show();
+    });
+
+    // --- Confirm Deletion ---
+    confirmDeleteBtn.addEventListener("click", () => {
+        const selectedCheckboxes = getSelectedCheckboxes();
+        const ids = selectedCheckboxes.map(cb => cb.value);
+
+        fetch(`/middleware/api/models/delete/`, {
+            method: "POST",
+            headers: {
+                "X-CSRFToken": csrftoken,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ ids })
+        })
+        .then(() => {
+            ids.forEach(id => {
+                const row = document.querySelector(`tr[data-id='${id}']`);
+                if (row) {
+                    const cb = row.querySelector(".row-check");
+                    if (cb) cb.checked = false; // uncheck
+                    row.remove(); // remove row
+                }
+            });
+
+            if (selectAll) selectAll.checked = false; // uncheck select-all
+            updateDeleteButtonState();
+            confirmDeleteModal.hide();
+        });
+    });
+
+    // --- Initial state ---
+    updateDeleteButtonState();
+
+});
+</script>
+{% endif %}
+
 {% endblock %}

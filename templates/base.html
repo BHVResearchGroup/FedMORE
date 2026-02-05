@@ -34,8 +34,8 @@
 
     <!-- Custom JS -->
     <script>document.getElementById('currentYear').textContent = new Date().getFullYear();</script>
-    {% block script %}{% endblock %}
     <!--Bootstrap JS-->
     <script src="{% static 'bootstrap-5.3.8/dist/js/bootstrap.bundle.min.js' %}"></script>
+    {% block script %}{% endblock %}
 </body>
 </html>
