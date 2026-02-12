@@ -1,0 +1,180 @@
+<div class="card border-0 shadow-sm rounded-4 p-3 mb-3">
+  <div class="d-flex justify-content-end mb-2">
+    {% if user.is_authenticated %}
+    <button id="delete-selected-scenarios" class="btn btn-sm btn-outline-danger rounded-pill px-3 shadow-sm" title="Delete Selected Scenarios">
+      <i class="bi bi-trash me-1"></i> Delete Selected
+    </button>
+    {% endif %}
+  </div>
+  <div class="table-responsive rounded-3 overflow-auto">
+    <table class="table table-hover align-middle mb-0 custom-table-hover">
+      <thead>
+        <tr>
+          {% if user.is_authenticated %}
+          <th class="bg-primary bg-opacity-10 text-primary">
+            <div class="form-check m-0">
+              <input class="form-check-input" type="checkbox" id="select-all-scenarios">
+            </div>
+          </th>
+          {% endif %}
+          <th class="bg-primary bg-opacity-10 text-primary">#</th>
+          <th class="bg-primary bg-opacity-10 text-primary">Name</th>
+          <th class="bg-primary bg-opacity-10 text-primary">Target Cohort</th>
+          <th class="bg-primary bg-opacity-10 text-primary">Outcome Cohort</th>
+          <th class="bg-primary bg-opacity-10 text-primary">TAR Start</th>
+          <th class="bg-primary bg-opacity-10 text-primary">TAR End</th>
+          <th class="bg-primary bg-opacity-10 text-primary">Has Model</th>
+          <th class="bg-primary bg-opacity-10 text-primary">Has Parent</th>
+          {% if user.is_authenticated %}
+          <th class="bg-primary bg-opacity-10 text-primary">Actions</th>
+          {% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for scenario in scenarios %}
+        <tr data-scenario-id="{{ scenario.id }}">
+          {% if user.is_authenticated %}
+          <td style="min-width: fit-content !important;">
+            <div class="form-check m-0">
+              {% if not scenario.plp_model %}
+                <input class="form-check-input scenario-row-check" type="checkbox" value="{{ scenario.id }}"> 
+              {% endif %}
+            </div>
+          </td>
+          {% endif %}
+          <td style="min-width: fit-content !important;">{{ forloop.counter }}</td>
+          <td>
+            <span class="scenario-name-text fw-semibold text-primary">
+              {{ scenario.name|default:"—" }}
+            </span>
+          </td>
+          <td>
+            <span class="scenario-target-text">{{ scenario.target_cohort }}</span>
+          </td>
+          <td>
+            <span class="scenario-outcome-text">{{ scenario.outcome_cohort }}</span>
+          </td>
+          <td>
+            <span class="scenario-tar-start-text">{{ scenario.tar_start }}</span>
+          </td>
+          <td>
+            <span class="scenario-tar-end-text">{{ scenario.tar_end }}</span>
+          </td>
+          <td class="text-center">
+            {% if scenario.plp_model %}
+                <span class="status-pill success"><i class="bi bi-check-circle-fill me-1"></i>Yes</span>
+            {% else %}
+                <span class="status-pill danger"><i class="bi bi-x-circle-fill me-1"></i>No</span>
+            {% endif %}
+            </td>
+
+            <td class="text-center scenario-parent-flag">
+            {% if scenario.parent_scenario %}
+                <span class="status-pill success"><i class="bi bi-check-circle-fill me-1"></i>Yes</span>
+            {% else %}
+                <span class="status-pill danger"><i class="bi bi-x-circle-fill me-1"></i>No</span>
+            {% endif %}
+          </td>
+          {% if user.is_authenticated %}
+          <td>
+            <button class="btn btn-sm btn-outline-secondary edit-scenario-btn rounded-5 px-3 shadow-sm" 
+                    title="Edit" 
+                    data-scenario-id="{{ scenario.id }}"
+                    data-scenario-name="{{ scenario.name|default:'' }}"
+                    data-scenario-description="{{ scenario.description|default:'' }}"
+                    data-scenario-target="{{ scenario.target_cohort }}"
+                    data-scenario-outcome="{{ scenario.outcome_cohort }}"
+                    data-scenario-tar-start="{{ scenario.tar_start }}"
+                    data-scenario-tar-end="{{ scenario.tar_end }}"
+                    data-scenario-parent="{{ scenario.parent_scenario.id|default:'' }}"
+                    data-scenario-has-model="{% if scenario.plp_model %}true{% else %}false{% endif %}"
+                    data-bs-toggle="modal" 
+                    data-bs-target="#editScenarioModal">
+                <i class="bi bi-pencil"></i> Edit
+            </button>
+          </td>
+          {% endif %}
+        </tr>
+        {% empty %}
+            {% if user.is_authenticated %} 
+            <tr><td colspan="10" class="text-center">No scenarios available.</td></tr> 
+            {% else %} 
+            <tr><td colspan="8" class="text-center">No scenarios available.</td></tr> 
+            {% endif %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Edit Scenario Modal -->
+<div class="modal fade" id="editScenarioModal" tabindex="-1" aria-labelledby="editScenarioModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg rounded-4">
+    <div class="modal-content rounded-4">
+      <div class="modal-header border-2 border-bottom border-primary rounded-top-4">
+        <h4 class="modal-title text-primary" id="editScenarioModalLabel">Edit Scenario</h4>
+        <button type="button" class="btn-close btn-primary" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" style="background: #f8f9fa;">
+        <form id="editScenarioForm">
+          <input type="hidden" id="scenarioId" name="scenario_id">
+          
+          <div class="mb-3">
+            <label for="scenarioName" class="form-label fw-semibold">Name</label>
+            <input type="text" class="form-control rounded-3" id="scenarioName" name="name">
+          </div>
+
+          <div class="mb-3">
+            <label for="scenarioDescription" class="form-label fw-semibold">Description</label>
+            <textarea class="form-control rounded-3" id="scenarioDescription" name="description" rows="3"></textarea>
+          </div>
+
+          <div class="row">
+            <div class="col-md-6">
+              <div class="mb-3">
+                <label for="scenarioTarget" class="form-label fw-semibold">Target Cohort</label>
+                <input type="text" class="form-control rounded-3" id="scenarioTarget" name="target_cohort">
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="mb-3">
+                <label for="scenarioOutcome" class="form-label fw-semibold">Outcome Cohort</label>
+                <input type="text" class="form-control rounded-3" id="scenarioOutcome" name="outcome_cohort">
+              </div>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-md-6">
+              <div class="mb-3">
+                <label for="scenarioTarStart" class="form-label fw-semibold">TAR Start (days)</label>
+                <input type="number" class="form-control rounded-3" id="scenarioTarStart" name="tar_start">
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="mb-3">
+                <label for="scenarioTarEnd" class="form-label fw-semibold">TAR End (days)</label>
+                <input type="number" class="form-control rounded-3" id="scenarioTarEnd" name="tar_end">
+              </div>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="scenarioParent" class="form-label fw-semibold">Parent Scenario</label>
+            <select class="form-select rounded-3" id="scenarioParent" name="parent_scenario">
+              <option value="">— None —</option>
+
+              {% for parent_scenario in scenarios %}
+                <option value="{{ parent_scenario.id }}">{{ parent_scenario.name|default:"Unnamed" }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer rounded-bottom-4" style="background: #f8f9fa;">
+        <button type="button" class="btn btn-dark px-3 rounded-5 shadow-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" id="saveScenarioBtn" class="btn btn-primary px-3 rounded-5 shadow-sm">Save Changes</button>
+      </div>
+    </div>
+  </div>
+</div>

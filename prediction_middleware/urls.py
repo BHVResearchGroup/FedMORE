@@ -22,6 +22,8 @@ urlpatterns = [
     path('models/<int:pk>/submission_zip/download/', PLPModelViewSet.as_view({'get': 'download_submission_zip'}), name='download-submission-zip'),
     path('models/<int:pk>/plpData/download/', PLPModelViewSet.as_view({'get': 'download_plp_data'}), name='download-plp-data'), # creates plp data.zip for a patient_id
     path('models/<int:model_pk>/inference/predict/', PLPModelViewSet.as_view({'post': 'get_prediction_score'}), name='extract-prediction-score'), # get a zip file, extracted features from plp data.zip
+    path('scenarios/<str:pk>/update/', ScenarioViewset.as_view({'patch': 'update_scenario'}), name='update-scenario'),
+    path('scenarios/delete/', ScenarioViewset.as_view({'post': 'delete_scenarios'}), name='delete-scenarios'),
     path('tasks/<str:task_id>/status/', get_task_status, name='get-task-status'),
     path('tasks/<str:task_id>/remove/', remove_task, name='remove-task'),
 ]

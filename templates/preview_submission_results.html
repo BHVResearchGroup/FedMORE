@@ -98,7 +98,7 @@
                         <i class="bi bi-download"></i>
                     </a>
                     <a href="#" class="import-scenario-link text-primary" title="Import scenario" analysis-id="{{analysis.analysisId}}"> 
-                      <i class="bi bi-node-plus"></i> 
+                      <i class="bi bi-diagram-3-fill"></i> 
                     </a>
                   </div>
                 </td>
@@ -185,7 +185,7 @@ $(document).ready(function() {
                   showMessage('danger', response.message);
                   $icon.removeClass().addClass('bi bi-x-circle text-danger');
                   setTimeout(() => {
-                      $icon.removeClass().addClass('bi bi-node-plus text-primary');
+                      $icon.removeClass().addClass('bi bi-diagram-3-fill text-primary');
                       $link.data('loading', false); // allow clicks again
                   }, 3000);
               }
@@ -194,7 +194,7 @@ $(document).ready(function() {
               showMessage('danger', `Scenario importing failed for ${analysisId}: ${error}`);
               $icon.removeClass().addClass('bi bi-x-circle text-danger');
               setTimeout(() => {
-                  $icon.removeClass().addClass('bi bi-node-plus text-primary');
+                  $icon.removeClass().addClass('bi bi-diagram-3-fill text-primary');
                   $link.data('loading', false); // allow clicks again
               }, 3000);
           }

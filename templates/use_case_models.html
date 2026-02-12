@@ -17,7 +17,32 @@
     .review-link:hover {
         color: #fff !important;
     }
+
+    .custom-tabs .nav-link.active {
+        background: #427fb6 !important;
+        color: #fff;
+    }
+    .status-pill{
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+
+    .status-pill.success{
+      background: rgba(25,135,84,0.12);
+      color: #198754;
+    }
+
+    .status-pill.danger{
+      background: rgba(220,53,69,0.12);
+      color: #dc3545;
+    }
 </style>
+<link rel="stylesheet" href="{% static 'css/review-tabs.css' %}">
 {% endblock %}
 
 {% block content %}
@@ -39,107 +64,38 @@
     </div>
 </div>
 <div class="container-fluid mt-4">
-  <div class="card border-0 shadow-sm rounded-4 p-3 mb-3">
-    <!-- Table Section -->
-    <div class="d-flex justify-content-end mb-2">
-        {% if user.is_authenticated %}
-        <button id="delete-selected" class="btn btn-sm btn-danger rounded-pill px-3 shadow-sm" title="Delete Selected">
-            <i class="bi bi-trash me-1"></i> Delete Selected
-        </button>
-        {% endif %}
+  <!-- Tabs Navigation -->
+  <ul class="nav nav-pills custom-tabs mb-4 p-2 rounded-4 nav-justified mx-auto" style="max-width: 600px;" id="myTab" role="tablist">
+    <li class="nav-item flex-fill text-center" role="presentation">
+      <button class="nav-link active rounded-3 w-100" id="models-tab"
+              data-bs-toggle="tab"
+              data-bs-target="#models-tab-pane"
+              type="button" role="tab">
+        <i class="bi bi-gear-fill me-2"></i>Models
+      </button>
+    </li>
+
+    <li class="nav-item flex-fill text-center" role="presentation">
+      <button class="nav-link rounded-3 w-100" id="scenarios-tab"
+              data-bs-toggle="tab"
+              data-bs-target="#scenarios-tab-pane"
+              type="button" role="tab">
+        <i class="bi bi-diagram-3-fill me-2"></i>Scenarios
+      </button>
+    </li>
+  </ul>
+
+  <!-- Tabs Content -->
+  <div class="tab-content" id="myTabContent">
+    <div class="tab-pane fade show active" id="models-tab-pane" role="tabpanel">
+      {% include 'middleware_partials/_use_case_tab_models.html' %}
     </div>
-    <div class="table-responsive rounded-3 overflow-auto">
-      <table class="table table-hover align-middle mb-0 custom-table-hover">
-        <thead>
-          <tr>
-            {% if user.is_authenticated %}
-            <th class="bg-primary bg-opacity-10 text-primary">
-              <div class="form-check m-0">
-                <input class="form-check-input" type="checkbox" id="select-all">
-              </div>
-            </th>
-            {% endif %}
-            <th class="bg-primary bg-opacity-10 text-primary">#</th>
-            <th class="bg-primary bg-opacity-10 text-primary">Analysis ID</th>
-            <th class="bg-primary bg-opacity-10 text-primary">Base Estimator</th>
-            <th class="bg-primary bg-opacity-10 text-primary">Target Cohort</th>
-            <th class="bg-primary bg-opacity-10 text-primary">Outcome Cohort</th>
-            <th class="bg-primary bg-opacity-10 text-primary">TAR (days)</th>
-            {% if user.is_authenticated %}
-              <th class="bg-primary bg-opacity-10 text-primary">Actions</th>
-            {% else %}
-              <th class="bg-primary bg-opacity-10 text-primary">Action</th> 
-            {% endif %}
-          </tr>
-        </thead>
-        <tbody>
-          {% for model in models %}
-            <tr  data-id="{{ model.pk }}">
 
-              {% if user.is_authenticated %}
-              <td style="min-width: fit-content !important;">
-                <div class="form-check m-0">
-                    <input class="form-check-input row-check" type="checkbox" value="{{ model.pk }}">
-                </div>
-              </td>
-              {% endif %}
-              <td style="min-width: fit-content !important;">{{ forloop.counter }}</td>
-              <td>              
-                <span class="fw-semibold text-primary analysis-id">
-                  {{ model.analysis_folder_name }}
-                </span>
-              </td>
-              <td class="text-muted">{{ model.base_estimator }}</td>
-              <td cohort_id='{{model.target_id}}'>
-                <span class="view target-text d-inline-flex align-items-center gap-1 cohort-link">
-                    <span class="cohort-name">{{ model.target_cohort }}</span>
-                    <i class="bi bi-box-arrow-up-right small text-secondary" data-bs-toggle="modal" data-bs-target="#cohort_modal"></i>
-                </span>
-
-                {% if user.is_authenticated %}
-                <!-- EDIT MODE -->
-                <input type="text"
-                      class="form-control form-control-sm edit d-none target-input mt-1 rounded-3"
-                      value="{{ model.target_cohort }}">
-                {% endif %}
-              </td>
-              
-              <td cohort_id='{{model.outcome_id}}'>
-                <span class="view outcome-text d-inline-flex align-items-center gap-1 cohort-link">
-                    <span class="cohort-name">{{ model.outcome_cohort }}</span>
-                    <i class="bi bi-box-arrow-up-right small text-secondary" data-bs-toggle="modal" data-bs-target="#cohort_modal"></i>
-                </span>
-                {% if user.is_authenticated %}
-                <!-- EDIT MODE -->
-                <input type="text"
-                      class="form-control form-control-sm edit d-none outcome-input mt-1 rounded-3"
-                      value="{{ model.outcome_cohort }}">
-                {% endif %}
-              </td>
-              <td>
-                <span class="badge rounded-pill bg-secondary bg-opacity-10 text-secondary fs-6 shadow-sm">
-                  {{ model.tar }}
-                </span>
-              </td>
-              <td>
-                  <div class="d-flex flex-row flex-wrap justify-content-start align-items-center gap-3">
-                    <a href="{% url 'saved-models-review-analysis' use_case_owner model.pk %}" target="_blank"  class="review-link btn btn-sm btn-outline-primary rounded-pill px-3 text-nowrap shadow-sm" title="Review" analysis-id="{{model.analysis_folder_name}}">
-                        <i class="bi bi-search me-1"></i> Review
-                    </a>
-                    {% if user.is_authenticated %}
-                      <button class="btn btn-sm btn-outline-secondary edit-btn rounded-5 px-3 shadow-sm" title="Edit"><i class="bi bi-pencil"></i> Edit</button>
-                      <button class="btn btn-sm btn-success save-btn d-none rounded-5 px-3 shadow-sm" title="Save"><i class="bi bi-floppy"></i> Save</button>
-                    {% endif %}
-                  </div>
-              </td>
-            </tr>
-          {% empty %}
-            <tr><td colspan="7" class="text-center">No models available.</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
+    <div class="tab-pane fade" id="scenarios-tab-pane" role="tabpanel">
+      {% include 'middleware_partials/_use_case_tab_scenarios.html' %}
     </div>
   </div>
+
 </div>
 
 <div class="modal fade" id="cohort_modal" tabindex="-1" aria-labelledby="cohortModalLabel" aria-hidden="true">
@@ -169,7 +125,7 @@
         <button type="button" class="btn-close btn-danger" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body" style="background: #f8f9fa;">
-        <p>The following model(s) will be deleted:</p>
+        <p id="items-to-delete" >The following model(s) will be deleted:</p>
         <ul id="models-to-delete" class="list-group"></ul>
         <p class="text-danger mt-2">This action cannot be undone.</p>
       </div>
@@ -269,94 +225,287 @@
         });
     });
 
-   // --- DELETE / SELECT ALL ---
-    const deleteBtn = document.getElementById("delete-selected");
+   // --- DELETE / SELECT ALL (Unified Config-Driven for Both Models & Scenarios) ---
     const confirmDeleteModal = new bootstrap.Modal(document.getElementById("confirmDeleteModal"));
     const modelsListEl = document.getElementById("models-to-delete");
     const confirmDeleteBtn = document.getElementById("confirm-delete-btn");
-    const selectAll = document.getElementById("select-all");
 
-    // Helper: get current selected checkboxes
-    function getSelectedCheckboxes() {
-        return Array.from(document.querySelectorAll(".row-check:checked"));
+    // Configuration for both models and scenarios
+    const deleteConfigs = {
+      models: {
+        checkboxSelector: ".row-check",
+        rowSelector: attr => `tr[data-id='${attr}']`,
+        nameGetter: row => row.querySelector(".analysis-id")?.textContent || row.dataset.id,
+        selectAllId: "select-all",
+        deleteButtonId: "delete-selected",
+        apiEndpoint: "/middleware/api/models/delete/",
+        shouldReload: true,
+        checkboxClass: "row-check"
+      },
+      scenarios: {
+        checkboxSelector: ".scenario-row-check",
+        rowSelector: attr => `tr[data-scenario-id='${attr}']`,
+        nameGetter: row => row.querySelector(".scenario-name-text")?.textContent || "Unnamed",
+        selectAllId: "select-all-scenarios",
+        deleteButtonId: "delete-selected-scenarios",
+        apiEndpoint: "/middleware/api/scenarios/delete/",
+        shouldReload: false,
+        checkboxClass: "scenario-row-check"
+      }
+    };
+
+    // Unified helper functions
+    function getSelectedCheckboxes(config) {
+      return Array.from(document.querySelectorAll(config.checkboxSelector + ":checked"));
     }
 
-    // Helper: update Delete button state
-    function updateDeleteButtonState() {
-        deleteBtn.disabled = getSelectedCheckboxes().length === 0;
+    function updateDeleteButtonState(config) {
+      const deleteBtn = document.getElementById(config.deleteButtonId);
+      deleteBtn.disabled = getSelectedCheckboxes(config).length === 0;
     }
 
-    // --- Select All Checkbox ---
-    selectAll?.addEventListener("change", function() {
-        const allCheckboxes = Array.from(document.querySelectorAll(".row-check"));
-        allCheckboxes.forEach(cb => cb.checked = this.checked);
-        updateDeleteButtonState();
-    });
+    function setupDeleteFunctionality(config) {
+      const selectAll = document.getElementById(config.selectAllId);
+      const deleteBtn = document.getElementById(config.deleteButtonId);
 
-    // --- Individual Row Checkboxes ---
-    document.addEventListener("change", e => {
-        if (!e.target.classList.contains("row-check")) return;
+      // Select All Checkbox
+      selectAll?.addEventListener("change", function() {
+        document.querySelectorAll(config.checkboxSelector).forEach(cb => cb.checked = this.checked);
+        updateDeleteButtonState(config);
+      });
 
-        const allCheckboxes = Array.from(document.querySelectorAll(".row-check"));
+      // Individual Row Checkboxes
+      document.addEventListener("change", e => {
+        if (!e.target.classList.contains(config.checkboxClass)) return;
+        
+        const allCheckboxes = Array.from(document.querySelectorAll(config.checkboxSelector));
         const checkedCheckboxes = allCheckboxes.filter(cb => cb.checked);
-
+        
         if (selectAll) selectAll.checked = allCheckboxes.length === checkedCheckboxes.length;
-        updateDeleteButtonState();
-    });
+        updateDeleteButtonState(config);
+      });
 
-    // --- Delete Selected Click ---
-    deleteBtn.addEventListener("click", () => {
-        const selectedCheckboxes = getSelectedCheckboxes();
+      // Delete Button Click
+      deleteBtn?.addEventListener("click", () => {
+        const selectedCheckboxes = getSelectedCheckboxes(config);
         if (selectedCheckboxes.length === 0) return;
 
-        modelsListEl.innerHTML = ""; // clear previous list
-
-        // Add each selected model to modal list
+        modelsListEl.innerHTML = "";
         selectedCheckboxes.forEach(cb => {
-            const row = cb.closest("tr");
-            const analysisId = row.querySelector(".analysis-id")?.textContent || row.dataset.id;
-            const li = document.createElement("li");
-            li.className = "list-group-item list-group-item-dark fw-semibold";
-            li.textContent = analysisId;
-            modelsListEl.appendChild(li);
+          const row = cb.closest("tr");
+          const name = config.nameGetter(row);
+          const li = document.createElement("li");
+          li.className = "list-group-item list-group-item-dark fw-semibold";
+          li.textContent = name;
+          modelsListEl.appendChild(li);
         });
 
         confirmDeleteModal.show();
-    });
+      });
 
-    // --- Confirm Deletion ---
+      // Initial state
+      updateDeleteButtonState(config);
+    }
+
+    // --- Confirm Delete Handler (Unified) ---
     confirmDeleteBtn.addEventListener("click", () => {
-        const selectedCheckboxes = getSelectedCheckboxes();
+      const selectedModels = getSelectedCheckboxes(deleteConfigs.models);
+      const selectedScenarios = getSelectedCheckboxes(deleteConfigs.scenarios);
+
+      const handleDelete = (config, selectedCheckboxes) => {
         const ids = selectedCheckboxes.map(cb => cb.value);
 
-        fetch(`/middleware/api/models/delete/`, {
-            method: "POST",
-            headers: {
-                "X-CSRFToken": csrftoken,
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({ ids })
+        fetch(config.apiEndpoint, {
+          method: "POST",
+          headers: {
+            "X-CSRFToken": csrftoken,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ ids })
         })
         .then(() => {
-            ids.forEach(id => {
-                const row = document.querySelector(`tr[data-id='${id}']`);
-                if (row) {
-                    const cb = row.querySelector(".row-check");
-                    if (cb) cb.checked = false; // uncheck
-                    row.remove(); // remove row
-                }
-            });
+          ids.forEach(id => {
+            const row = document.querySelector(config.rowSelector(id));
+            if (row) {
+              const cb = row.querySelector(config.checkboxSelector);
+              if (cb) cb.checked = false;
+              row.remove();
+            }
+          });
 
-            if (selectAll) selectAll.checked = false; // uncheck select-all
-            updateDeleteButtonState();
-            confirmDeleteModal.hide();
+          const selectAll = document.getElementById(config.selectAllId);
+          if (selectAll) selectAll.checked = false;
+          updateDeleteButtonState(config);
+          confirmDeleteModal.hide();
+          
+          if (config.shouldReload) location.reload();
         });
+      };
+
+      if (selectedModels.length > 0) {
+        handleDelete(deleteConfigs.models, selectedModels);
+      } else if (selectedScenarios.length > 0) {
+        handleDelete(deleteConfigs.scenarios, selectedScenarios);
+      }
     });
 
-    // --- Initial state ---
-    updateDeleteButtonState();
+    // Setup delete functionality for both models and scenarios
+    setupDeleteFunctionality(deleteConfigs.models);
+    setupDeleteFunctionality(deleteConfigs.scenarios);
 
-});
+    // --- SCENARIOS EDIT/SAVE (Moved to same DOMContentLoaded) ---
+    let currentScenarioHasModel = false; // Store globally
+    
+    document.querySelectorAll(".edit-scenario-btn").forEach(btn => {
+      btn.addEventListener("click", e => {
+        e.preventDefault();
+        const scenarioId = btn.dataset.scenarioId;
+        const scenarioName = btn.dataset.scenarioName;
+        const scenarioDescription = btn.dataset.scenarioDescription;
+        const scenarioTarget = btn.dataset.scenarioTarget;
+        const scenarioOutcome = btn.dataset.scenarioOutcome;
+        const scenarioTarStart = btn.dataset.scenarioTarStart;
+        const scenarioTarEnd = btn.dataset.scenarioTarEnd;
+        const scenarioParent = btn.dataset.scenarioParent;
+        const hasModel = btn.dataset.scenarioHasModel === "true";
+        
+        // Store for use in save function
+        currentScenarioHasModel = hasModel;
+
+        // Populate modal fields
+        document.getElementById("scenarioId").value = scenarioId;
+        document.getElementById("scenarioName").value = scenarioName;
+        document.getElementById("scenarioDescription").value = scenarioDescription;
+        document.getElementById("scenarioTarget").value = scenarioTarget;
+        document.getElementById("scenarioOutcome").value = scenarioOutcome;
+        document.getElementById("scenarioTarStart").value = scenarioTarStart;
+        document.getElementById("scenarioTarEnd").value = scenarioTarEnd;
+        document.getElementById("scenarioParent").value = scenarioParent;
+
+        // Conditionally disable fields based on whether scenario has a model
+        const nameInput = document.getElementById("scenarioName");
+        const descriptionInput = document.getElementById("scenarioDescription");
+        const targetInput = document.getElementById("scenarioTarget");
+        const outcomeInput = document.getElementById("scenarioOutcome");
+        const tarStartInput = document.getElementById("scenarioTarStart");
+        const tarEndInput = document.getElementById("scenarioTarEnd");
+        const parentSelect = document.getElementById("scenarioParent");
+
+        if (hasModel) {
+          // If has model: only description and parent can be edited
+          nameInput.disabled = true;
+          targetInput.disabled = true;
+          outcomeInput.disabled = true;
+          tarStartInput.disabled = true;
+          tarEndInput.disabled = true;
+          
+          descriptionInput.disabled = false;
+          parentSelect.disabled = false;
+          
+          // Add visual feedback
+          nameInput.classList.add("bg-light");
+          targetInput.classList.add("bg-light");
+          outcomeInput.classList.add("bg-light");
+          tarStartInput.classList.add("bg-light");
+          tarEndInput.classList.add("bg-light");
+          
+          descriptionInput.classList.remove("bg-light");
+          parentSelect.classList.remove("bg-light");
+        } else {
+          // If no model: all fields can be edited
+          nameInput.disabled = false;
+          descriptionInput.disabled = false;
+          targetInput.disabled = false;
+          outcomeInput.disabled = false;
+          tarStartInput.disabled = false;
+          tarEndInput.disabled = false;
+          parentSelect.disabled = false;
+          
+          // Remove visual feedback from all fields
+          [nameInput, descriptionInput, targetInput, outcomeInput, tarStartInput, tarEndInput, parentSelect]
+            .forEach(field => field.classList.remove("bg-light"));
+        }
+      });
+    });
+
+    // --- SAVE SCENARIO FROM MODAL ---
+    document.getElementById("saveScenarioBtn").addEventListener("click", () => {
+      const scenarioId = document.getElementById("scenarioId").value;
+      
+      // Get values directly from input elements
+      const data = {};
+      
+      if (!currentScenarioHasModel) {
+        // If no model: send all fields that have values
+        data.name = document.getElementById("scenarioName").value || null;
+        data.target_cohort = document.getElementById("scenarioTarget").value || null;
+        data.outcome_cohort = document.getElementById("scenarioOutcome").value || null;
+        data.tar_start = document.getElementById("scenarioTarStart").value || null;
+        data.tar_end = document.getElementById("scenarioTarEnd").value || null;
+      }
+      
+      // Always send description and parent_scenario
+      data.description = document.getElementById("scenarioDescription").value || null;
+      data.parent_scenario = document.getElementById("scenarioParent").value || null;
+
+      fetch(`/middleware/api/scenarios/${scenarioId}/update/`, {
+        method: "PATCH",
+        headers: {
+          "X-CSRFToken": csrftoken,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(data)
+      })
+      .then(r => r.json())
+      .then(response => {
+        if (response.status === "updated") {
+          // Update table row
+          const row = document.querySelector(`tr[data-scenario-id='${scenarioId}']`);
+          if (row) {
+            // Get the edit button to update its data attributes
+            const editBtn = row.querySelector(".edit-scenario-btn");
+            
+            // Update model-editable fields only if no model
+            if (!currentScenarioHasModel) {
+              row.querySelector(".scenario-name-text").textContent = data.name || "—";
+              row.querySelector(".scenario-target-text").textContent = data.target_cohort;
+              row.querySelector(".scenario-outcome-text").textContent = data.outcome_cohort;
+              row.querySelector(".scenario-tar-start-text").textContent = data.tar_start;
+              row.querySelector(".scenario-tar-end-text").textContent = data.tar_end;
+              
+              // Update button data attributes for these fields
+              editBtn.dataset.scenarioName = data.name || "";
+              editBtn.dataset.scenarioTarget = data.target_cohort || "";
+              editBtn.dataset.scenarioOutcome = data.outcome_cohort || "";
+              editBtn.dataset.scenarioTarStart = data.tar_start || "";
+              editBtn.dataset.scenarioTarEnd = data.tar_end || "";
+            }
+            
+            // Always update parent scenario flag and button data attribute
+            const parentFlagEl = row.querySelector(".scenario-parent-flag");
+            parentFlagEl.innerHTML = ""; // Clear existing content
+              parentFlagEl.innerHTML = data.parent_scenario 
+              ? `<span class="status-pill success"><i class="bi bi-check-circle-fill me-1"></i>Yes</span>` 
+              : `<span class="status-pill danger"><i class="bi bi-x-circle-fill me-1"></i>No</span>`;
+            
+            // Update button data attributes for description and parent
+            editBtn.dataset.scenarioDescription = data.description || "";
+            editBtn.dataset.scenarioParent = data.parent_scenario || "";
+          }
+          // Close modal
+          bootstrap.Modal.getInstance(document.getElementById("editScenarioModal")).hide();
+        } else {
+          alert("Error updating scenario: " + response.message);
+        }
+      })
+      .catch(error => {
+        console.error("Error:", error);
+        alert("Error updating scenario");
+      });
+    });
+
+    // --- Initial state handled by setupDeleteFunctionality() above ---
+  });
 </script>
 {% endif %}
 

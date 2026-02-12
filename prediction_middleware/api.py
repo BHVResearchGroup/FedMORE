@@ -293,3 +293,52 @@ class UseCaseViewset(viewsets.ViewSet):
                 {"error": f"Use Case with name {use_case_name} not found"},
                 status=status.HTTP_404_NOT_FOUND
             )
+
+
+@permission_classes([IsAuthenticated])
+class ScenarioViewset(viewsets.ViewSet):
+    def update_scenario(self, request, pk=None):
+        try:
+            scenario = Scenario.objects.get(pk=pk)
+        except Scenario.DoesNotExist:
+            return Response({'error': 'Scenario not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        # Check if scenario has a model
+        has_model = scenario.plp_model is not None
+
+        # Get fields from request
+        name = request.data.get("name")
+        description = request.data.get("description")
+        target_cohort = request.data.get("target_cohort")
+        outcome_cohort = request.data.get("outcome_cohort")
+        tar_start = request.data.get("tar_start")
+        tar_end = request.data.get("tar_end")
+        parent_scenario_id = request.data.get("parent_scenario")
+
+        if not has_model:
+            scenario.name = name if name else scenario.name # allow name update but only if it has a value, otherwise keep old name
+            scenario.target_cohort = target_cohort if target_cohort else scenario.target_cohort
+            scenario.outcome_cohort = outcome_cohort if outcome_cohort else scenario.outcome_cohort
+            scenario.tar_start = int(tar_start) if tar_start else scenario.tar_start
+            scenario.tar_end = int(tar_end) if tar_end else scenario.tar_end
+
+        # If scenario has a model, only allow updating description and parent_scenario
+        scenario.description = description if description is not None else scenario.description # allow empty description but not null
+
+        if parent_scenario_id == 'null':
+            scenario.parent_scenario = scenario.parent_scenario
+        elif parent_scenario_id is None: scenario.parent_scenario = None
+        else:
+            try:
+                parent_scenario = Scenario.objects.get(pk=parent_scenario_id)
+                scenario.parent_scenario = parent_scenario
+            except Scenario.DoesNotExist:
+                return Response({'error': 'Parent scenario not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        scenario.save()
+        return Response({"status": "updated"})
+
+    def delete_scenarios(self, request):
+        ids = request.data.get("ids", [])
+        Scenario.objects.filter(pk__in=ids).delete()
+        return Response({"status": "deleted"})
