@@ -9,6 +9,7 @@ urlpatterns = [
     path('studies/<study_id>/analyses/<analysis_id>/submissions', get_analysis_submissions, name='get-analysis-submissions'),
     path('<datasource>/submissions/<submission_id>/<result_id>/import', import_submission_result, name='import-submission-result'),
     path('<datasource>/submissions/<submission_id>/<result_id>', review_submission_result, name='review-submission-result'),
+    path('<datasource>/submissions/<submission_id>/<result_id>/import-scenario', import_submission_scenario, name='import-submission-scenario'),
     ### Internal ATLAS API endpoints ###
     path('webapi/cohort_definition/<cohort_id>', retrieve_cohort_definition, name='webapi-cohort-definition'),
     ### External Postgres API endpoints ###

@@ -2,15 +2,17 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status, viewsets
-from .models import PLPModel, UseCase
+from .models import PLPModel, UseCase, Scenario
 from .serializers import *
-from .helpers import prepare_plp_data_export, save_features_zip, remove_task_folder
+from .helpers import prepare_plp_data_export, save_features_zip, remove_task_folder, \
+    extract_tar_start_date, extract_tar_end_date, get_use_case_name_from_study_title
 from django.core.cache import cache
 from django.http import FileResponse
 from .tasks import get_prediction
 from .clients import ArachneClient, WebAPIclient_instance
 from celery.result import AsyncResult
 import os
+
 
 # helper function to get or create ArachneClient per user session
 def get_user_arachne_client(request):
@@ -80,6 +82,43 @@ def review_submission_result(request, datasource, submission_id, result_id):
         'message': 'PLP results evaluation is running, use the status link to check progress',
         'status_link': status_link
     })
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def import_submission_scenario(request, datasource, submission_id, result_id):
+    study_title = request.GET.get('study_title')
+    target_cohort_name = request.GET.get('target_cohort_name')
+    outcome_cohort_name = request.GET.get('outcome_cohort_name')
+    tar = request.GET.get('tar')
+    start_tar = extract_tar_start_date(tar)
+    end_tar = extract_tar_end_date(tar)
+    use_case_name = get_use_case_name_from_study_title(study_title)
+
+    # Try to create new scenario, if exists get it
+    scenario, created = Scenario.objects.get_or_create(
+        target_cohort=target_cohort_name,
+        outcome_cohort=outcome_cohort_name,
+        tar_start=start_tar,
+        tar_end=end_tar,
+    )
+
+    if created:
+        scenario.name=f"none | {target_cohort_name} and {outcome_cohort_name} for TAR {tar}"
+        message = f"Scenario created with null plp_model value, target {target_cohort_name}, outcome {outcome_cohort_name}, TAR {tar}."
+    else:
+        message = f"Scenario already exists with target {target_cohort_name}, outcome {outcome_cohort_name}, TAR {tar}."
+
+    if use_case_name:
+        use_case = UseCase.objects.get(use_case_owner=use_case_name)
+        scenario.use_case.add(use_case)
+
+    scenario.save()
+
+    external_response = {
+        "status": "created" if created else "exists", 
+        "message": message
+    }
+    return Response(external_response)
 
 
 @api_view(['GET'])

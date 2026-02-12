@@ -52,7 +52,17 @@ def populate_default_use_cases(sender, **kwargs):
 
 @receiver(post_save, sender=PLPModel)
 def create_scenario_for_prediction_model(sender, instance, created, **kwargs):
-    scenario, _ = Scenario.objects.get_or_create(
+    # If an empty scenario already exists for this target-outcome-tar pair, delete it
+    Scenario.objects.filter(
+        target_cohort=instance.target_cohort,
+        outcome_cohort=instance.outcome_cohort,
+        tar_start=extract_tar_start_date(instance.tar),
+        tar_end=extract_tar_end_date(instance.tar),
+        plp_model__isnull=True
+    ).delete()
+
+    # Then create a new scenario with model or update it
+    scenario, scenario_created = Scenario.objects.get_or_create(
         plp_model=instance,
         defaults={
             "name": f"{instance.base_estimator} | {str(instance)}",
@@ -65,7 +75,7 @@ def create_scenario_for_prediction_model(sender, instance, created, **kwargs):
     )
 
     # If it already existed, update its fields
-    if not created:
+    if not scenario_created:
         scenario.name = f"{instance.base_estimator} | {str(instance)}"
         scenario.target_cohort = instance.target_cohort
         scenario.outcome_cohort = instance.outcome_cohort
