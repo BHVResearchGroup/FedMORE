@@ -66,7 +66,7 @@ def review_analysis(request, submission_id, analysis_id):
 
 def imported_models(request):
     use_cases = UseCase.objects.all()
-    serialized_use_cases = UseCaseSerializer(use_cases, many=True)
+    serialized_use_cases = UseCaseSerializer(use_cases, many=True, context={"pdf_report": True})
 
     context = {
         "use_cases": serialized_use_cases.data

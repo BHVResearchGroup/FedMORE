@@ -7,6 +7,25 @@
     color: var(--bs-secondary)!important;
     transition: ease-in-out 0.25s;
 }
+.report-cta {
+  background: linear-gradient(135deg, rgba(66,127,182,0.08), rgba(66,127,182,0.03));
+  border: 1px solid rgba(66,127,182,0.15);
+  transition: all 0.25s ease;
+}
+
+.report-cta:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+  border-color: rgba(66,127,182,0.35);
+}
+
+.report-icon {
+  width: 48px;
+  height: 48px;
+  background: rgba(220,53,69,0.12);
+  font-size: 22px;
+  color: #dc3545;
+}
 </style>
 {% endblock %}
 
@@ -42,6 +61,25 @@
             <h6 class="text-primary mb-3 fw-bold">{{ use_case.label }}</h6>
             <p class="mb-2">{{ use_case.description }}</p>
           </div>
+
+          {% if use_case.pdf_report %}
+          <a href="{{ use_case.pdf_report }}" target="_blank" 
+            class="report-cta my-3 p-3 rounded-4 d-flex align-items-center gap-3 text-decoration-none">
+
+            <div class="report-icon d-flex align-items-center justify-content-center p-4 rounded-3">
+              <i class="bi bi-file-earmark-pdf-fill"></i>
+            </div>
+
+            <div class="flex-grow-1">
+              <h6 class="mb-1 fw-bold text-dark">
+                Data review & model development report
+              </h6>
+              <small class="text-muted">
+                Open the full PDF document
+              </small>
+            </div>
+          </a>
+          {% endif %}
 
           <div class="mt-auto">
             <h6 class="mb-2 mt-2 fw-bold">Details:</h6>

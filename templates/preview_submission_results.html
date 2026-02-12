@@ -94,8 +94,11 @@
                     <a href="#" target="_blank"  class="review-link text-primary" title="Review" analysis-id="{{analysis.analysisId}}">
                         <i class="bi bi-search"></i>
                     </a>
-                    <a href="#" class='download-link text-primary' id="{{analysis.analysisId}}" title="Import">
+                    <a href="#" class='download-link text-primary' id="{{analysis.analysisId}}" title="Import model + scenario">
                         <i class="bi bi-download"></i>
+                    </a>
+                    <a href="#" class="import-scenario-link text-primary" title="Import scenario" analysis-id="{{analysis.analysisId}}"> 
+                      <i class="bi bi-node-plus"></i> 
                     </a>
                   </div>
                 </td>
@@ -133,7 +136,7 @@
 <script>
 $(document).ready(function() {
 
-    function showMessage(type, message, timeout=3000) {
+    function showMessage(type, message, timeout=5000) {
         const alertId = 'alert-' + Date.now();
         const alertHtml = `
             <div id="${alertId}" class="alert alert-${type} alert-dismissible fade show" role="alert">
@@ -144,6 +147,59 @@ $(document).ready(function() {
         // Remove alert automatically after timeout
         setTimeout(() => $('#' + alertId).alert('close'), timeout);
     }
+
+    $('.import-scenario-link').on('click', function(e) { 
+        e.preventDefault();
+        const $link = $(this);
+        const analysisId = $(this).attr('id');
+        const $icon = $(this).find('i');
+
+        // Prevent multiple clicks while processing
+        if ($link.data('loading')) return; // already in progress
+        $link.data('loading', true);
+
+        // Show spinner while processing
+        $icon.removeClass().addClass('bi bi-arrow-clockwise spinning text-warning'); // add CSS spinning class
+
+        const target_cohort_name = $link.closest('tr').find('td').eq(3).text().trim(); 
+        const outcome_cohort_name = $link.closest('tr').find('td').eq(4).text().trim();
+        const tart= $link.closest('tr').find('td').eq(5).text().trim();
+        console.log(`"${target_cohort_name}" and outcome cohort "${outcome_cohort_name}"`);
+        $.ajax({
+          url: "{% url 'prediction_middleware:import-submission-scenario' 'datasource' 'submission_id' 'result_id' %}" 
+                .replace('datasource', '{{ datasource }}') 
+                .replace('submission_id', '{{ submission_id }}') 
+                .replace('result_id', analysisId) 
+                + '?study_title=' + encodeURIComponent('{{ study_title }}') 
+                + '&target_cohort_name=' + encodeURIComponent(target_cohort_name) 
+                + '&outcome_cohort_name=' + encodeURIComponent(outcome_cohort_name) 
+                + '&tar=' + encodeURIComponent(tart), 
+          method: 'GET', 
+          success: function(response){
+              if(response.status === 'created') {
+                  $icon.removeClass().addClass('bi bi-check-circle text-success');
+              } else if (response.status === 'exists') { 
+                  showMessage('info', response.message); 
+                  $icon.removeClass().addClass('bi bi-check-circle text-success'); 
+              } else {
+                  showMessage('danger', response.message);
+                  $icon.removeClass().addClass('bi bi-x-circle text-danger');
+                  setTimeout(() => {
+                      $icon.removeClass().addClass('bi bi-node-plus text-primary');
+                      $link.data('loading', false); // allow clicks again
+                  }, 3000);
+              }
+          },
+          error: function(xhr, status, error){
+              showMessage('danger', `Scenario importing failed for ${analysisId}: ${error}`);
+              $icon.removeClass().addClass('bi bi-x-circle text-danger');
+              setTimeout(() => {
+                  $icon.removeClass().addClass('bi bi-node-plus text-primary');
+                  $link.data('loading', false); // allow clicks again
+              }, 3000);
+          }
+        });
+    });
 
     $('.download-link').on('click', function(e) {
         e.preventDefault();
