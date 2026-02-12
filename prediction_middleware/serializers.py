@@ -71,9 +71,16 @@ class UseCaseSerializer(serializers.ModelSerializer):
             'use_case_owner',
             'description',
             'label',
+            'pdf_report',
             'defined_scenarios',
             'available_models_count'
         ]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Remove pdf_report field if not explicitly requested in context
+        if not self.context.get('pdf_report', False):
+            self.fields.pop('pdf_report', None)
 
     def get_available_models_count(self, obj):
         return obj.scenarios.filter(plp_model__isnull=False).count()

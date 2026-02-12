@@ -23,4 +23,5 @@ urlpatterns = [
     path(url_prefix + 'api/', include('prediction_middleware.urls'), name='middleware-api'),
     path(url_prefix + 'demo/', include('demoUI.urls'), name='demo'),
 
-]+ static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
+] + static(settings.STATIC_URL, document_root=settings.STATIC_ROOT) \
+  + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

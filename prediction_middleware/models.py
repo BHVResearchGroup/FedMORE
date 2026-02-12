@@ -110,6 +110,7 @@ class UseCase(models.Model):
     )
     description = models.TextField(max_length=512, blank=True, null=True)
     label = models.CharField(max_length=128, blank=True, null=True)
+    pdf_report = models.FileField(upload_to="use_case_reports/", blank=True, null=True)
     
     def __str__(self):
         return f"Use case for: {self.use_case_owner}"
