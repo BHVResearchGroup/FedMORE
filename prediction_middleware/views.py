@@ -91,8 +91,7 @@ def use_case_models(request, use_case_owner):
     if use_case:
         use_case_detail = UseCaseDetailSerializer(use_case, context={"full_plp": True}).data
         scenarios = use_case.scenarios.all().select_related('plp_model').prefetch_related('use_case')
-        for scenario in scenarios:
-            print(scenario.id, scenario.name)
+
         context = {
             "models": use_case_detail["available_models"],
             "scenarios": scenarios,
