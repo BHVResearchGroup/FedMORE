@@ -1,0 +1,105 @@
+<div class="card border-0 shadow-sm rounded-4 p-3 mb-3">
+  <!-- Table Section -->
+  <div class="d-flex justify-content-end mb-2">
+      {% if user.is_authenticated %}
+      <button id="delete-selected" class="btn btn-sm btn-outline-danger rounded-pill px-3 shadow-sm" title="Delete Selected">
+          <i class="bi bi-trash me-1"></i> Delete Selected
+      </button>
+      {% endif %}
+  </div>
+  <div class="table-responsive rounded-3 overflow-auto">
+    <table class="table table-hover align-middle mb-0 custom-table-hover">
+      <thead>
+        <tr>
+          {% if user.is_authenticated %}
+          <th class="bg-primary bg-opacity-10 text-primary">
+            <div class="form-check m-0">
+              <input class="form-check-input" type="checkbox" id="select-all">
+            </div>
+          </th>
+          {% endif %}
+          <th class="bg-primary bg-opacity-10 text-primary">#</th>
+          <th class="bg-primary bg-opacity-10 text-primary">Analysis ID</th>
+          <th class="bg-primary bg-opacity-10 text-primary">Base Estimator</th>
+          <th class="bg-primary bg-opacity-10 text-primary">Target Cohort</th>
+          <th class="bg-primary bg-opacity-10 text-primary">Outcome Cohort</th>
+          <th class="bg-primary bg-opacity-10 text-primary">TAR (days)</th>
+          {% if user.is_authenticated %}
+            <th class="bg-primary bg-opacity-10 text-primary">Actions</th>
+          {% else %}
+            <th class="bg-primary bg-opacity-10 text-primary">Action</th> 
+          {% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for model in models %}
+          <tr  data-id="{{ model.pk }}">
+
+            {% if user.is_authenticated %}
+            <td style="min-width: fit-content !important;">
+              <div class="form-check m-0">
+                  <input class="form-check-input row-check" type="checkbox" value="{{ model.pk }}">
+              </div>
+            </td>
+            {% endif %}
+            <td style="min-width: fit-content !important;">{{ forloop.counter }}</td>
+            <td>              
+              <span class="fw-semibold text-primary analysis-id">
+                {{ model.analysis_folder_name }}
+              </span>
+            </td>
+            <td class="text-muted">{{ model.base_estimator }}</td>
+            <td cohort_id='{{model.target_id}}'>
+              <span class="view target-text d-inline-flex align-items-center gap-1 cohort-link">
+                  <span class="cohort-name">{{ model.target_cohort }}</span>
+                  <i class="bi bi-box-arrow-up-right small text-secondary" data-bs-toggle="modal" data-bs-target="#cohort_modal"></i>
+              </span>
+
+              {% if user.is_authenticated %}
+              <!-- EDIT MODE -->
+              <input type="text"
+                    class="form-control form-control-sm edit d-none target-input mt-1 rounded-3"
+                    value="{{ model.target_cohort }}">
+              {% endif %}
+            </td>
+            
+            <td cohort_id='{{model.outcome_id}}'>
+              <span class="view outcome-text d-inline-flex align-items-center gap-1 cohort-link">
+                  <span class="cohort-name">{{ model.outcome_cohort }}</span>
+                  <i class="bi bi-box-arrow-up-right small text-secondary" data-bs-toggle="modal" data-bs-target="#cohort_modal"></i>
+              </span>
+              {% if user.is_authenticated %}
+              <!-- EDIT MODE -->
+              <input type="text"
+                    class="form-control form-control-sm edit d-none outcome-input mt-1 rounded-3"
+                    value="{{ model.outcome_cohort }}">
+              {% endif %}
+            </td>
+            <td>
+              <span class="badge rounded-pill bg-secondary bg-opacity-10 text-secondary fs-6 shadow-sm">
+                {{ model.tar }}
+              </span>
+            </td>
+            <td>
+                <div class="d-flex flex-row flex-wrap justify-content-start align-items-center gap-3">
+                  <a href="{% url 'saved-models-review-analysis' use_case_owner model.pk %}" target="_blank"  class="review-link btn btn-sm btn-outline-primary rounded-pill px-3 text-nowrap shadow-sm" title="Review" analysis-id="{{model.analysis_folder_name}}">
+                      <i class="bi bi-search me-1"></i> Review
+                  </a>
+                  {% if user.is_authenticated %}
+                    <button class="btn btn-sm btn-outline-secondary edit-btn rounded-5 px-3 shadow-sm" title="Edit"><i class="bi bi-pencil"></i> Edit</button>
+                    <button class="btn btn-sm btn-success save-btn d-none rounded-5 px-3 shadow-sm" title="Save"><i class="bi bi-floppy"></i> Save</button>
+                  {% endif %}
+                </div>
+            </td>
+          </tr>
+        {% empty %}
+            {% if user.is_authenticated %} 
+            <tr><td colspan="8" class="text-center">No scenarios available.</td></tr> 
+            {% else %} 
+            <tr><td colspan="7" class="text-center">No scenarios available.</td></tr> 
+            {% endif %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
