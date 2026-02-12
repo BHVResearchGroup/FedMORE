@@ -1,5 +1,6 @@
 from django.shortcuts import render
 from django.contrib.auth.decorators import login_required
+from django.db.models import Case, When, IntegerField
 from .api import get_user_arachne_client
 from .helpers import read_model_evaluation_csv_file, restructure_evaluation_statistics, prepare_threshold_summary_charts
 from .models import PLPModel, UseCase
@@ -65,7 +66,14 @@ def review_analysis(request, submission_id, analysis_id):
 
 
 def imported_models(request):
-    use_cases = UseCase.objects.all()
+    # Preserve the order defined in UseCaseOwner.choices
+    use_case_order = [choice[0] for choice in UseCase.UseCaseOwner.choices]
+    when_clauses = [When(use_case_owner=owner, then=pos) for pos, owner in enumerate(use_case_order)]
+    
+    use_cases = UseCase.objects.all().annotate(
+        order=Case(*when_clauses, output_field=IntegerField())
+    ).order_by('order')
+    
     serialized_use_cases = UseCaseSerializer(use_cases, many=True, context={"pdf_report": True})
 
     context = {
