@@ -342,3 +342,64 @@ class ScenarioViewset(viewsets.ViewSet):
         ids = request.data.get("ids", [])
         Scenario.objects.filter(pk__in=ids).delete()
         return Response({"status": "deleted"})
+
+    def create_scenario(self, request):
+        # Get fields from request
+        name = request.data.get("name")
+        description = request.data.get("description", "")
+        target_cohort = request.data.get("target_cohort")
+        outcome_cohort = request.data.get("outcome_cohort")
+        tar_start = request.data.get("tar_start")
+        tar_end = request.data.get("tar_end")
+        parent_scenario_id = request.data.get("parent_scenario")
+        use_case_id = request.data.get("use_case_id")
+
+        # Validate required fields
+        if not all([target_cohort, outcome_cohort, tar_start, tar_end, use_case_id]):
+            return Response(
+                {'error': 'Missing required fields: target_cohort, outcome_cohort, tar_start, tar_end, use_case_id'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            tar_start = int(tar_start)
+            tar_end = int(tar_end)
+        except (ValueError, TypeError):
+            return Response(
+                {'error': 'tar_start and tar_end must be integers'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            use_case = UseCase.objects.get(pk=use_case_id)
+        except UseCase.DoesNotExist:
+            return Response({'error': 'Use case not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        # Create the new scenario
+        scenario = Scenario(
+            name=name,
+            description=description,
+            target_cohort=target_cohort,
+            outcome_cohort=outcome_cohort,
+            tar_start=tar_start,
+            tar_end=tar_end
+        )
+
+        # Handle parent scenario if provided
+        if parent_scenario_id and parent_scenario_id != 'null':
+            try:
+                parent_scenario = Scenario.objects.get(pk=parent_scenario_id)
+                scenario.parent_scenario = parent_scenario
+            except Scenario.DoesNotExist:
+                return Response({'error': 'Parent scenario not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        try:
+            scenario.full_clean()
+            scenario.save()
+            scenario.use_case.add(use_case)
+            return Response(
+                {"status": "created", "scenario_id": str(scenario.pk)},
+                status=status.HTTP_201_CREATED
+            )
+        except Exception as e:
+            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)

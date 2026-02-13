@@ -41,6 +41,9 @@
       background: rgba(220,53,69,0.12);
       color: #dc3545;
     }
+    #create-scenario-btn:hover {
+      color: #fff !important;
+    }
 </style>
 <link rel="stylesheet" href="{% static 'css/review-tabs.css' %}">
 {% endblock %}
@@ -501,6 +504,74 @@
       .catch(error => {
         console.error("Error:", error);
         alert("Error updating scenario");
+      });
+    });
+
+    const createScenarioModalEl = document.getElementById("createScenarioModal");
+    if (createScenarioModalEl) {
+      const resetCreateScenarioForm = () => {
+        const form = document.getElementById("createScenarioForm");
+        if (form) {
+          form.reset();
+        }
+
+        const parentSelect = document.getElementById("createScenarioParent");
+        if (parentSelect) {
+          parentSelect.value = "";
+        }
+      };
+
+      createScenarioModalEl.addEventListener("show.bs.modal", resetCreateScenarioForm);
+      createScenarioModalEl.addEventListener("hidden.bs.modal", resetCreateScenarioForm);
+    }
+
+    // --- CREATE SCENARIO FROM MODAL ---
+    document.getElementById("createScenarioBtn").addEventListener("click", () => {
+      const useCaseId = "{{ use_case_id }}";
+      
+      if (!useCaseId) {
+        alert("Error: Use case ID not found");
+        return;
+      }
+
+      // Get values from create form
+      const data = {
+        name: document.getElementById("createScenarioName").value || null,
+        description: document.getElementById("createScenarioDescription").value || "",
+        target_cohort: document.getElementById("createScenarioTarget").value,
+        outcome_cohort: document.getElementById("createScenarioOutcome").value,
+        tar_start: document.getElementById("createScenarioTarStart").value,
+        tar_end: document.getElementById("createScenarioTarEnd").value,
+        parent_scenario: document.getElementById("createScenarioParent").value || null,
+        use_case_id: useCaseId
+      };
+
+      // Validate required fields
+      if (!data.target_cohort || !data.outcome_cohort || !data.tar_start || !data.tar_end) {
+        alert("Please fill in all required fields");
+        return;
+      }
+
+      fetch(`/middleware/api/scenarios/create/`, {
+        method: "POST",
+        headers: {
+          "X-CSRFToken": csrftoken,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(data)
+      })
+      .then(r => r.json())
+      .then(response => {
+        if (response.status === "created") {
+          // Refresh the page to display the newly created scenario
+          location.reload();
+        } else {
+          alert("Error creating scenario: " + (response.error || "Unknown error"));
+        }
+      })
+      .catch(error => {
+        console.error("Error:", error);
+        alert("Error creating scenario");
       });
     });
 

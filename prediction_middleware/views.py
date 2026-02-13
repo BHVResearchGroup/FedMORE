@@ -98,6 +98,7 @@ def use_case_models(request, use_case_owner):
             "time_at_risks": use_case_detail["time_at_risks"],
             "datasource": use_case_detail["available_models"][0]["datasource"] if use_case_detail["available_models"] else None,
             "use_case_owner": use_case_owner,
+            "use_case_id": str(use_case.id),
             "CERTH_API_USER": CERTH_API_USER,
             "CERTH_API_PASS": CERTH_API_PASS
         }
@@ -108,6 +109,7 @@ def use_case_models(request, use_case_owner):
             "time_at_risks": None,
             "datasource": None,
             "use_case_owner": use_case_owner,
+            "use_case_id": None,
             "CERTH_API_USER": CERTH_API_USER,
             "CERTH_API_PASS": CERTH_API_PASS
         }
