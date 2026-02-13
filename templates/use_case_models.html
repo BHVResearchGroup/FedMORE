@@ -70,7 +70,7 @@
   <!-- Tabs Navigation -->
   <ul class="nav nav-pills custom-tabs mb-4 p-2 rounded-4 nav-justified mx-auto" style="max-width: 600px;" id="myTab" role="tablist">
     <li class="nav-item flex-fill text-center" role="presentation">
-      <button class="nav-link active rounded-3 w-100" id="models-tab"
+      <button class="nav-link rounded-3 w-100" id="models-tab"
               data-bs-toggle="tab"
               data-bs-target="#models-tab-pane"
               type="button" role="tab">
@@ -90,7 +90,7 @@
 
   <!-- Tabs Content -->
   <div class="tab-content" id="myTabContent">
-    <div class="tab-pane fade show active" id="models-tab-pane" role="tabpanel">
+    <div class="tab-pane fade" id="models-tab-pane" role="tabpanel">
       {% include 'middleware_partials/_use_case_tab_models.html' %}
     </div>
 
@@ -143,440 +143,290 @@
 
 {% block script %}
 <script>
-    $('.bi-box-arrow-up-right').on('click', function(e) {
-        const $link = $(this);
-        const cohortId = $(this).parents().eq(1).attr('cohort_id');
-        const username = "{{ CERTH_API_USER }}";
-        const password = "{{ CERTH_API_PASS }}";
-        // Encode credentials
-        const credentials = btoa(`${username}:${password}`);
-        $.ajax({
-          url: "{% url 'prediction_middleware:webapi-cohort-definition' 'cohort_id' %}".replace('cohort_id', cohortId),
-          method: 'GET',
-          headers: {'Authorization': `Basic ${credentials}`},
-          success: function(response) {
-            $('.spinner-border').hide()
-            $('.modal-title').html(response.name)
-            $('#modal_body_text').html(response.cohort_definition)
-            $('#modal_body_description').html(response.description)
-          },
-          error: function(xhr, status, error) {
-            console.error(`Cohort retrieval failed for ${cohortId}: ${error}`);
-            $('.spinner-border').hide()
-            $('.modal-title').html('Loading error')
-            $('#modal_body_text').html('<ul class="list-group"><li class="list-group-item list-group-item-danger"> Failed to load cohort definition.</li></ul>')
-          }
-        });  
-    });
-
-    document.getElementById('cohort_modal').addEventListener('hidden.bs.modal', function () {
-        $('#modal_body_text').empty();
-        $('#modal_body_description').empty();
-        $('.modal-title').empty();
-        $('.spinner-border').show()
-    });
+    // === COHORT MODAL HANDLER ===
+    const cohortModal = {
+        init: () => {
+            document.addEventListener('click', e => {
+                if (e.target.matches('.bi-box-arrow-up-right')) {
+                    const cohortId = e.target.closest('td').getAttribute('cohort_id');
+                    console.log(`Loading cohort definition for cohort ID: ${cohortId}`);
+                    cohortModal.load(cohortId);
+                }
+            });
+            
+            document.getElementById('cohort_modal').addEventListener('hidden.bs.modal', () => {
+                document.querySelector('.spinner-border').style.display = '';
+                ['cohortModalLabel', 'modal_body_text', 'modal_body_description'].forEach(id => {
+                    document.getElementById(id).innerHTML = '';
+                });
+            });
+        },
+        load: (cohortId) => {
+            const credentials = btoa("{{ CERTH_API_USER }}:{{ CERTH_API_PASS }}");
+            const url = "{% url 'prediction_middleware:webapi-cohort-definition' 'cohort_id' %}".replace('cohort_id', cohortId);
+            
+            fetch(url, { headers: { 'Authorization': `Basic ${credentials}` } })
+            .then(r => r.json())
+            .then(response => {
+                document.querySelector('.spinner-border').style.display = 'none';
+                document.getElementById('cohortModalLabel').innerHTML = response.name;
+                document.getElementById('modal_body_text').innerHTML = response.cohort_definition;
+                document.getElementById('modal_body_description').innerHTML = response.description;
+            })
+            .catch(error => {
+                console.error(`Cohort retrieval failed for ${cohortId}: ${error}`);
+                document.querySelector('.spinner-border').style.display = 'none';
+                document.getElementById('cohortModalLabel').innerHTML = 'Loading error';
+                document.getElementById('modal_body_text').innerHTML = '<ul class="list-group"><li class="list-group-item list-group-item-danger">Failed to load cohort definition.</li></ul>';
+            });
+        }
+    };
+    
+    cohortModal.init();
 </script>
 
 {% if user.is_authenticated %}
 <script>
-  document.addEventListener("DOMContentLoaded", () => {
-
-    const csrftoken = "{{ csrf_token }}";
-
-    // --- EDIT / SAVE ---
-    document.querySelectorAll(".edit-btn").forEach(btn => {
-        btn.addEventListener("click", e => {
-            const row = e.target.closest("tr");
-
-            row.querySelectorAll(".view").forEach(el => el.classList.add("d-none"));
-            row.querySelectorAll(".edit").forEach(el => el.classList.remove("d-none"));
-
-            row.querySelector(".save-btn").classList.remove("d-none");
-            e.target.classList.add("d-none");
-        });
-    });
-
-    document.querySelectorAll(".save-btn").forEach(btn => {
-        btn.addEventListener("click", e => {
-            const row = e.target.closest("tr");
-            const id = row.dataset.id;
-
-            fetch(`/middleware/api/models/${id}/update/`, {
-                method: "PATCH",
-                headers: {
-                    "X-CSRFToken": csrftoken,
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    target: row.querySelector(".target-input").value,
-                    outcome: row.querySelector(".outcome-input").value
-                })
-            })
-            .then(r => r.json())
-            .then(() => {
-                row.querySelector(".target-text .cohort-name").textContent =
-                    row.querySelector(".target-input").value;
-                row.querySelector(".outcome-text .cohort-name").textContent =
-                    row.querySelector(".outcome-input").value;
-
-                row.querySelectorAll(".view").forEach(el => el.classList.remove("d-none"));
-                row.querySelectorAll(".edit").forEach(el => el.classList.add("d-none"));
-
-                row.querySelector(".edit-btn").classList.remove("d-none");
-                row.querySelector(".save-btn").classList.add("d-none");
-            });
-        });
-    });
-
-   // --- DELETE / SELECT ALL (Unified Config-Driven for Both Models & Scenarios) ---
-    const confirmDeleteModal = new bootstrap.Modal(document.getElementById("confirmDeleteModal"));
-    const modelsListEl = document.getElementById("models-to-delete");
-    const confirmDeleteBtn = document.getElementById("confirm-delete-btn");
-
-    // Configuration for both models and scenarios
-    const deleteConfigs = {
-      models: {
-        checkboxSelector: ".row-check",
-        rowSelector: attr => `tr[data-id='${attr}']`,
-        nameGetter: row => row.querySelector(".analysis-id")?.textContent || row.dataset.id,
-        selectAllId: "select-all",
-        deleteButtonId: "delete-selected",
-        apiEndpoint: "/middleware/api/models/delete/",
-        shouldReload: true,
-        checkboxClass: "row-check"
-      },
-      scenarios: {
-        checkboxSelector: ".scenario-row-check",
-        rowSelector: attr => `tr[data-scenario-id='${attr}']`,
-        nameGetter: row => row.querySelector(".scenario-name-text")?.textContent || "Unnamed",
-        selectAllId: "select-all-scenarios",
-        deleteButtonId: "delete-selected-scenarios",
-        apiEndpoint: "/middleware/api/scenarios/delete/",
-        shouldReload: false,
-        checkboxClass: "scenario-row-check"
-      }
-    };
-
-    // Unified helper functions
-    function getSelectedCheckboxes(config) {
-      return Array.from(document.querySelectorAll(config.checkboxSelector + ":checked"));
+document.addEventListener("DOMContentLoaded", () => {
+  const csrftoken = "{{ csrf_token }}";
+  const confirmDeleteModal = new bootstrap.Modal(document.getElementById("confirmDeleteModal"));
+  const modelsListEl = document.getElementById("models-to-delete");
+  const deleteConfigs = {
+    models: {
+      checkboxSelector: ".row-check",
+      nameGetter: row => row.querySelector(".analysis-id")?.textContent || row.dataset.id,
+      selectAllId: "select-all",
+      deleteButtonId: "delete-selected",
+      apiEndpoint: "/middleware/api/models/delete/",
+      reloadUrl: window.location.pathname,
+      checkboxClass: "row-check"
+    },
+    scenarios: {
+      checkboxSelector: ".scenario-row-check",
+      nameGetter: 
+        row => row.querySelector(".scenario-base-estimator-text")?.textContent 
+        + " | " + row.querySelector(".scenario-target-text")?.textContent
+        + " | " + row.querySelector(".scenario-outcome-text")?.textContent
+        + " | " + row.querySelector(".scenario-tar-start-text")?.textContent
+        + " | " + row.querySelector(".scenario-tar-end-text")?.textContent
+        || "Unnamed",
+      selectAllId: "select-all-scenarios",
+      deleteButtonId: "delete-selected-scenarios",
+      apiEndpoint: "/middleware/api/scenarios/delete/",
+      reloadUrl: window.location.pathname + '?activeTab=scenarios-tab-pane',
+      checkboxClass: "scenario-row-check"
     }
+  };
 
-    function updateDeleteButtonState(config) {
-      const deleteBtn = document.getElementById(config.deleteButtonId);
-      deleteBtn.disabled = getSelectedCheckboxes(config).length === 0;
-    }
+  // === TAB MANAGEMENT ===
+  const params = new URLSearchParams(window.location.search);
+  const activeTabId = params.get('activeTab') || 'models-tab-pane';
+  const otherTabId = activeTabId === 'models-tab-pane' ? 'scenarios-tab-pane' : 'models-tab-pane';
+  
+  const activeBtn = document.querySelector(`[data-bs-target="#${activeTabId}"]`);
+  const activePane = document.getElementById(activeTabId);
+  const otherBtn = document.querySelector(`[data-bs-target="#${otherTabId}"]`);
+  const otherPane = document.getElementById(otherTabId);
+  
+  if (activeBtn && activePane) {
+    activeBtn.classList.add('active');
+    activePane.classList.add('active', 'show');
+  }
+  if (otherBtn && otherPane) {
+    otherBtn.classList.remove('active');
+    otherPane.classList.remove('active', 'show');
+  }
+  
+  if (params.has('activeTab')) window.history.replaceState({}, document.title, window.location.pathname);
 
-    function setupDeleteFunctionality(config) {
-      const selectAll = document.getElementById(config.selectAllId);
-      const deleteBtn = document.getElementById(config.deleteButtonId);
-
-      // Select All Checkbox
-      selectAll?.addEventListener("change", function() {
-        document.querySelectorAll(config.checkboxSelector).forEach(cb => cb.checked = this.checked);
-        updateDeleteButtonState(config);
-      });
-
-      // Individual Row Checkboxes
-      document.addEventListener("change", e => {
-        if (!e.target.classList.contains(config.checkboxClass)) return;
-        
-        const allCheckboxes = Array.from(document.querySelectorAll(config.checkboxSelector));
-        const checkedCheckboxes = allCheckboxes.filter(cb => cb.checked);
-        
-        if (selectAll) selectAll.checked = allCheckboxes.length === checkedCheckboxes.length;
-        updateDeleteButtonState(config);
-      });
-
-      // Delete Button Click
-      deleteBtn?.addEventListener("click", () => {
-        const selectedCheckboxes = getSelectedCheckboxes(config);
-        if (selectedCheckboxes.length === 0) return;
-
-        modelsListEl.innerHTML = "";
-        selectedCheckboxes.forEach(cb => {
-          const row = cb.closest("tr");
-          const name = config.nameGetter(row);
-          const li = document.createElement("li");
-          li.className = "list-group-item list-group-item-dark fw-semibold";
-          li.textContent = name;
-          modelsListEl.appendChild(li);
-        });
-
-        confirmDeleteModal.show();
-      });
-
-      // Initial state
-      updateDeleteButtonState(config);
-    }
-
-    // --- Confirm Delete Handler (Unified) ---
-    confirmDeleteBtn.addEventListener("click", () => {
-      const selectedModels = getSelectedCheckboxes(deleteConfigs.models);
-      const selectedScenarios = getSelectedCheckboxes(deleteConfigs.scenarios);
-
-      const handleDelete = (config, selectedCheckboxes) => {
-        const ids = selectedCheckboxes.map(cb => cb.value);
-
-        fetch(config.apiEndpoint, {
-          method: "POST",
-          headers: {
-            "X-CSRFToken": csrftoken,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({ ids })
+  // === EDIT/SAVE MODELS ===
+  document.addEventListener('click', e => {
+    if (e.target.matches('.edit-btn')) {
+      const row = e.target.closest('tr');
+      row.querySelectorAll('.view').forEach(el => el.classList.add('d-none'));
+      row.querySelectorAll('.edit').forEach(el => el.classList.remove('d-none'));
+      row.querySelector('.save-btn').classList.remove('d-none');
+      e.target.classList.add('d-none');
+    } else if (e.target.matches('.save-btn')) {
+      const row = e.target.closest('tr');
+      fetch(`/middleware/api/models/${row.dataset.id}/update/`, {
+        method: 'PATCH',
+        headers: { 'X-CSRFToken': csrftoken, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          target: row.querySelector('.target-input').value,
+          outcome: row.querySelector('.outcome-input').value
         })
-        .then(() => {
-          ids.forEach(id => {
-            const row = document.querySelector(config.rowSelector(id));
-            if (row) {
-              const cb = row.querySelector(config.checkboxSelector);
-              if (cb) cb.checked = false;
-              row.remove();
-            }
-          });
-
-          const selectAll = document.getElementById(config.selectAllId);
-          if (selectAll) selectAll.checked = false;
-          updateDeleteButtonState(config);
-          confirmDeleteModal.hide();
-          
-          if (config.shouldReload) location.reload();
-        });
-      };
-
-      if (selectedModels.length > 0) {
-        handleDelete(deleteConfigs.models, selectedModels);
-      } else if (selectedScenarios.length > 0) {
-        handleDelete(deleteConfigs.scenarios, selectedScenarios);
-      }
-    });
-
-    // Setup delete functionality for both models and scenarios
-    setupDeleteFunctionality(deleteConfigs.models);
-    setupDeleteFunctionality(deleteConfigs.scenarios);
-
-    // --- SCENARIOS EDIT/SAVE (Moved to same DOMContentLoaded) ---
-    let currentScenarioHasModel = false; // Store globally
-    
-    document.querySelectorAll(".edit-scenario-btn").forEach(btn => {
-      btn.addEventListener("click", e => {
-        e.preventDefault();
-        const scenarioId = btn.dataset.scenarioId;
-        const scenarioName = btn.dataset.scenarioName;
-        const scenarioDescription = btn.dataset.scenarioDescription;
-        const scenarioTarget = btn.dataset.scenarioTarget;
-        const scenarioOutcome = btn.dataset.scenarioOutcome;
-        const scenarioTarStart = btn.dataset.scenarioTarStart;
-        const scenarioTarEnd = btn.dataset.scenarioTarEnd;
-        const scenarioParent = btn.dataset.scenarioParent;
-        const hasModel = btn.dataset.scenarioHasModel === "true";
-        
-        // Store for use in save function
-        currentScenarioHasModel = hasModel;
-
-        // Populate modal fields
-        document.getElementById("scenarioId").value = scenarioId;
-        document.getElementById("scenarioName").value = scenarioName;
-        document.getElementById("scenarioDescription").value = scenarioDescription;
-        document.getElementById("scenarioTarget").value = scenarioTarget;
-        document.getElementById("scenarioOutcome").value = scenarioOutcome;
-        document.getElementById("scenarioTarStart").value = scenarioTarStart;
-        document.getElementById("scenarioTarEnd").value = scenarioTarEnd;
-        document.getElementById("scenarioParent").value = scenarioParent;
-
-        // Conditionally disable fields based on whether scenario has a model
-        const nameInput = document.getElementById("scenarioName");
-        const descriptionInput = document.getElementById("scenarioDescription");
-        const targetInput = document.getElementById("scenarioTarget");
-        const outcomeInput = document.getElementById("scenarioOutcome");
-        const tarStartInput = document.getElementById("scenarioTarStart");
-        const tarEndInput = document.getElementById("scenarioTarEnd");
-        const parentSelect = document.getElementById("scenarioParent");
-
-        if (hasModel) {
-          // If has model: only description and parent can be edited
-          nameInput.disabled = true;
-          targetInput.disabled = true;
-          outcomeInput.disabled = true;
-          tarStartInput.disabled = true;
-          tarEndInput.disabled = true;
-          
-          descriptionInput.disabled = false;
-          parentSelect.disabled = false;
-          
-          // Add visual feedback
-          nameInput.classList.add("bg-light");
-          targetInput.classList.add("bg-light");
-          outcomeInput.classList.add("bg-light");
-          tarStartInput.classList.add("bg-light");
-          tarEndInput.classList.add("bg-light");
-          
-          descriptionInput.classList.remove("bg-light");
-          parentSelect.classList.remove("bg-light");
-        } else {
-          // If no model: all fields can be edited
-          nameInput.disabled = false;
-          descriptionInput.disabled = false;
-          targetInput.disabled = false;
-          outcomeInput.disabled = false;
-          tarStartInput.disabled = false;
-          tarEndInput.disabled = false;
-          parentSelect.disabled = false;
-          
-          // Remove visual feedback from all fields
-          [nameInput, descriptionInput, targetInput, outcomeInput, tarStartInput, tarEndInput, parentSelect]
-            .forEach(field => field.classList.remove("bg-light"));
-        }
-      });
-    });
-
-    // --- SAVE SCENARIO FROM MODAL ---
-    document.getElementById("saveScenarioBtn").addEventListener("click", () => {
-      const scenarioId = document.getElementById("scenarioId").value;
-      
-      // Get values directly from input elements
-      const data = {};
-      
-      if (!currentScenarioHasModel) {
-        // If no model: send all fields that have values
-        data.name = document.getElementById("scenarioName").value || null;
-        data.target_cohort = document.getElementById("scenarioTarget").value || null;
-        data.outcome_cohort = document.getElementById("scenarioOutcome").value || null;
-        data.tar_start = document.getElementById("scenarioTarStart").value || null;
-        data.tar_end = document.getElementById("scenarioTarEnd").value || null;
-      }
-      
-      // Always send description and parent_scenario
-      data.description = document.getElementById("scenarioDescription").value || null;
-      data.parent_scenario = document.getElementById("scenarioParent").value || null;
-
-      fetch(`/middleware/api/scenarios/${scenarioId}/update/`, {
-        method: "PATCH",
-        headers: {
-          "X-CSRFToken": csrftoken,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(data)
-      })
-      .then(r => r.json())
-      .then(response => {
-        if (response.status === "updated") {
-          // Update table row
-          const row = document.querySelector(`tr[data-scenario-id='${scenarioId}']`);
-          if (row) {
-            // Get the edit button to update its data attributes
-            const editBtn = row.querySelector(".edit-scenario-btn");
-            
-            // Update model-editable fields only if no model
-            if (!currentScenarioHasModel) {
-              row.querySelector(".scenario-name-text").textContent = data.name || "—";
-              row.querySelector(".scenario-target-text").textContent = data.target_cohort;
-              row.querySelector(".scenario-outcome-text").textContent = data.outcome_cohort;
-              row.querySelector(".scenario-tar-start-text").textContent = data.tar_start;
-              row.querySelector(".scenario-tar-end-text").textContent = data.tar_end;
-              
-              // Update button data attributes for these fields
-              editBtn.dataset.scenarioName = data.name || "";
-              editBtn.dataset.scenarioTarget = data.target_cohort || "";
-              editBtn.dataset.scenarioOutcome = data.outcome_cohort || "";
-              editBtn.dataset.scenarioTarStart = data.tar_start || "";
-              editBtn.dataset.scenarioTarEnd = data.tar_end || "";
-            }
-            
-            // Always update parent scenario flag and button data attribute
-            const parentFlagEl = row.querySelector(".scenario-parent-flag");
-            parentFlagEl.innerHTML = ""; // Clear existing content
-              parentFlagEl.innerHTML = data.parent_scenario 
-              ? `<span class="status-pill success"><i class="bi bi-check-circle-fill me-1"></i>Yes</span>` 
-              : `<span class="status-pill danger"><i class="bi bi-x-circle-fill me-1"></i>No</span>`;
-            
-            // Update button data attributes for description and parent
-            editBtn.dataset.scenarioDescription = data.description || "";
-            editBtn.dataset.scenarioParent = data.parent_scenario || "";
-          }
-          // Close modal
-          bootstrap.Modal.getInstance(document.getElementById("editScenarioModal")).hide();
-        } else {
-          alert("Error updating scenario: " + response.message);
-        }
-      })
-      .catch(error => {
-        console.error("Error:", error);
-        alert("Error updating scenario");
-      });
-    });
-
-    const createScenarioModalEl = document.getElementById("createScenarioModal");
-    if (createScenarioModalEl) {
-      const resetCreateScenarioForm = () => {
-        const form = document.getElementById("createScenarioForm");
-        if (form) {
-          form.reset();
-        }
-
-        const parentSelect = document.getElementById("createScenarioParent");
-        if (parentSelect) {
-          parentSelect.value = "";
-        }
-      };
-
-      createScenarioModalEl.addEventListener("show.bs.modal", resetCreateScenarioForm);
-      createScenarioModalEl.addEventListener("hidden.bs.modal", resetCreateScenarioForm);
+      }).then(() => location.reload());
     }
-
-    // --- CREATE SCENARIO FROM MODAL ---
-    document.getElementById("createScenarioBtn").addEventListener("click", () => {
-      const useCaseId = "{{ use_case_id }}";
-      
-      if (!useCaseId) {
-        alert("Error: Use case ID not found");
-        return;
-      }
-
-      // Get values from create form
-      const data = {
-        name: document.getElementById("createScenarioName").value || null,
-        description: document.getElementById("createScenarioDescription").value || "",
-        target_cohort: document.getElementById("createScenarioTarget").value,
-        outcome_cohort: document.getElementById("createScenarioOutcome").value,
-        tar_start: document.getElementById("createScenarioTarStart").value,
-        tar_end: document.getElementById("createScenarioTarEnd").value,
-        parent_scenario: document.getElementById("createScenarioParent").value || null,
-        use_case_id: useCaseId
-      };
-
-      // Validate required fields
-      if (!data.target_cohort || !data.outcome_cohort || !data.tar_start || !data.tar_end) {
-        alert("Please fill in all required fields");
-        return;
-      }
-
-      fetch(`/middleware/api/scenarios/create/`, {
-        method: "POST",
-        headers: {
-          "X-CSRFToken": csrftoken,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(data)
-      })
-      .then(r => r.json())
-      .then(response => {
-        if (response.status === "created") {
-          // Refresh the page to display the newly created scenario
-          location.reload();
-        } else {
-          alert("Error creating scenario: " + (response.error || "Unknown error"));
-        }
-      })
-      .catch(error => {
-        console.error("Error:", error);
-        alert("Error creating scenario");
-      });
-    });
-
-    // --- Initial state handled by setupDeleteFunctionality() above ---
   });
+
+  // === UNIFIED DELETE/SELECT FUNCTIONALITY ===
+  const getSelectedCheckboxes = config => Array.from(document.querySelectorAll(config.checkboxSelector + ':checked'));
+  const updateDeleteButtonState = config => {
+    const btn = document.getElementById(config.deleteButtonId);
+    btn.disabled = getSelectedCheckboxes(config).length === 0;
+  };
+
+  Object.values(deleteConfigs).forEach(config => {
+    const selectAll = document.getElementById(config.selectAllId);
+    const deleteBtn = document.getElementById(config.deleteButtonId);
+    
+    selectAll?.addEventListener('change', function() {
+      document.querySelectorAll(config.checkboxSelector).forEach(cb => cb.checked = this.checked);
+      updateDeleteButtonState(config);
+    });
+    
+    document.addEventListener('change', e => {
+      if (e.target.classList.contains(config.checkboxClass)) {
+        const allCheckboxes = Array.from(document.querySelectorAll(config.checkboxSelector));
+        if (selectAll) selectAll.checked = allCheckboxes.every(cb => cb.checked);
+        updateDeleteButtonState(config);
+      }
+    });
+    
+    deleteBtn?.addEventListener('click', () => {
+      const selected = getSelectedCheckboxes(config);
+      if (selected.length === 0) return;
+      modelsListEl.innerHTML = '';
+      selected.forEach(cb => {
+        const li = document.createElement('li');
+        li.className = 'list-group-item list-group-item-dark fw-semibold';
+        li.textContent = config.nameGetter(cb.closest('tr'));
+        modelsListEl.appendChild(li);
+      });
+      confirmDeleteModal.config = config;
+      confirmDeleteModal.show();
+    });
+    
+    updateDeleteButtonState(config);
+  });
+
+  document.getElementById('confirm-delete-btn').addEventListener('click', () => {
+    const config = confirmDeleteModal.config || deleteConfigs.models;
+    const selected = getSelectedCheckboxes(config);
+    if (selected.length === 0) return;
+    
+    fetch(config.apiEndpoint, {
+      method: 'POST',
+      headers: { 'X-CSRFToken': csrftoken, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids: selected.map(cb => cb.value) })
+    }).then(() => {
+      confirmDeleteModal.hide();
+      window.location.href = config.reloadUrl;
+    });
+  });
+
+  // === SCENARIO EDIT/SAVE ===
+  const getFieldValue = id => document.getElementById(id)?.value || null;
+  const setFieldValue = (id, value) => { const el = document.getElementById(id); if (el) el.value = value; };
+  const editScenarioModal = new bootstrap.Modal(document.getElementById('editScenarioModal'));
+  
+  // Close button handler for edit modal
+  document.querySelector('#editScenarioModal .btn-close')?.addEventListener('click', () => {
+    editScenarioModal.hide();
+  });
+  
+  const toggleScenarioFields = () => {
+    const baseEstimatorValue = getFieldValue('scenarioBaseEstimator');
+    const hasBaseEstimator = baseEstimatorValue && baseEstimatorValue.trim() !== '';
+    
+    const fieldConfig = {
+      scenarioBaseEstimator: { disabled: true },
+      scenarioTarget: { disabled: hasBaseEstimator },
+      scenarioOutcome: { disabled: hasBaseEstimator },
+      scenarioTarStart: { disabled: hasBaseEstimator },
+      scenarioTarEnd: { disabled: hasBaseEstimator },
+      scenarioDescription: { disabled: false },
+      scenarioParent: { disabled: false }
+    };
+    
+    Object.entries(fieldConfig).forEach(([id, config]) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.disabled = config.disabled;
+        el.classList.toggle('bg-light', config.disabled);
+      }
+    });
+  };
+
+  document.addEventListener('click', e => {
+    if (e.target.matches('.edit-scenario-btn')) {
+      const btn = e.target;
+      ['scenarioId', 'scenarioBaseEstimator', 'scenarioDescription', 'scenarioTarget', 'scenarioOutcome', 'scenarioTarStart', 'scenarioTarEnd', 'scenarioParent'].forEach(id => {
+        setFieldValue(id, btn.dataset[id] || '');
+      });
+      toggleScenarioFields();
+      editScenarioModal.show();
+    }
+  });
+
+  document.getElementById('saveScenarioBtn').addEventListener('click', () => {
+    const baseEstimatorValue = getFieldValue('scenarioBaseEstimator');
+    const hasBaseEstimator = baseEstimatorValue && baseEstimatorValue.trim() !== '';
+    
+    const data = {
+      description: getFieldValue('scenarioDescription'),
+      parent_scenario: getFieldValue('scenarioParent')
+    };
+    
+    if (!hasBaseEstimator) {
+      data.target_cohort = getFieldValue('scenarioTarget');
+      data.outcome_cohort = getFieldValue('scenarioOutcome');
+      data.tar_start = getFieldValue('scenarioTarStart');
+      data.tar_end = getFieldValue('scenarioTarEnd');
+    }
+    
+    fetch(`/middleware/api/scenarios/${getFieldValue('scenarioId')}/update/`, {
+      method: 'PATCH',
+      headers: { 'X-CSRFToken': csrftoken, 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    }).then(r => r.json()).then(response => {
+      window.location.href = window.location.pathname + '?activeTab=scenarios-tab-pane';
+    });
+  });
+
+  // === CREATE SCENARIO ===
+  const resetScenarioForm = () => {
+    const form = document.getElementById('createScenarioForm');
+    if (form) form.reset();
+    const parentSelect = document.getElementById('createScenarioParent');
+    if (parentSelect) parentSelect.value = '';
+  };
+
+  const createScenarioModal = document.getElementById('createScenarioModal');
+  if (createScenarioModal) {
+    createScenarioModal.addEventListener('show.bs.modal', resetScenarioForm);
+    createScenarioModal.addEventListener('hidden.bs.modal', resetScenarioForm);
+  }
+
+  document.getElementById('createScenarioBtn').addEventListener('click', () => {
+    const useCaseId = "{{ use_case_id }}";
+    const requiredFields = ['createScenarioTarget', 'createScenarioOutcome', 'createScenarioTarStart', 'createScenarioTarEnd'];
+    
+    if (!requiredFields.every(id => getFieldValue(id))) {
+      alert('Please fill in all required fields');
+      return;
+    }
+    
+    const data = {
+      description: getFieldValue('createScenarioDescription') || '',
+      target_cohort: getFieldValue('createScenarioTarget'),
+      outcome_cohort: getFieldValue('createScenarioOutcome'),
+      tar_start: getFieldValue('createScenarioTarStart'),
+      tar_end: getFieldValue('createScenarioTarEnd'),
+      parent_scenario: getFieldValue('createScenarioParent'),
+      use_case_id: useCaseId
+    };
+    
+    fetch('/middleware/api/scenarios/create/', {
+      method: 'POST',
+      headers: { 'X-CSRFToken': csrftoken, 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    }).then(r => r.json()).then(response => {
+      window.location.href = window.location.pathname + '?activeTab=scenarios-tab-pane';
+    });
+  });
+});
 </script>
 {% endif %}
 
