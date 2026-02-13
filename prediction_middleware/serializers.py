@@ -142,6 +142,12 @@ class UseCaseDetailSerializer(serializers.ModelSerializer):
             seen_combos.add(key)
             
             tar = scenario.tar_end
+            # if scenario is in AUTH use case then 
+            # set tar as short term if tar >1825 
+            # set tart as long term if tar <= 1825
+            if obj.use_case_owner== "AUTH":
+                tar = "long term" if int(tar) > 1825 else "short term"
+            
             grouped.setdefault(tar, []).append(
                 ScenarioTreeSerializer(scenario, context=self.context).data
             )

@@ -1,13 +1,16 @@
 <div class="card border-0 shadow-sm rounded-4 p-3 mb-3">
-  <div class="d-flex justify-content-end mb-2">
+  <div class="d-flex justify-content-end gap-2 mb-2">
     {% if user.is_authenticated %}
+    <button id="create-scenario-btn" class="btn btn-sm btn-outline-primary rounded-pill px-3 shadow-sm" title="Create New Scenario" data-bs-toggle="modal" data-bs-target="#createScenarioModal">
+      <i class="bi bi-plus-circle me-1"></i> Create Scenario
+    </button>
     <button id="delete-selected-scenarios" class="btn btn-sm btn-outline-danger rounded-pill px-3 shadow-sm" title="Delete Selected Scenarios">
       <i class="bi bi-trash me-1"></i> Delete Selected
     </button>
     {% endif %}
   </div>
   <div class="table-responsive rounded-3 overflow-auto">
-    <table class="table table-hover align-middle mb-0 custom-table-hover">
+    <table id="scenarios-table" class="table table-hover align-middle mb-0 custom-table-hover">
       <thead>
         <tr>
           {% if user.is_authenticated %}
@@ -97,9 +100,9 @@
         </tr>
         {% empty %}
             {% if user.is_authenticated %} 
-            <tr><td colspan="10" class="text-center">No scenarios available.</td></tr> 
+            <tr id="no-scenarios-msg"><td colspan="10" class="text-center">No scenarios available.</td></tr> 
             {% else %} 
-            <tr><td colspan="8" class="text-center">No scenarios available.</td></tr> 
+            <tr id="no-scenarios-msg"><td colspan="8" class="text-center">No scenarios available.</td></tr> 
             {% endif %}
         {% endfor %}
       </tbody>
@@ -111,9 +114,9 @@
 <div class="modal fade" id="editScenarioModal" tabindex="-1" aria-labelledby="editScenarioModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-lg rounded-4">
     <div class="modal-content rounded-4">
-      <div class="modal-header border-2 border-bottom border-primary rounded-top-4">
-        <h4 class="modal-title text-primary" id="editScenarioModalLabel">Edit Scenario</h4>
-        <button type="button" class="btn-close btn-primary" data-bs-dismiss="modal" aria-label="Close"></button>
+      <div class="modal-header border-2 border-bottom border-secondary rounded-top-4">
+        <h4 class="modal-title text-secondary" id="editScenarioModalLabel">Edit Scenario</h4>
+        <button type="button" class="btn-close btn-secondary" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body" style="background: #f8f9fa;">
         <form id="editScenarioForm">
@@ -173,7 +176,79 @@
       </div>
       <div class="modal-footer rounded-bottom-4" style="background: #f8f9fa;">
         <button type="button" class="btn btn-dark px-3 rounded-5 shadow-sm" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" id="saveScenarioBtn" class="btn btn-primary px-3 rounded-5 shadow-sm">Save Changes</button>
+        <button type="button" id="saveScenarioBtn" class="btn btn-secondary px-3 rounded-5 shadow-sm">Save Changes</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Create Scenario Modal -->
+<div class="modal fade" id="createScenarioModal" tabindex="-1" aria-labelledby="createScenarioModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg rounded-4">
+    <div class="modal-content rounded-4">
+      <div class="modal-header border-2 border-bottom border-primary rounded-top-4">
+        <h4 class="modal-title text-primary" id="createScenarioModalLabel">Create New Scenario</h4>
+        <button type="button" class="btn-close btn-primary" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" style="background: #f8f9fa;">
+        <form id="createScenarioForm" autocomplete="off">
+          <div class="mb-3">
+            <label for="createScenarioName" class="form-label fw-semibold">Name</label>
+            <input type="text" class="form-control rounded-3" id="createScenarioName" name="name">
+          </div>
+
+          <div class="mb-3">
+            <label for="createScenarioDescription" class="form-label fw-semibold">Description</label>
+            <textarea class="form-control rounded-3" id="createScenarioDescription" name="description" rows="3"></textarea>
+          </div>
+
+          <div class="row">
+            <div class="col-md-6">
+              <div class="mb-3">
+                <label for="createScenarioTarget" class="form-label fw-semibold">Target Cohort *</label>
+                <input type="text" class="form-control rounded-3" id="createScenarioTarget" name="target_cohort" required>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="mb-3">
+                <label for="createScenarioOutcome" class="form-label fw-semibold">Outcome Cohort *</label>
+                <input type="text" class="form-control rounded-3" id="createScenarioOutcome" name="outcome_cohort" required>
+              </div>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-md-6">
+              <div class="mb-3">
+                <label for="createScenarioTarStart" class="form-label fw-semibold">TAR Start (days) *</label>
+                <input type="number" class="form-control rounded-3" id="createScenarioTarStart" name="tar_start" required>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="mb-3">
+                <label for="createScenarioTarEnd" class="form-label fw-semibold">TAR End (days) *</label>
+                <input type="number" class="form-control rounded-3" id="createScenarioTarEnd" name="tar_end" required>
+              </div>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="createScenarioParent" class="form-label fw-semibold">Parent Scenario</label>
+            <select class="form-select rounded-3" id="createScenarioParent" name="parent_scenario">
+              <option value="">— None —</option>
+
+              {% for parent_scenario in scenarios %}
+                <option value="{{ parent_scenario.id }}">{{ parent_scenario.name|default:"Unnamed" }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <input type="hidden" id="createScenarioUseCaseId" name="use_case_id">
+        </form>
+      </div>
+      <div class="modal-footer rounded-bottom-4" style="background: #f8f9fa;">
+        <button type="button" class="btn btn-dark px-3 rounded-5 shadow-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" id="createScenarioBtn" class="btn btn-primary text-white px-3 rounded-5 shadow-sm">Create Scenario</button>
       </div>
     </div>
   </div>

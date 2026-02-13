@@ -148,7 +148,12 @@ class Scenario(models.Model):
         if self.name:
             return self.name
         else:
-            return f'{self.target_cohort} and {self.outcome_cohort} for TAR: {self.tar}'
+            if not self.plp_model:
+                self.name = f'none | {self.target_cohort} and {self.outcome_cohort} for TAR: index date + {self.tar_start} | index date + {self.tar_end}'
+            else:
+                self.name = f'{self.plp_model.base_estimator} | {self.target_cohort} and {self.outcome_cohort} for TAR: index date + {self.tar_start} | index date + {self.tar_end}'
+            self.save(update_fields=["name"])
+            return self.name
         
     def clean(self):
         # Ensure the parent scenario has same outcome_cohort and TAR
