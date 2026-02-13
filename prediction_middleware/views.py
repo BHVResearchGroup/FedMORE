@@ -93,10 +93,12 @@ def use_case_models(request, use_case_owner):
 
 
         scenarios = use_case.scenarios.all().select_related('plp_model').prefetch_related('use_case').order_by('plp_model__analysis_folder_name')
+        for scenario in scenarios:
+            print(scenario.plp_model.analysis_folder_name if scenario.plp_model else "No model")  # Debug print to check if plp_model is correctly prefetched
 
         context = {
             "models": use_case_detail["available_models"],
-            "scenarios": scenarios,
+            "scenarios": scenarios.order_by('plp_model__analysis_folder_name'),
             "time_at_risks": use_case_detail["time_at_risks"],
             "datasource": use_case_detail["available_models"][0]["datasource"] if use_case_detail["available_models"] else None,
             "use_case_owner": use_case_owner,
