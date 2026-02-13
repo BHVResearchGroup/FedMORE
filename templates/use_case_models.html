@@ -295,6 +295,11 @@ document.addEventListener("DOMContentLoaded", () => {
         modelsListEl.appendChild(li);
       });
       confirmDeleteModal.config = config;
+      
+      // Update modal text based on deletion type
+      const itemType = config === deleteConfigs.scenarios ? 'scenario(s)' : 'model(s)';
+      document.getElementById('items-to-delete').textContent = `The following ${itemType} will be deleted:`;
+      
       confirmDeleteModal.show();
     });
     
