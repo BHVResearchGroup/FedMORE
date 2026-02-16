@@ -30,6 +30,11 @@
       border-radius: 999px;
       font-weight: 600;
       font-size: 0.85rem;
+      transition: transform .12s ease, box-shadow .12s ease;
+    }
+    .status-pill:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 10px rgba(0,0,0,0.08);
     }
 
     .status-pill.success{
@@ -43,6 +48,16 @@
     }
     #create-scenario-btn:hover {
       color: #fff !important;
+    }
+    .tooltip .tooltip-inner {
+        background: rgba(255,255,255,1) !important;
+        color: #212529;
+        border-radius: 1rem;
+        padding: 8px 14px;
+        font-weight: 500;
+        box-shadow: 0 8px 18px rgba(0,0,0,0.12);
+        border: 1px solid rgba(0,0,0,0.06);
+        backdrop-filter: blur(6px);
     }
 </style>
 <link rel="stylesheet" href="{% static 'css/review-tabs.css' %}">
@@ -143,50 +158,60 @@
 
 {% block script %}
 <script>
-    // === COHORT MODAL HANDLER ===
-    const cohortModal = {
-        init: () => {
-            document.addEventListener('click', e => {
-                if (e.target.matches('.bi-box-arrow-up-right')) {
-                    const cohortId = e.target.closest('td').getAttribute('cohort_id');
-                    console.log(`Loading cohort definition for cohort ID: ${cohortId}`);
-                    cohortModal.load(cohortId);
-                }
-            });
-            
-            document.getElementById('cohort_modal').addEventListener('hidden.bs.modal', () => {
-                document.querySelector('.spinner-border').style.display = '';
-                ['cohortModalLabel', 'modal_body_text', 'modal_body_description'].forEach(id => {
-                    document.getElementById(id).innerHTML = '';
-                });
-            });
-        },
-        load: (cohortId) => {
-            const credentials = btoa("{{ CERTH_API_USER }}:{{ CERTH_API_PASS }}");
-            const url = "{% url 'prediction_middleware:webapi-cohort-definition' 'cohort_id' %}".replace('cohort_id', cohortId);
-            
-            fetch(url, { headers: { 'Authorization': `Basic ${credentials}` } })
-            .then(r => r.json())
-            .then(response => {
-                document.querySelector('.spinner-border').style.display = 'none';
-                document.getElementById('cohortModalLabel').innerHTML = response.name;
-                document.getElementById('modal_body_text').innerHTML = response.cohort_definition;
-                document.getElementById('modal_body_description').innerHTML = response.description;
-            })
-            .catch(error => {
-                console.error(`Cohort retrieval failed for ${cohortId}: ${error}`);
-                document.querySelector('.spinner-border').style.display = 'none';
-                document.getElementById('cohortModalLabel').innerHTML = 'Loading error';
-                document.getElementById('modal_body_text').innerHTML = '<ul class="list-group"><li class="list-group-item list-group-item-danger">Failed to load cohort definition.</li></ul>';
-            });
-        }
-    };
-    
-    cohortModal.init();
+  // === COHORT MODAL HANDLER ===
+  const cohortModal = {
+      init: () => {
+          document.addEventListener('click', e => {
+              if (e.target.matches('.bi-box-arrow-up-right')) {
+                  const cohortId = e.target.closest('td').getAttribute('cohort_id');
+                  console.log(`Loading cohort definition for cohort ID: ${cohortId}`);
+                  cohortModal.load(cohortId);
+              }
+          });
+          
+          document.getElementById('cohort_modal').addEventListener('hidden.bs.modal', () => {
+              document.querySelector('.spinner-border').style.display = '';
+              ['cohortModalLabel', 'modal_body_text', 'modal_body_description'].forEach(id => {
+                  document.getElementById(id).innerHTML = '';
+              });
+          });
+      },
+      load: (cohortId) => {
+          const credentials = btoa("{{ CERTH_API_USER }}:{{ CERTH_API_PASS }}");
+          const url = "{% url 'prediction_middleware:webapi-cohort-definition' 'cohort_id' %}".replace('cohort_id', cohortId);
+          
+          fetch(url, { headers: { 'Authorization': `Basic ${credentials}` } })
+          .then(r => r.json())
+          .then(response => {
+              document.querySelector('.spinner-border').style.display = 'none';
+              document.getElementById('cohortModalLabel').innerHTML = response.name;
+              document.getElementById('modal_body_text').innerHTML = response.cohort_definition;
+              document.getElementById('modal_body_description').innerHTML = response.description;
+          })
+          .catch(error => {
+              console.error(`Cohort retrieval failed for ${cohortId}: ${error}`);
+              document.querySelector('.spinner-border').style.display = 'none';
+              document.getElementById('cohortModalLabel').innerHTML = 'Loading error';
+              document.getElementById('modal_body_text').innerHTML = '<ul class="list-group"><li class="list-group-item list-group-item-danger">Failed to load cohort definition.</li></ul>';
+          });
+      }
+  };
+  
+  cohortModal.init();    
 </script>
 
 {% if user.is_authenticated %}
 <script>
+document.addEventListener("DOMContentLoaded", function () {
+    const tooltipTriggerList = [].slice.call(
+        document.querySelectorAll('.status-pill[data-bs-toggle="tooltip"]')
+    );
+
+    tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+});
+
 document.addEventListener("DOMContentLoaded", () => {
   const csrftoken = "{{ csrf_token }}";
   const confirmDeleteModal = new bootstrap.Modal(document.getElementById("confirmDeleteModal"));
