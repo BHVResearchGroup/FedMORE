@@ -160,7 +160,7 @@ class UseCaseDetailSerializer(serializers.ModelSerializer):
     def get_available_models(self, obj):
         full_plp = self.context.get("full_plp", False)
         # Get all scenarios with a PLPModel
-        scenarios_with_model = obj.scenarios.filter(plp_model__isnull=False).select_related("plp_model")
+        scenarios_with_model = obj.scenarios.filter(plp_model__isnull=False).select_related("plp_model").order_by('plp_model__analysis_folder_name')
 
         models = [s.plp_model for s in scenarios_with_model]
 

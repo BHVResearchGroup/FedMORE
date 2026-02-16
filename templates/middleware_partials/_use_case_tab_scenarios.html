@@ -1,5 +1,5 @@
 <div class="card border-0 shadow-sm rounded-4 p-3 mb-3">
-  <div class="d-flex justify-content-end gap-2 mb-2">
+  <div class="d-flex justify-content-end flex-wrap gap-2 mb-2">
     {% if user.is_authenticated %}
     <button id="create-scenario-btn" class="btn btn-sm btn-outline-primary rounded-pill px-3 shadow-sm" title="Create New Scenario" data-bs-toggle="modal" data-bs-target="#createScenarioModal">
       <i class="bi bi-plus-circle me-1"></i> Create Scenario
@@ -21,12 +21,11 @@
           </th>
           {% endif %}
           <th class="bg-primary bg-opacity-10 text-primary">#</th>
-          <th class="bg-primary bg-opacity-10 text-primary">Name</th>
+          <th class="bg-primary bg-opacity-10 text-primary">Base Estimator</th>
           <th class="bg-primary bg-opacity-10 text-primary">Target Cohort</th>
           <th class="bg-primary bg-opacity-10 text-primary">Outcome Cohort</th>
           <th class="bg-primary bg-opacity-10 text-primary">TAR Start</th>
           <th class="bg-primary bg-opacity-10 text-primary">TAR End</th>
-          <th class="bg-primary bg-opacity-10 text-primary">Has Model</th>
           <th class="bg-primary bg-opacity-10 text-primary">Has Parent</th>
           {% if user.is_authenticated %}
           <th class="bg-primary bg-opacity-10 text-primary">Actions</th>
@@ -47,8 +46,8 @@
           {% endif %}
           <td style="min-width: fit-content !important;">{{ forloop.counter }}</td>
           <td>
-            <span class="scenario-name-text fw-semibold text-primary">
-              {{ scenario.name|default:"—" }}
+            <span class="scenario-base-estimator-text fw-semibold text-primary">
+              {{ scenario.plp_model.base_estimator|default:"none" }}
             </span>
           </td>
           <td>
@@ -63,15 +62,7 @@
           <td>
             <span class="scenario-tar-end-text">{{ scenario.tar_end }}</span>
           </td>
-          <td class="text-center">
-            {% if scenario.plp_model %}
-                <span class="status-pill success"><i class="bi bi-check-circle-fill me-1"></i>Yes</span>
-            {% else %}
-                <span class="status-pill danger"><i class="bi bi-x-circle-fill me-1"></i>No</span>
-            {% endif %}
-            </td>
-
-            <td class="text-center scenario-parent-flag">
+          <td class="text-center scenario-parent-flag">
             {% if scenario.parent_scenario %}
                 <span class="status-pill success"><i class="bi bi-check-circle-fill me-1"></i>Yes</span>
             {% else %}
@@ -83,7 +74,7 @@
             <button class="btn btn-sm btn-outline-secondary edit-scenario-btn rounded-5 px-3 shadow-sm" 
                     title="Edit" 
                     data-scenario-id="{{ scenario.id }}"
-                    data-scenario-name="{{ scenario.name|default:'' }}"
+                    data-scenario-base-estimator="{{ scenario.plp_model.base_estimator|default:'' }}"
                     data-scenario-description="{{ scenario.description|default:'' }}"
                     data-scenario-target="{{ scenario.target_cohort }}"
                     data-scenario-outcome="{{ scenario.outcome_cohort }}"
@@ -100,9 +91,9 @@
         </tr>
         {% empty %}
             {% if user.is_authenticated %} 
-            <tr id="no-scenarios-msg"><td colspan="10" class="text-center">No scenarios available.</td></tr> 
+            <tr id="no-scenarios-msg"><td colspan="9" class="text-center">No scenarios available.</td></tr> 
             {% else %} 
-            <tr id="no-scenarios-msg"><td colspan="8" class="text-center">No scenarios available.</td></tr> 
+            <tr id="no-scenarios-msg"><td colspan="7" class="text-center">No scenarios available.</td></tr> 
             {% endif %}
         {% endfor %}
       </tbody>
@@ -123,8 +114,8 @@
           <input type="hidden" id="scenarioId" name="scenario_id">
           
           <div class="mb-3">
-            <label for="scenarioName" class="form-label fw-semibold">Name</label>
-            <input type="text" class="form-control rounded-3" id="scenarioName" name="name">
+            <label for="scenarioBaseEstimator" class="form-label fw-semibold">Base Estimator</label>
+            <input type="text" class="form-control rounded-3" id="scenarioBaseEstimator" name="base_estimator">
           </div>
 
           <div class="mb-3">
@@ -192,11 +183,6 @@
       </div>
       <div class="modal-body" style="background: #f8f9fa;">
         <form id="createScenarioForm" autocomplete="off">
-          <div class="mb-3">
-            <label for="createScenarioName" class="form-label fw-semibold">Name</label>
-            <input type="text" class="form-control rounded-3" id="createScenarioName" name="name">
-          </div>
-
           <div class="mb-3">
             <label for="createScenarioDescription" class="form-label fw-semibold">Description</label>
             <textarea class="form-control rounded-3" id="createScenarioDescription" name="description" rows="3"></textarea>

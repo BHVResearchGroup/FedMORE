@@ -307,7 +307,6 @@ class ScenarioViewset(viewsets.ViewSet):
         has_model = scenario.plp_model is not None
 
         # Get fields from request
-        name = request.data.get("name")
         description = request.data.get("description")
         target_cohort = request.data.get("target_cohort")
         outcome_cohort = request.data.get("outcome_cohort")
@@ -316,7 +315,6 @@ class ScenarioViewset(viewsets.ViewSet):
         parent_scenario_id = request.data.get("parent_scenario")
 
         if not has_model:
-            scenario.name = name if name else scenario.name # allow name update but only if it has a value, otherwise keep old name
             scenario.target_cohort = target_cohort if target_cohort else scenario.target_cohort
             scenario.outcome_cohort = outcome_cohort if outcome_cohort else scenario.outcome_cohort
             scenario.tar_start = int(tar_start) if tar_start else scenario.tar_start
@@ -345,7 +343,7 @@ class ScenarioViewset(viewsets.ViewSet):
 
     def create_scenario(self, request):
         # Get fields from request
-        name = request.data.get("name")
+        # Note: base_estimator is NOT settable here - it comes from plp_model.base_estimator
         description = request.data.get("description", "")
         target_cohort = request.data.get("target_cohort")
         outcome_cohort = request.data.get("outcome_cohort")
@@ -375,9 +373,9 @@ class ScenarioViewset(viewsets.ViewSet):
         except UseCase.DoesNotExist:
             return Response({'error': 'Use case not found'}, status=status.HTTP_404_NOT_FOUND)
 
-        # Create the new scenario
+        # Create the new scenario (name will be auto-generated on save)
         scenario = Scenario(
-            name=name,
+            name=None,  # Will be set by Scenario.save() based on plp_model
             description=description,
             target_cohort=target_cohort,
             outcome_cohort=outcome_cohort,
