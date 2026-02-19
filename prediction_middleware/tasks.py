@@ -163,10 +163,11 @@ def get_prediction(self, zip_path, model_pk):
             data = json.load(file)
         patient_id = data[0]["subjectId"]
         score = data[0]["score"]
+        optimal_threshold = data[0]["optimal_threshold"]
     except Exception as e:
         return {"error": f"Failed to read results.json: {str(e)}"}   
 
-    return {"patient_id":patient_id, "score":score}
+    return {"patient_id":patient_id, "score":score, "optimal_threshold": optimal_threshold}
 
 
 # # finish the task

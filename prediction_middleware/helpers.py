@@ -331,7 +331,14 @@ def prepare_plp_prediction_script(task_id, model_pk):
             f"plpModel <- loadPlpModel('{model_path}')",
             r_script
         )
-        # 6. Save modified script
+        # 6. Update PLP model path
+        run_plp_path = os.path.join(model.analysis_folder_name, 'plpResult', 'runPlp.rds')
+        r_script = re.sub(
+            r"runPLP\s*<-\s*readRDS\(['\"].*?['\"]\)",
+            f"runPLP <- readRDS('{run_plp_path}')",
+            r_script
+        )
+        # 7. Save modified script
         with open(script_path, 'w', encoding='utf-8') as f:
             f.write(r_script)
 

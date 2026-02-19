@@ -2,6 +2,18 @@ library(PatientLevelPrediction)
 working_dir <- '/home/ohdsi/media/plpData/{task.id}/'
 setwd(working_dir)
 plpModel <- loadPlpModel('{analysis_id}/plpResult/model')
+###############################
+runPLP <- readRDS("{analysis_id}}/plpResult/runPlp.rds")
+thresholdSummary <- runPLP$performanceEvaluation$thresholdSummary
+# keep only Test rows (important!)
+testSummary <- subset(thresholdSummary, evaluation == "Test")
+
+# find row with maximum F1
+bestRow <- testSummary[which.max(testSummary$f1Score), ]
+
+optimal_threshold <- bestRow$predictionThreshold
+optimal_f1 <- bestRow$f1Score
+###############################
 plpData <- loadPlpData('features/plpData')
 patient <- readRDS("features/patient.rds")
 result_json_path <- "results.json"
@@ -25,6 +37,7 @@ if (nrow(patient) == 0) {
   )
 
   score <- prediction$value
+  patient$optimal_threshold <- optimal_threshold
   
   if (!is.numeric(score)) {
     score <- "Error"
@@ -33,7 +46,7 @@ if (nrow(patient) == 0) {
   patient$score <- score
   df <- as.data.frame(patient)
 
-  json_data <- df[, c("subjectId", "score")]
+  json_data <- df[, c("subjectId", "score", "optimal_threshold")]
 
   jsonlite::write_json(json_data, result_json_path, pretty = TRUE, auto_unbox = TRUE)
 }
