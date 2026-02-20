@@ -331,7 +331,14 @@ def prepare_plp_prediction_script(task_id, model_pk):
             f"plpModel <- loadPlpModel('{model_path}')",
             r_script
         )
-        # 6. Save modified script
+        # 6. Update PLP model path
+        run_plp_path = os.path.join(model.analysis_folder_name, 'plpResult', 'runPlp.rds')
+        r_script = re.sub(
+            r"runPLP\s*<-\s*readRDS\(['\"].*?['\"]\)",
+            f"runPLP <- readRDS('{run_plp_path}')",
+            r_script
+        )
+        # 7. Save modified script
         with open(script_path, 'w', encoding='utf-8') as f:
             f.write(r_script)
 
@@ -340,6 +347,35 @@ def prepare_plp_prediction_script(task_id, model_pk):
         return {"error": f"PLPModel with id {model_pk} not found"}
     except Exception as e:
         return {"error": f"Unexpected error: {str(e)}"}
+
+def _to_probability(value):
+    probability = float(value)
+    return min(max(probability, 0.0), 1.0)
+
+def _normalized_risk_position(score, optimal_threshold):
+    score_value = _to_probability(score)
+    threshold_value = _to_probability(optimal_threshold)
+
+    if score_value >= threshold_value:
+        scale = max(1.0 - threshold_value, 1e-12)
+        return (score_value - threshold_value) / scale # 0 → +1
+
+    scale = max(threshold_value, 1e-12)
+    return (score_value - threshold_value) / scale # -1 → 0
+
+def _risk_class_from_score(score, optimal_threshold):
+    relative_position = _normalized_risk_position(score, optimal_threshold)
+    print(f"Relative position of score to threshold: {relative_position}")
+
+    if relative_position <= -0.75:
+        return "very low risk", round(relative_position, 4)
+    if relative_position <= -0.25:
+        return "low risk", round(relative_position, 4)
+    if relative_position < 0.25:
+        return "moderate risk", round(relative_position, 4)
+    if relative_position < 0.75:
+        return "high risk", round(relative_position, 4)
+    return "very high risk", round(relative_position, 4)
 
 
 ### Use in review_submission_analysis from arachne_client.py ###

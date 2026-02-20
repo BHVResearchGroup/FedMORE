@@ -1,6 +1,6 @@
 from celery import shared_task
 import os, time, zipfile, shutil, docker, json
-from .helpers import extract_analysis_folder, prepare_plp_prediction_script, prepare_plp_results_evaluation_script
+from .helpers import extract_analysis_folder, prepare_plp_prediction_script, prepare_plp_results_evaluation_script, _risk_class_from_score
 from PREPARE_predictions.settings import MEDIA_ROOT, R_SCRIPT_DIR
 
 socket_path = 'unix:///var/run/docker.sock'
@@ -162,11 +162,23 @@ def get_prediction(self, zip_path, model_pk):
         with open(result_json_path, "r") as file:
             data = json.load(file)
         patient_id = data[0]["subjectId"]
-        score = data[0]["score"]
+        score = data[0].get("score")
+        optimal_threshold = data[0].get("optimal_threshold")
+        risk_class = None
+        relative_position = None
+
+        if score is not None and optimal_threshold is not None:
+            risk_class, relative_position = _risk_class_from_score(score, optimal_threshold)
     except Exception as e:
         return {"error": f"Failed to read results.json: {str(e)}"}   
 
-    return {"patient_id":patient_id, "score":score}
+    return {
+        "patient_id": patient_id,
+        "score": score,
+        "optimal_threshold": optimal_threshold,
+        "risk_class": risk_class,
+        "relative_position": relative_position,
+    }
 
 
 # # finish the task
