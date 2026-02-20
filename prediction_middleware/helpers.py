@@ -348,6 +348,35 @@ def prepare_plp_prediction_script(task_id, model_pk):
     except Exception as e:
         return {"error": f"Unexpected error: {str(e)}"}
 
+def _to_probability(value):
+    probability = float(value)
+    return min(max(probability, 0.0), 1.0)
+
+def _normalized_risk_position(score, optimal_threshold):
+    score_value = _to_probability(score)
+    threshold_value = _to_probability(optimal_threshold)
+
+    if score_value >= threshold_value:
+        scale = max(1.0 - threshold_value, 1e-12)
+        return (score_value - threshold_value) / scale # 0 → +1
+
+    scale = max(threshold_value, 1e-12)
+    return (score_value - threshold_value) / scale # -1 → 0
+
+def _risk_class_from_score(score, optimal_threshold):
+    relative_position = _normalized_risk_position(score, optimal_threshold)
+    print(f"Relative position of score to threshold: {relative_position}")
+
+    if relative_position <= -0.75:
+        return "very low risk", round(relative_position, 4)
+    if relative_position <= -0.25:
+        return "low risk", round(relative_position, 4)
+    if relative_position < 0.25:
+        return "moderate risk", round(relative_position, 4)
+    if relative_position < 0.75:
+        return "high risk", round(relative_position, 4)
+    return "very high risk", round(relative_position, 4)
+
 
 ### Use in review_submission_analysis from arachne_client.py ###
 def copy_tmp_file_to_media(file_path, submission_id, submission_analysis_id, file_type):
