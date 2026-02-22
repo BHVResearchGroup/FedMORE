@@ -6,7 +6,7 @@ networks:
 
 services:
   db: 
-    image: postgres:14-alpine
+    image: postgres:14.21
     container_name: prepare_middleware_postgres
     restart: always
     environment:
@@ -44,9 +44,7 @@ services:
       - backend
 
   nginx:
-    build: 
-      context: ./nginx/
-      dockerfile: Dockerfile
+    image: nginx:1.28.2-alpine3.23
     container_name: prediction_middleware_nginx
     restart: always
     ports:
@@ -54,13 +52,14 @@ services:
       - "8039:80"
     volumes:
       - .:/app
+      - ./nginx/django.conf:/etc/nginx/conf.d/default.conf
     depends_on:
       - web
     networks:
       - backend
 
   redis:
-    image: redis:latest
+    image: redis:8.6.0
     container_name: prediction_middleware_redis
     restart: always
     expose:
