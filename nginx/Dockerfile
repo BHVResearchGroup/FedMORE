@@ -1,4 +1,4 @@
-FROM nginx:alpine
+FROM nginx:1.28.2-alpine3.23
 
 # Copy custom config files to /etc/nginx/conf.d
 COPY sites-enabled/ /etc/nginx/conf.d/
