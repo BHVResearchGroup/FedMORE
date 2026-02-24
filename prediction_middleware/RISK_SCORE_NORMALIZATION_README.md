@@ -1,7 +1,5 @@
 # Risk Score Normalization and Classification Logic
 
-This document explains the logic used to convert an absolute prediction score (probability) and a model-specific optimal threshold into a unified, comparable, and interpretable risk score and risk class.
-
 ## Overview
 
 Different predictive models may have different optimal thresholds for classifying risk. To enable comparison across models and to provide a standardized interpretation, we normalize the raw prediction score relative to its optimal threshold. This normalization produces a value on a scale from **-1 to +1**, where:
