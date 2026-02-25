@@ -138,12 +138,12 @@ def update_cohort_ids_in_file(file_path, cohort_csv_path, plp_model):
             raise ValueError(f"Column '{col}' not found in {cohort_csv_path}")
 
     # Find matching rows
-    target_row = df.loc[df['cohortName'] == plp_model.target_cohort]
-    outcome_row = df.loc[df['cohortName'] == plp_model.outcome_cohort]
+    target_row = df.loc[df['cohortId'] == int(plp_model.target_id)]
+    outcome_row = df.loc[df['cohortId'] == int(plp_model.outcome_id)]
 
     if target_row.empty or outcome_row.empty:
-        raise ValueError(f"Could not find matching cohort names: "
-                         f"{plp_model.target_cohort}, {plp_model.outcome_cohort}")
+        raise ValueError(f"Could not find matching cohort ids: "
+                         f"{plp_model.target_id}, {plp_model.outcome_id}")
 
     target_id = int(target_row.iloc[0]['cohortId'])
     outcome_id = int(outcome_row.iloc[0]['cohortId'])
