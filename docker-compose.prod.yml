@@ -1,94 +1,121 @@
 version: '3'
 
+networks:
+  prepare-middleware-net:
+    name: prepare-middleware-net
+    driver: bridge
+
 services:
-  web:
-    image: health.bhv.iti.gr/v2/prepare_prediction_middleware:v1.0.0
-    command: bash -c "python manage.py makemigrations && python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
-    container_name: prediction_middleware_web
-    volumes:
-      - app_folder:/app
-      - app_models:/app/models
-      - /var/run/docker.sock:/var/run/docker.sock
-      - app_media:/app/media
-    expose:
-      - "8000"
+  pgdb: 
+    image: postgres:14.21
+    container_name: prepare_middleware_pgdb
+    restart: always
     env_file:
       - .env
-    restart: always
-    networks:
-      - backend
-  db: 
-    image: postgres:14-alpine
-    restart: always
+    environment:
+      - POSTGRES_USER=${DB_USER}
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
     volumes:
       - prepare_middleware_postgres_data:/var/lib/postgresql/data
+    networks:
+      - prepare-middleware-net
+      
+  web:
+    image: prepare_middleware_web:${APP_VERSION}-prod
+    build: 
+      context: .
+      dockerfile: Dockerfile
+    container_name: prepare_middleware_web
+    restart: always
+    entrypoint: ["/app/entrypoint.prod.sh"]
+    command: ["web"]
     env_file:
       - .env
+    expose:
+      - "8000"
+    depends_on:
+      - pgdb
+      - redis
+    volumes:
+      - static_volume:/app/staticfiles   # Django will write collectstatic here
+      - media_volume:/app/media        # Django will write uploaded media here
     networks:
-      - backend
+      - prepare-middleware-net
+    logging: # set limit for log files to prevent disk space issues
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "5"
 
   nginx:
+    image: nginx:1.28.2-alpine3.23
+    container_name: prepare_middleware_nginx
     restart: always
-    image: health.bhv.iti.gr/v2/prepare_prediction_middleware_nginx:v1.0.0
+    env_file:
+      - .env
     ports:
-      - "8090:443"
-      - "8089:80"
+      - "${ITI_SERVER_PORT_SSL}:443"
+      - "${ITI_SERVER_PORT}:80"
+    depends_on:
+      - web
     volumes:
-      - app_folder:/app
-    links:
-      - web:web
+      - ./nginx/nginx.prod.conf:/etc/nginx/conf.d/default.conf:ro
+      - static_volume:/app/staticfiles:ro
+      - media_volume:/app/media:ro
     networks:
-      - backend
+      - prepare-middleware-net
+
   redis:
-    restart: unless-stopped
-    image: redis:latest
+    image: redis:8.6.0
+    container_name: prepare_middleware_redis
+    restart: always
     expose:
     - "6379"
     networks:
-      - backend
+      - prepare-middleware-net
+    
   celery:
-    image: health.bhv.iti.gr/v2/prepare_prediction_middleware:v1.0.0
-    container_name: prediction_middleware_worker
-    command: celery -A PREPARE_predictions worker --loglevel=info
-    volumes:
-      - app_folder:/app
-      - app_media:/app/media
-      - celery_data:/app/celery_logs
-      - /var/run/docker.sock:/var/run/docker.sock  # Mount Docker socket to Celery container
+    image: prepare_middleware_celery:${APP_VERSION}-prod
+    build: 
+      context: .
+      dockerfile: Dockerfile
+    container_name: prepare_middleware_celery
+    restart: always
+    entrypoint: ["/app/entrypoint.prod.sh"]
+    command: ['celery']
     env_file:
       - .env
-    restart: unless-stopped
     depends_on:
-      - db
       - redis
+      - web
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
     networks:
-      - backend
-
+      - prepare-middleware-net
 
   hades:
-    container_name: middleware-hades
     image: ohdsi/broadsea-hades:4.2.1
+    container_name: prepare_middleware_hades
     platform: "linux/amd64"
-    restart: unless-stopped
+    restart: always
     expose:
       - "8787"
       - "6811"
     volumes:
       - rstudio-home-data:/home
-      - app_media:/home/ohdsi/media
+      - media_volume:/home/ohdsi/media
       - rstudio-tmp-data:/tmp
     networks:
-      - backend
+      - prepare-middleware-net
 
 volumes:
   prepare_middleware_postgres_data:
-  rstudio-home-data:
-  rstudio-tmp-data:
-  app_media:
-  app_folder:
-  app_models:
-  celery_data:  
     driver: local
-
-networks:
-  backend:
+  rstudio-home-data:
+    driver: local
+  rstudio-tmp-data:
+    driver: local
+  static_volume:
+    driver: local
+  media_volume:
+    driver: local

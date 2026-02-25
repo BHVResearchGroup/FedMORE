@@ -11,29 +11,44 @@ https://docs.djangoproject.com/en/4.2/ref/settings/
 """
 import os
 from pathlib import Path
-from dotenv import load_dotenv
+
+# Build paths inside the project like this: BASE_DIR / 'subdir'.
+BASE_DIR = Path(__file__).resolve().parent.parent
 
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-load_dotenv(os.path.join(BASE_DIR, ".env"))
-
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
-
+# =====================
+# CORE SETTINGS
+# =====================
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
-
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv("DJANGO_DEBUG")
 
+allowed_hosts = os.getenv('DJANGO_ALLOWED_HOSTS', "").split(',')
+ALLOWED_HOSTS = [host.strip() for host in allowed_hosts if host.strip()]
+if DEBUG:
+    ALLOWED_HOSTS += ["*"] # TO BE REMOVED IN PRODUCTION - ONLY FOR TESTING PURPOSES
+if not DEBUG:
+    ALLOWED_HOSTS += [
+        "yourdomain.com",
+        "www.yourdomain.com",
+    ]
 
-ALLOWED_HOSTS = ['*']
-CSRF_TRUSTED_ORIGINS = [os.getenv("CSRF_TRUSTED_ORIGINS"), 'http://localhost:8039']
+CSRF_TRUSTED_ORIGINS = [
+    f"http://localhost:{os.getenv('ITI_SERVER_PORT')}",
+    f"http://127.0.0.1:{os.getenv('ITI_SERVER_PORT')}",
+    f"{os.getenv('ITI_SERVER_IP')}:{os.getenv('ITI_SERVER_PORT')}",
+] if DEBUG else [
+    f"{os.getenv('CSRF_TRUSTED_ORIGINS')}",
+]
+
+# TODO chech if needed
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+## end TODO
 
-
-# Application definition
-
+# =====================
+# APPLICATIONS
+# =====================
 INSTALLED_APPS = [
     'django.contrib.admin',
     'django.contrib.auth',
@@ -41,15 +56,21 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    # Third-party apps
     'rest_framework',
     'rest_framework.authtoken',
     'crispy_forms',
     'crispy_bootstrap5',
     'compressor',
-    'prediction_middleware',
-    'demoUI',
+    # Local apps
+    'prediction_middleware.apps.PredictionMiddlewareConfig',
+    'demoUI.apps.DemoUIConfig',
 ]
 
+
+# =====================
+# MIDDLEWARE
+# =====================
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
@@ -60,12 +81,20 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
+# =====================
+# URLS / WSGI
+# =====================
 ROOT_URLCONF = 'PREPARE_predictions.urls'
+WSGI_APPLICATION = 'PREPARE_predictions.wsgi.application'
 
+
+# =====================
+# TEMPLATES
+# =====================
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [os.path.join(BASE_DIR, 'templates')],
+        'DIRS': [BASE_DIR / 'templates'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -78,23 +107,20 @@ TEMPLATES = [
     },
 ]
 
-WSGI_APPLICATION = 'PREPARE_predictions.wsgi.application'
 
-
-# Database
-# https://docs.djangoproject.com/en/4.2/ref/settings/#databases
-
+# =====================
+# DATABASE
+# =====================
 DATABASES = {
     'default': {
         'ENGINE': os.getenv('DB_ENGINE', default='django.db.backends.postgresql'),
         'NAME': os.getenv('DB_NAME'),
         'USER': os.getenv('DB_USER'),
         'PASSWORD': os.getenv('DB_PASSWORD'),
-        'HOST': os.getenv('DB_HOST', default='db'),
+        'HOST': os.getenv('DB_HOST', default='pgdb'),
         'PORT': os.getenv('DB_PORT', default='5432'),
     }
 }
-
 
 
 # Password validation
@@ -116,24 +142,19 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 
-# Internationalization
-# https://docs.djangoproject.com/en/4.2/topics/i18n/
+# =====================
+# STATIC & MEDIA
+# =====================
+# TODO chech if needed
+COMPRESS_ENABLED = True
+COMPRESS_PRECOMPILERS = (
+    ('text/x-scss', 'django_libsass.SassCompiler'),
+)
+## end TODO
 
-LANGUAGE_CODE = 'en-us'
-
-TIME_ZONE = 'UTC'
-
-USE_I18N = True
-
-USE_TZ = True
-
-
-# Static files (CSS, JavaScript, Images)
-# https://docs.djangoproject.com/en/4.2/howto/static-files/
 URL_PREFIX = '/middleware'
-STATIC_URL =  URL_PREFIX + '/static/'
-STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
-STATICFILES_DIRS = [os.path.join(BASE_DIR, 'static')]  # This is where your custom CSS files would be stored
+STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
 STATICFILES_FINDERS = [
     "django.contrib.staticfiles.finders.FileSystemFinder",
@@ -141,17 +162,13 @@ STATICFILES_FINDERS = [
     "compressor.finders.CompressorFinder",
 ]
 
-COMPRESS_ENABLED = True
-COMPRESS_PRECOMPILERS = (
-    ('text/x-scss', 'django_libsass.SassCompiler'),
-)
+MEDIA_URL = URL_PREFIX + "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
 
-# Default primary key field type
-# https://docs.djangoproject.com/en/4.2/ref/settings/#default-auto-field
 
-DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
-
-# REST Framework settings
+# =====================
+# REST Framework
+# ===================== 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'rest_framework.authentication.BasicAuthentication',
@@ -163,6 +180,9 @@ REST_FRAMEWORK = {
 }
 
 
+# =====================
+# LOGGING
+# =====================
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,  # Keep default Django loggers
@@ -203,12 +223,9 @@ LOGGING = {
 }
 
 
-# URL to access media files
-MEDIA_URL = URL_PREFIX + '/media/'
-# Where uploaded media files will be stored
-MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
-
-
+# =====================
+# EXTERNAL SERVICES / CREDENTIALS
+# =====================
 ARACHNE_USERNAME=os.getenv("ARACHNE_USERNAME")
 ARACHNE_PASSWORD=os.getenv("ARACHNE_PASSWORD")
 ARACHNE_URL=os.getenv("ARACHNE_URL")
@@ -222,13 +239,10 @@ CELERY_ACCEPT_CONTENT = ['json']
 CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_SERIALIZER = 'json'
 
-
 DATA_UPLOAD_MAX_MEMORY_SIZE = 10485760  # 10 MB, for example
 FILE_UPLOAD_MAX_MEMORY_SIZE = 10485760  # Same as above
 
-
 R_SCRIPT_DIR = os.path.join(BASE_DIR,'prediction_middleware','R-Scripts')
-
 
 WEBAPI_LDAP_USERNAME = os.getenv("WEBAPI_LDAP_USERNAME")
 WEBAPI_LDAP_PASSWORD = os.getenv("WEBAPI_LDAP_PASSWORD")
@@ -237,3 +251,17 @@ WEBAPI_HOST = os.getenv("WEBAPI_HOST")
 TRI_API_HOST = os.getenv("TRI_API_HOST")
 TRI_API_USERNAME = os.getenv("TRI_API_USERNAME")
 TRI_API_PASSWORD = os.getenv("TRI_API_PASSWORD")
+
+
+# =====================
+# I18N
+# =====================
+LANGUAGE_CODE = 'en-us'
+TIME_ZONE = 'Europe/Athens'
+USE_I18N = True
+USE_TZ = True
+
+# Default primary key field type
+# https://docs.djangoproject.com/en/4.2/ref/settings/#default-auto-field
+
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
