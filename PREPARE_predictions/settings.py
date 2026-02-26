@@ -15,7 +15,6 @@ from pathlib import Path
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-
 # =====================
 # CORE SETTINGS
 # =====================
@@ -30,21 +29,8 @@ if DEBUG:
     ALLOWED_HOSTS += ["*"] # TO BE REMOVED IN PRODUCTION - ONLY FOR TESTING PURPOSES
 if not DEBUG:
     ALLOWED_HOSTS += [
-        "yourdomain.com",
-        "www.yourdomain.com",
+        f"{os.getenv('DOMAIN_NAME')}",
     ]
-
-CSRF_TRUSTED_ORIGINS = [
-    f"http://localhost:{os.getenv('ITI_SERVER_PORT')}",
-    f"http://127.0.0.1:{os.getenv('ITI_SERVER_PORT')}",
-    f"{os.getenv('ITI_SERVER_IP')}:{os.getenv('ITI_SERVER_PORT')}",
-] if DEBUG else [
-    f"{os.getenv('CSRF_TRUSTED_ORIGINS')}",
-]
-
-# TODO chech if needed
-SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
-## end TODO
 
 # =====================
 # APPLICATIONS
@@ -61,12 +47,10 @@ INSTALLED_APPS = [
     'rest_framework.authtoken',
     'crispy_forms',
     'crispy_bootstrap5',
-    'compressor',
     # Local apps
     'prediction_middleware.apps.PredictionMiddlewareConfig',
-    'demoUI.apps.DemoUIConfig',
+    'demoUI.apps.DemouiConfig',
 ]
-
 
 # =====================
 # MIDDLEWARE
@@ -82,11 +66,35 @@ MIDDLEWARE = [
 ]
 
 # =====================
+# Cookies -  
+# PROXY / SECURITY
+# =====================
+CSRF_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_HTTPONLY = True
+CSRF_COOKIE_SECURE = not DEBUG
+CSRF_TRUSTED_ORIGINS = [
+    f"http://localhost:{os.getenv('ITI_SERVER_PORT')}",
+    f"http://127.0.0.1:{os.getenv('ITI_SERVER_PORT')}",
+    f"{os.getenv('ITI_SERVER_IP')}:{os.getenv('ITI_SERVER_PORT')}",
+    f"{os.getenv('DOMAIN_NAME')}",
+] if DEBUG else [
+    f"{os.getenv('DOMAIN_NAME')}",
+]
+
+SESSION_COOKIE_SAMESITE = "Lax"
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SECURE = not DEBUG
+
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = True # This may be need to be set to False if wrong conf in Apache
+    USE_X_FORWARDED_HOST = True
+
+# =====================
 # URLS / WSGI
 # =====================
 ROOT_URLCONF = 'PREPARE_predictions.urls'
 WSGI_APPLICATION = 'PREPARE_predictions.wsgi.application'
-
 
 # =====================
 # TEMPLATES
@@ -107,7 +115,6 @@ TEMPLATES = [
     },
 ]
 
-
 # =====================
 # DATABASE
 # =====================
@@ -121,7 +128,6 @@ DATABASES = {
         'PORT': os.getenv('DB_PORT', default='5432'),
     }
 }
-
 
 # Password validation
 # https://docs.djangoproject.com/en/4.2/ref/settings/#auth-password-validators
@@ -141,30 +147,22 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
-
 # =====================
 # STATIC & MEDIA
 # =====================
-# TODO chech if needed
-COMPRESS_ENABLED = True
-COMPRESS_PRECOMPILERS = (
-    ('text/x-scss', 'django_libsass.SassCompiler'),
-)
-## end TODO
-
 URL_PREFIX = '/middleware'
-STATIC_URL = "/static/"
+STATIC_URL = URL_PREFIX + "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+
+STATICFILES_DIRS = [BASE_DIR / "static"]
 
 STATICFILES_FINDERS = [
     "django.contrib.staticfiles.finders.FileSystemFinder",
     "django.contrib.staticfiles.finders.AppDirectoriesFinder",
-    "compressor.finders.CompressorFinder",
 ]
 
 MEDIA_URL = URL_PREFIX + "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
-
 
 # =====================
 # REST Framework
@@ -178,7 +176,6 @@ REST_FRAMEWORK = {
         'rest_framework.permissions.IsAuthenticated',
     ],
 }
-
 
 # =====================
 # LOGGING
@@ -222,7 +219,6 @@ LOGGING = {
     },
 }
 
-
 # =====================
 # EXTERNAL SERVICES / CREDENTIALS
 # =====================
@@ -239,11 +235,6 @@ CELERY_ACCEPT_CONTENT = ['json']
 CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_SERIALIZER = 'json'
 
-DATA_UPLOAD_MAX_MEMORY_SIZE = 10485760  # 10 MB, for example
-FILE_UPLOAD_MAX_MEMORY_SIZE = 10485760  # Same as above
-
-R_SCRIPT_DIR = os.path.join(BASE_DIR,'prediction_middleware','R-Scripts')
-
 WEBAPI_LDAP_USERNAME = os.getenv("WEBAPI_LDAP_USERNAME")
 WEBAPI_LDAP_PASSWORD = os.getenv("WEBAPI_LDAP_PASSWORD")
 WEBAPI_HOST = os.getenv("WEBAPI_HOST")
@@ -252,6 +243,11 @@ TRI_API_HOST = os.getenv("TRI_API_HOST")
 TRI_API_USERNAME = os.getenv("TRI_API_USERNAME")
 TRI_API_PASSWORD = os.getenv("TRI_API_PASSWORD")
 
+# Extra settings
+DATA_UPLOAD_MAX_MEMORY_SIZE = 10485760  # 10 MB, for example
+FILE_UPLOAD_MAX_MEMORY_SIZE = 10485760  # Same as above
+
+R_SCRIPT_DIR = os.path.join(BASE_DIR,'prediction_middleware','R-Scripts')
 
 # =====================
 # I18N
@@ -263,5 +259,4 @@ USE_TZ = True
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/4.2/ref/settings/#default-auto-field
-
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'

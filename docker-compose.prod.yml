@@ -37,6 +37,7 @@ services:
       - pgdb
       - redis
     volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
       - static_volume:/app/staticfiles   # Django will write collectstatic here
       - media_volume:/app/media        # Django will write uploaded media here
     networks:
@@ -90,6 +91,8 @@ services:
       - web
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+      - static_volume:/app/staticfiles   # Celery will write collectstatic here
+      - media_volume:/app/media        # Celery will write uploaded media here
     networks:
       - prepare-middleware-net
 
