@@ -14,6 +14,10 @@ dev-logs-web:
 	sudo docker-compose -f docker-compose.dev.yml logs -f web
 dev-logs-celery:
 	sudo docker-compose -f docker-compose.dev.yml logs -f celery
+dev-shell-web:
+	sudo docker-compose -f docker-compose.dev.yml exec web sh
+dev-shell-celery:
+	sudo docker-compose -f docker-compose.dev.yml exec celery sh
 
 
 prod-up:
@@ -32,3 +36,7 @@ prod-logs-web:
 	sudo docker-compose -f docker-compose.prod.yml logs -f web
 prod-logs-celery:
 	sudo docker-compose -f docker-compose.prod.yml logs -f celery
+prod-shell-web:
+	sudo docker-compose -f docker-compose.prod.yml exec web sh
+prod-shell-celery:
+	sudo docker-compose -f docker-compose.prod.yml exec celery sh
