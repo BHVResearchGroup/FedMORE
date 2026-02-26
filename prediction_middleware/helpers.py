@@ -185,7 +185,6 @@ def extract_population_settings(submission_file, analysis_id):
         all_paths = zip_ref.namelist() 
         for path in all_paths:
             if f'{analysis_id}/plpResult/model/settings.json' in path:
-                print(path)
                 with zip_ref.open(path) as f:
                     analysis_json = json.load(f)
     params_lines = []
@@ -365,7 +364,6 @@ def _normalized_risk_position(score, optimal_threshold):
 
 def _risk_class_from_score(score, optimal_threshold):
     relative_position = _normalized_risk_position(score, optimal_threshold)
-    print(f"Relative position of score to threshold: {relative_position}")
 
     if relative_position <= -0.75:
         return "very low risk", round(relative_position, 4)

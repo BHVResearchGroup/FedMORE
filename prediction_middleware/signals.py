@@ -6,7 +6,9 @@ from PREPARE_predictions.settings import CERTH_API_USER, CERTH_API_PASS, MEDIA_R
 from rest_framework.authtoken.models import Token
 from .models import UseCase, PLPModel, Scenario
 from .helpers import extract_tar_start_date, extract_tar_end_date
+import logging
 
+logger = logging.getLogger(__name__)
 
 @receiver(post_migrate)
 def create_api_user(sender, **kwargs):
@@ -15,9 +17,9 @@ def create_api_user(sender, **kwargs):
         if created:
             user.set_password(CERTH_API_PASS)
             user.save()
-            print(f"Created user {CERTH_API_USER}")
+            logger.info(f"Created user {CERTH_API_USER}")
         token, _ = Token.objects.get_or_create(user=user)
-        print(f"Token for {CERTH_API_USER}: {token.key}")
+        logger.info(f"Token for {CERTH_API_USER}: {token.key}")
 
 
 @receiver(post_migrate)
@@ -103,6 +105,6 @@ def delete_model_evaluation_folder(sender, instance, **kwargs):
 
     if os.path.exists(target_dir):
         shutil.rmtree(target_dir)
-        print(f"[CLEANUP] Removed folder: {target_dir}")
+        logger.info(f"[CLEANUP] Removed folder: {target_dir}")
     else:
-        print(f"[CLEANUP] Folder not found: {target_dir}")
+        logger.warning(f"[CLEANUP] Folder not found: {target_dir}")
