@@ -75,10 +75,10 @@ CSRF_COOKIE_SECURE = not DEBUG
 CSRF_TRUSTED_ORIGINS = [
     f"http://localhost:{os.getenv('ITI_SERVER_PORT')}",
     f"http://127.0.0.1:{os.getenv('ITI_SERVER_PORT')}",
-    f"{os.getenv('ITI_SERVER_IP')}:{os.getenv('ITI_SERVER_PORT')}",
-    f"{os.getenv('DOMAIN_NAME')}",
+    f"http://{os.getenv('ITI_SERVER_IP')}:{os.getenv('ITI_SERVER_PORT')}",
+    f"https://{os.getenv('DOMAIN_NAME')}",
 ] if DEBUG else [
-    f"{os.getenv('DOMAIN_NAME')}",
+    f"https://{os.getenv('DOMAIN_NAME')}",
 ]
 
 SESSION_COOKIE_SAMESITE = "Lax"
