@@ -198,11 +198,8 @@
   };
   
   cohortModal.init();    
-</script>
 
-{% if user.is_authenticated %}
-<script>
-document.addEventListener("DOMContentLoaded", function () {
+  document.addEventListener("DOMContentLoaded", function () {
     const tooltipTriggerList = [].slice.call(
         document.querySelectorAll('.status-pill[data-bs-toggle="tooltip"]')
     );
@@ -210,8 +207,11 @@ document.addEventListener("DOMContentLoaded", function () {
     tooltipTriggerList.map(function (tooltipTriggerEl) {
         return new bootstrap.Tooltip(tooltipTriggerEl);
     });
-});
+  });
+</script>
 
+{% if user.is_authenticated %}
+<script>
 document.addEventListener("DOMContentLoaded", () => {
   const csrftoken = "{{ csrf_token }}";
   const confirmDeleteModal = new bootstrap.Modal(document.getElementById("confirmDeleteModal"));
