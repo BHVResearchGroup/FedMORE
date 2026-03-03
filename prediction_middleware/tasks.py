@@ -174,9 +174,9 @@ def get_prediction(self, zip_path, model_pk):
 
     return {
         "patient_id": patient_id,
-        "score": score,
+        "score": risk_class, # Return risk class instead of raw score
         "optimal_threshold": optimal_threshold,
-        "risk_class": risk_class,
+        "model_output": score, # Include raw score for reference
         "relative_position": relative_position,
     }
 
