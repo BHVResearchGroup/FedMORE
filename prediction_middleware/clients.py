@@ -516,6 +516,11 @@ class WebApiClient:
         url = f"{self.webapi_host}/cohortdefinition/{cohort_id}"
         try:
             r = self.session.get(url)
+            if r.status_code == 401:
+                logger.info("WebAPI token invalid — reauthenticating.")
+                self.login()
+                time.sleep(0.2)
+                r = self.session.get(url)
             r.raise_for_status()
             return r.json()
         except Exception as e:
@@ -526,6 +531,11 @@ class WebApiClient:
         url = f"{self.webapi_host}/cohortdefinition/printfriendly/cohort?format=html"
         try:
             r = self.session.post(url, json=cohort_expression, headers={"Content-Type": "application/json"})
+            if r.status_code == 401:
+                logger.info("WebAPI token invalid — reauthenticating.")
+                self.login()
+                time.sleep(0.2)
+                r = self.session.post(url, json=cohort_expression, headers={"Content-Type": "application/json"})
             r.raise_for_status()
             return r.text
         except Exception as e:
