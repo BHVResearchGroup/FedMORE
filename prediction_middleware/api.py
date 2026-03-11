@@ -261,11 +261,19 @@ class PLPModelViewSet(viewsets.ViewSet):
         # validate file type
         if not zip_file.name.endswith('.zip'):
             return Response({'error': 'Only .zip files are allowed'}, status=status.HTTP_400_BAD_REQUEST)
-
+        
+        try:
+            plp_model = PLPModel.objects.get(pk=model_pk)
+        except PLPModel.DoesNotExist:
+            return Response(
+                {'error': f'PLP Model with id {model_pk} not found'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        use_case_owner = plp_model.scenario.use_case.values_list('use_case_owner', flat=True).first() if hasattr(plp_model, 'scenario') else None
         results = save_features_zip(zip_file, model_pk)
 
         if "message" in results.keys():
-            task = get_prediction.apply_async(args=[results['file_path'], model_pk])
+            task = get_prediction.apply_async(args=[results['file_path'], model_pk, use_case_owner])
             status_link = f"/middleware/api/tasks/{task.id}/status/"
             # Return task ID in response
             return Response({

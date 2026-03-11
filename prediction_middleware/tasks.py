@@ -97,7 +97,7 @@ def save_model_results_evaluation(self, run_plp_path, covariate_importance_path,
 
 
 @shared_task(bind=True)
-def get_prediction(self, zip_path, model_pk):
+def get_prediction(self, zip_path, model_pk, use_case_owner=None):
     task_id = self.request.id
     dest_path = os.path.join(MEDIA_ROOT, 'plpData', task_id)
     os.makedirs(dest_path, exist_ok=True)
@@ -169,7 +169,7 @@ def get_prediction(self, zip_path, model_pk):
         color_code = None
 
         if score is not None and optimal_threshold is not None:
-            risk_class, relative_position, color_code = _risk_class_from_score(score, optimal_threshold)
+            risk_class, relative_position, color_code = _risk_class_from_score(score, optimal_threshold, use_case_owner)
     except Exception as e:
         return {"error": f"Failed to read results.json: {str(e)}"}   
 
