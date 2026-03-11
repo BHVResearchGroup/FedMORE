@@ -31,8 +31,13 @@ def prepare_plp_data_export(plp_model, patient_id):
         # Extract Cohort.csv into temp folder
         if plp_package_name == "custom_cohort_plp":
             cohort_csv_path = "cohorts.csv"
+            sql_folder_path = "sql"
         else: 
             cohort_csv_path = os.path.join(plp_package_name, 'inst', 'Cohorts.csv')
+            sql_folder_path = os.path.join(plp_package_name, 'inst', 'sql', 'sql_server')
+            # Extract cohorts/jsonFolder into temp folder
+            json_folder_path = os.path.join(plp_package_name, 'inst', 'cohorts')
+            unzip_path_as(submission_zip_path, json_folder_path, 'cohorts', tmp_export_dir)
 
         unzip_path_as(submission_zip_path, cohort_csv_path, 'Cohorts.csv', tmp_export_dir)
 
@@ -44,13 +49,8 @@ def prepare_plp_data_export(plp_model, patient_id):
         
         
         # Extract sqlFolder into temp folder 
-        sql_folder_path = os.path.join(plp_package_name, 'inst', 'sql', 'sql_server')
         unzip_path_as(submission_zip_path, sql_folder_path, 'sql_server', tmp_export_dir)
         
-        # Extract cohorts/jsonFolder into temp folder
-        json_folder_path = os.path.join(plp_package_name, 'inst', 'cohorts')
-        unzip_path_as(submission_zip_path, json_folder_path, 'cohorts', tmp_export_dir)
-
         # Create final ZIP
         zip_output_path = tmp_export_dir + ".zip"
         with zipfile.ZipFile(zip_output_path, 'w', zipfile.ZIP_DEFLATED) as zipf:

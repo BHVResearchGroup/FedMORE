@@ -23,7 +23,7 @@ CohortGenerator::createCohortTables(connectionDetails = connectionDetails,
                                     ))
 cohortDefinitionSet <- CohortGenerator::getCohortDefinitionSet(
                                                                settingsFileName = "Cohorts.csv",
-                                                               jsonFolder = "cohorts", #this is a folder inside the plp package
+                                                               #jsonFolder = "cohorts", #this is a folder inside the plp package
                                                                sqlFolder = "sql_server", #this is a folder inside the plp package
                                                                cohortFileNameValue = "cohortId")
 CohortGenerator::generateCohortSet(connectionDetails = connectionDetails,
