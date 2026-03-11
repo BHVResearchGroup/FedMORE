@@ -429,7 +429,7 @@ class ArachneClient:
             logger.error(f"Error reading Main.R in {temp_submission_extracted_dir}: {e}", exc_info=True)
 
         logger.warning(f"No PLP package found in Main.R at {temp_submission_extracted_dir}")
-        return None
+        return "custom_cohort_plp" # default name if not found, to avoid issues in inference when package name is needed
     
     def extract_plp_data_location(self, temp_submission_extracted_dir, analysis_id):
         try:

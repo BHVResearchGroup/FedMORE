@@ -362,18 +362,59 @@ def _normalized_risk_position(score, optimal_threshold):
     scale = max(threshold_value, 1e-12)
     return (score_value - threshold_value) / scale # -1 → 0
 
-def _risk_class_from_score(score, optimal_threshold):
+def get_color_codes_per_use_case_owner(use_case_owner, risk_class):
+    # Define color codes for each UseCaseOwner
+    color_mapping = {
+        "AUTH": {
+            "very low risk": "#10b981",
+            "low risk": "#14b8a6",
+            "moderate risk": "#9ca3af",
+            "high risk": "#f59e0b",
+            "very high risk": "#f97316"
+        },
+        "ISICO": {
+            "very low likelihood": "#1565c0",
+            "low likelihood": "#1565c0",
+            "moderate likelihood": "#1565c0",
+            "high likelihood": "#1565c0",
+            "very high likelihood": "#1565c0"
+        },
+        "EMC": {
+            "very low likelihood": "#1565c0",
+            "low likelihood": "#1565c0",
+            "moderate likelihood": "#1565c0",
+            "high likelihood": "#1565c0",
+            "very high likelihood": "#1565c0"
+        },
+        "RAD": {
+            "very low likelihood": "#f97316",
+            "low likelihood": "#f59e0b",
+            "moderate likelihood": "#9ca3af",
+            "high likelihood": "#14b8a6",
+            "very high likelihood": "#10b981"
+        }
+    }
+    return color_mapping.get(use_case_owner, {}).get(risk_class, "#1565c0") # default to blue if not found
+
+def _risk_class_from_score(score, optimal_threshold, use_case_owner):
     relative_position = _normalized_risk_position(score, optimal_threshold)
 
+    filler_word = "risk" if use_case_owner == "AUTH" else "likelihood"
+
     if relative_position <= -0.75:
-        return "very low risk", round(relative_position, 4), "#10b981"
+        label = f"very low {filler_word}"
+        return label, round(relative_position, 4), get_color_codes_per_use_case_owner(use_case_owner, label)
     if relative_position <= -0.25:
-        return "low risk", round(relative_position, 4), "#14b8a6"
+        label = f"low {filler_word}"
+        return label, round(relative_position, 4), get_color_codes_per_use_case_owner(use_case_owner, label)
     if relative_position < 0.25:
-        return "moderate risk", round(relative_position, 4), "#9ca3af"
+        label = f"moderate {filler_word}"
+        return label, round(relative_position, 4), get_color_codes_per_use_case_owner(use_case_owner, label)
     if relative_position < 0.75:
-        return "high risk", round(relative_position, 4), "#f59e0b"
-    return "very high risk", round(relative_position, 4), "#f97316"
+        label = f"high {filler_word}"
+        return label, round(relative_position, 4), get_color_codes_per_use_case_owner(use_case_owner, label)
+    label = f"very high {filler_word}"
+    return label, round(relative_position, 4), get_color_codes_per_use_case_owner(use_case_owner, label)
 
 
 ### Use in review_submission_analysis from arachne_client.py ###
