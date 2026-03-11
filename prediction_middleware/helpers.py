@@ -366,14 +366,14 @@ def _risk_class_from_score(score, optimal_threshold):
     relative_position = _normalized_risk_position(score, optimal_threshold)
 
     if relative_position <= -0.75:
-        return "very low risk", round(relative_position, 4)
+        return "very low risk", round(relative_position, 4), "#10b981"
     if relative_position <= -0.25:
-        return "low risk", round(relative_position, 4)
+        return "low risk", round(relative_position, 4), "#14b8a6"
     if relative_position < 0.25:
-        return "moderate risk", round(relative_position, 4)
+        return "moderate risk", round(relative_position, 4), "#9ca3af"
     if relative_position < 0.75:
-        return "high risk", round(relative_position, 4)
-    return "very high risk", round(relative_position, 4)
+        return "high risk", round(relative_position, 4), "#f59e0b"
+    return "very high risk", round(relative_position, 4), "#f97316"
 
 
 ### Use in review_submission_analysis from arachne_client.py ###

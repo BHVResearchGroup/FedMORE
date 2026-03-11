@@ -166,9 +166,10 @@ def get_prediction(self, zip_path, model_pk):
         optimal_threshold = data[0].get("optimal_threshold")
         risk_class = None
         relative_position = None
+        color_code = None
 
         if score is not None and optimal_threshold is not None:
-            risk_class, relative_position = _risk_class_from_score(score, optimal_threshold)
+            risk_class, relative_position, color_code = _risk_class_from_score(score, optimal_threshold)
     except Exception as e:
         return {"error": f"Failed to read results.json: {str(e)}"}   
 
@@ -178,6 +179,7 @@ def get_prediction(self, zip_path, model_pk):
         "optimal_threshold": optimal_threshold,
         "model_output": score, # Include raw score for reference
         "relative_position": relative_position,
+        "color_code": color_code,
     }
 
 
