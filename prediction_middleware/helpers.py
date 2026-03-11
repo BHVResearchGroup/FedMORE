@@ -29,7 +29,11 @@ def prepare_plp_data_export(plp_model, patient_id):
         unzip_path_as(submission_zip_path, plpData_path, 'plpData', tmp_export_dir)
 
         # Extract Cohort.csv into temp folder
-        cohort_csv_path = os.path.join(plp_package_name, 'inst', 'Cohorts.csv')
+        if plp_package_name == "custom_cohort_plp":
+            cohort_csv_path = "cohorts.csv"
+        else: 
+            cohort_csv_path = os.path.join(plp_package_name, 'inst', 'Cohorts.csv')
+
         unzip_path_as(submission_zip_path, cohort_csv_path, 'Cohorts.csv', tmp_export_dir)
 
         # update R script to include the target and outcome cohort ids
