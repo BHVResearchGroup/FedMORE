@@ -13,11 +13,16 @@ logger = logging.getLogger(__name__)
 ### Use in download_plp_data from api.py ###
 def prepare_plp_data_export(plp_model, patient_id):
     if plp_model.plp_package_name == "custom_cohort_plp":
+        create_cohorts_script = os.path.join(R_SCRIPT_DIR, 'CreateCustomCohorts.R')
         source_script_path = os.path.join(R_SCRIPT_DIR, 'extract_features_custom_cohort.R')
     else:
+        create_cohorts_script = None
         source_script_path = os.path.join(R_SCRIPT_DIR, 'extract_features.R')
         
     with tempfile.TemporaryDirectory(prefix="plpData_") as tmp_export_dir:
+        if create_cohorts_script:
+            shutil.copyfile(create_cohorts_script, os.path.join(tmp_export_dir, 'CreateCustomCohorts.R'))
+
         # Copy and update R script
         dest_path = os.path.join(tmp_export_dir, 'extract_features.R')
         shutil.copyfile(source_script_path, dest_path)
