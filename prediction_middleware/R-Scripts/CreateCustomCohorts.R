@@ -12,7 +12,7 @@ createCustomCohorts <- function(cohort_ids, connectionDetails, cohort_schema, cd
   
   
   for (cohort_id in cohort_ids) {
-    cohort_sql_path = file.path("sql", 
+    cohort_sql_path = file.path("sql_server", 
                                 paste0(cohort_id, ".sql"))
     query <- read_file(cohort_sql_path)
     final_query <- render(

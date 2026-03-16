@@ -1,4 +1,7 @@
+library(readr)
+library(SqlRender)
 library(PatientLevelPrediction)
+library(FeatureExtraction)
 library(CohortGenerator)
 source('CreateCustomCohorts.R')
 plpData <- loadPlpData('plpData')
@@ -18,6 +21,9 @@ databaseDetails<-plpData$metaData$databaseDetails
 databaseDetails$connectionDetails <- connectionDetails
 # DOWN TO HERE
 cohort_table <- metaData$databaseDetails$cohortTable
+cdmDatabaseSchema <- cdm_schema
+cohortDatabaseSchema <- cdm_schema
+ 
 createCustomCohorts(cohort_ids = c(cohortId,outcomeIds),
                     connectionDetails = connectionDetails, 
                     cohort_schema = cohortDatabaseSchema,
