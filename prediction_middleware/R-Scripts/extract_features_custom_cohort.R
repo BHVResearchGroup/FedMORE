@@ -4,7 +4,7 @@ plpData <- loadPlpData('plpData')
 metaData <- plpData$metaData
 patient_id <- c(4872) # patient with high risk 
 cohortId <- 10001
-outcomeIds <- c(10002)
+outcomeIds <- 10002
 # THE FOLLOWING SHOULD NOT BE TRANSFERED BUT KEPT ON THE OPW!!!!
 
 connectionDetails <- DatabaseConnector::createConnectionDetails(dbms = dbms,
