@@ -1,5 +1,5 @@
 library(PatientLevelPrediction)
-source('R/CreateCustomCohorts.R')
+source('CreateCustomCohorts.R')
 plpData <- loadPlpData('plpData')
 metaData <- plpData$metaData
 patient_id <- c(4872) # patient with high risk 
