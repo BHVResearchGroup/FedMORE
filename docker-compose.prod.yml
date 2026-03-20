@@ -21,7 +21,7 @@ services:
       - prepare-middleware-net
       
   web:
-    image: prepare_middleware_web:${APP_VERSION}-prod
+    image: ${DOCKER_REGISTRY_TAG}web:${APP_VERSION}-prod
     build: 
       context: .
       dockerfile: Dockerfile
@@ -76,7 +76,7 @@ services:
       - prepare-middleware-net
     
   celery:
-    image: prepare_middleware_celery:${APP_VERSION}-prod
+    image: ${DOCKER_REGISTRY_TAG}celery:${APP_VERSION}-prod
     build: 
       context: .
       dockerfile: Dockerfile
