@@ -21,7 +21,7 @@ services:
       - prepare-middleware-net
       
   web:
-    image: ${DOCKER_REGISTRY_TAG}web:${APP_VERSION}-prod
+    image: ${DOCKER_REGISTRY_TAG}prepare_middleware_web:${APP_VERSION}-prod
     container_name: prepare_middleware_web
     restart: always
     entrypoint: ["/app/entrypoint.prod.sh"]
@@ -73,7 +73,7 @@ services:
       - prepare-middleware-net
     
   celery:
-    image: ${DOCKER_REGISTRY_TAG}celery:${APP_VERSION}-prod
+    image: ${DOCKER_REGISTRY_TAG}prepare_middleware_web:${APP_VERSION}-prod
     container_name: prepare_middleware_celery
     restart: always
     entrypoint: ["/app/entrypoint.prod.sh"]
