@@ -1,8 +1,6 @@
 name: CI/CD Pipeline
 
 on:
-  push:
-    branches: [main]
   pull_request:
     types: [closed]         # only when PR is closed (merged)
     branches: [main]
@@ -13,7 +11,7 @@ jobs:
 
     steps:
     - name: Checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
 
     # 🔐 Login to your registry
     - name: Login to Registry
@@ -35,7 +33,7 @@ jobs:
 
     # 🚀 Deploy to server
     - name: Deploy via SSH
-      uses: appleboy/ssh-action@v1.0.3
+      uses: appleboy/ssh-action@v1.2.5
       with:
         host: ${{ secrets.SERVER_HOST }}
         username: ${{ secrets.SERVER_USER }}
