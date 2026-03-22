@@ -1,0 +1,48 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [closed]         # only when PR is closed (merged)
+    branches: [main]
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+
+    # 🔐 Login to your registry
+    - name: Login to Registry
+      run: echo "${{ secrets.REGISTRY_PASSWORD }}" | docker login health.bhv.iti.gr -u ${{ secrets.REGISTRY_USER }} --password-stdin
+
+    # 🏗️ Build image
+    - name: Build Docker Image
+      run: |
+        docker build \
+          -t health.bhv.iti.gr/prepare_middleware_web:latest \
+          -t health.bhv.iti.gr/prepare_middleware_web:${{ github.sha }} \
+          .
+
+    # 📤 Push image
+    - name: Push Docker Image
+      run: |
+        docker push health.bhv.iti.gr/prepare_middleware_web:latest
+        docker push health.bhv.iti.gr/prepare_middleware_web:${{ github.sha }}
+
+    # 🚀 Deploy to server
+    - name: Deploy via SSH
+      uses: appleboy/ssh-action@v1.0.3
+      with:
+        host: ${{ secrets.SERVER_HOST }}
+        username: ${{ secrets.SERVER_USER }}
+        key: ${{ secrets.SERVER_SSH_KEY }}
+        script: |
+          cd /home/ggannios/PREPARE_predictions_middleware
+          docker-compose down
+          docker-compose pull
+          docker images health.bhv.iti.gr/prepare_middleware_web --filter "dangling=true" -q | xargs -r docker rmi
+          docker-compose up -d --remove-orphans
