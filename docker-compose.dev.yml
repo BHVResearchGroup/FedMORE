@@ -70,10 +70,7 @@ services:
       - prepare-middleware-net
     
   celery:
-    image: prepare_middleware_celery:${APP_VERSION}-dev
-    build: 
-      context: .
-      dockerfile: Dockerfile
+    image: prepare_middleware_web:${APP_VERSION}-dev
     container_name: prepare_middleware_celery
     restart: always
     entrypoint: ["/app/entrypoint.dev.sh"]
