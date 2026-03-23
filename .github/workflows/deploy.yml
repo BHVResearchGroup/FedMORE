@@ -102,6 +102,11 @@ jobs:
             echo "🔐 Logging in to registry..."
             echo "$REGISTRY_PASSWORD" | docker login "$REGISTRY_NAME" -u "$REGISTRY_USER" --password-stdin
 
+            # docker-compose v1 can fail during recreate on newer Docker engines.
+            # A down/up cycle avoids that recreate path.
+            echo "🧽 Resetting existing containers for docker-compose v1 compatibility..."
+            docker-compose -f docker-compose.yml down --remove-orphans || true
+
             echo "📥 Pulling latest images..."
             docker-compose -f docker-compose.yml pull
 
