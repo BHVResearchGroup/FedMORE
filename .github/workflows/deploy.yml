@@ -17,13 +17,6 @@ on:
       - "requirements.txt"
       - "nginx/nginx.prod.conf"
       - ".github/workflows/deploy.yml"
-    paths-ignore:
-      - "**.md"
-      - "documentation/**"
-      - "README*"
-      - ".gitignore"
-      - ".env.example"
-      - "Makefile"
 
 env:
   IMAGE_NAME: health.bhv.iti.gr/prepare_middleware_web
