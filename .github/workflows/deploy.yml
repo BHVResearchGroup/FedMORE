@@ -19,7 +19,9 @@ on:
       - ".github/workflows/deploy.yml"
 
 env:
-  IMAGE_NAME: health.bhv.iti.gr/prepare_middleware_web
+  IMAGE_NAME: ${{ vars.IMAGE_NAME }}
+  DEPLOY_DIR: ${{ vars.DEPLOY_DIR }}
+  REGISTRY_NAME: ${{ vars.REGISTRY_NAME }}
 
 jobs:
   # BUILD JOB
@@ -37,7 +39,7 @@ jobs:
       - name: Login to Registry
         run: |
           echo "${{ secrets.REGISTRY_PASSWORD }}" | \
-          docker login health.bhv.iti.gr \
+          docker login $REGISTRY_NAME \
           -u "${{ secrets.REGISTRY_USER }}" \
           --password-stdin
 
@@ -74,29 +76,31 @@ jobs:
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
           source: "docker-compose.yml,nginx/nginx.prod.conf"
-          target: /home/ggannios/PREPARE_predictions_middleware
+          target: ${{ env.DEPLOY_DIR }}
 
       - name: Deploy via SSH
         uses: appleboy/ssh-action@v1.2.5
         env:
           REGISTRY_USER: ${{ secrets.REGISTRY_USER }}
           REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
-          IMAGE_NAME: ${{ env.IMAGE_NAME }}
+          DEPLOY_DIR: ${{ env.DEPLOY_DIR }}
+          REGISTRY_NAME: ${{ env.REGISTRY_NAME }}
         with:
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
-          envs: REGISTRY_USER,REGISTRY_PASSWORD,IMAGE_NAME
+          envs: REGISTRY_USER,REGISTRY_PASSWORD,DEPLOY_DIR,REGISTRY_NAME
           script: |
             set -e
 
-            cd /home/ggannios/PREPARE_predictions_middleware
+            cd "$DEPLOY_DIR"
 
             # Keep .env server-managed, but update compose/nginx files from CI artifacts.
             cp -f nginx/nginx.prod.conf nginx.conf
+            rm -rf nginx
 
             echo "🔐 Logging in to registry..."
-            echo "$REGISTRY_PASSWORD" | docker login health.bhv.iti.gr -u "$REGISTRY_USER" --password-stdin
+            echo "$REGISTRY_PASSWORD" | docker login "$REGISTRY_NAME" -u "$REGISTRY_USER" --password-stdin
 
             echo "📥 Pulling latest images..."
             docker-compose -f docker-compose.yml pull
