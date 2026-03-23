@@ -1,46 +1,122 @@
-name: CI/CD Pipeline
+name: PREPARE middleware CI/CD Pipeline
 
 on:
-  pull_request:
-    types: [closed]         # only when PR is closed (merged)
+  workflow_dispatch:
+  push:
     branches: [main]
+    paths:
+      - "prediction_middleware/**"
+      - "PREPARE_predictions/**"
+      - "demoUI/**"
+      - "templates/**"
+      - "static/**"
+      - "Dockerfile"
+      - "docker-compose.yml"
+      - "entrypoint*.sh"
+      - "manage.py"
+      - "requirements.txt"
+      - "nginx/nginx.prod.conf"
+      - ".github/workflows/deploy.yml"
+    paths-ignore:
+      - "**.md"
+      - "documentation/**"
+      - "README*"
+      - ".gitignore"
+      - ".env.example"
+      - "Makefile"
+
+env:
+  IMAGE_NAME: health.bhv.iti.gr/prepare_middleware_web
 
 jobs:
-  build-and-deploy:
+  # BUILD JOB
+  build:
+    name: Build & Push Image
     runs-on: ubuntu-latest
 
+    outputs:
+      image_tag: ${{ github.sha }}
+
     steps:
-    - name: Checkout
-      uses: actions/checkout@v6
+      - name: Checkout
+        uses: actions/checkout@v6
 
-    # 🔐 Login to your registry
-    - name: Login to Registry
-      run: echo "${{ secrets.REGISTRY_PASSWORD }}" | docker login health.bhv.iti.gr -u ${{ secrets.REGISTRY_USER }} --password-stdin
+      - name: Login to Registry
+        run: |
+          echo "${{ secrets.REGISTRY_PASSWORD }}" | \
+          docker login health.bhv.iti.gr \
+          -u "${{ secrets.REGISTRY_USER }}" \
+          --password-stdin
 
-    # 🏗️ Build image
-    - name: Build Docker Image
-      run: |
-        docker build \
-          -t health.bhv.iti.gr/prepare_middleware_web:latest \
-          -t health.bhv.iti.gr/prepare_middleware_web:${{ github.sha }} \
-          .
+      - name: Build Docker Image
+        run: |
+          docker build \
+            -f Dockerfile \
+            -t $IMAGE_NAME:latest \
+            -t $IMAGE_NAME:${{ github.sha }} \
+            .
 
-    # 📤 Push image
-    - name: Push Docker Image
-      run: |
-        docker push health.bhv.iti.gr/prepare_middleware_web:latest
-        docker push health.bhv.iti.gr/prepare_middleware_web:${{ github.sha }}
+      - name: Push Docker Images
+        run: |
+          docker push $IMAGE_NAME:latest
+          docker push $IMAGE_NAME:${{ github.sha }}
 
-    # 🚀 Deploy to server
-    - name: Deploy via SSH
-      uses: appleboy/ssh-action@v1.2.5
-      with:
-        host: ${{ secrets.SERVER_HOST }}
-        username: ${{ secrets.SERVER_USER }}
-        key: ${{ secrets.SERVER_SSH_KEY }}
-        script: |
-          cd /home/ggannios/PREPARE_predictions_middleware
-          docker-compose down
-          docker-compose pull
-          docker images health.bhv.iti.gr/prepare_middleware_web --filter "dangling=true" -q | xargs -r docker rmi
-          docker-compose up -d --remove-orphans
+  # DEPLOY JOB
+  deploy:
+    name: Deploy to Server
+    runs-on: ubuntu-latest
+    needs: build
+    concurrency:
+      group: deploy-main
+      cancel-in-progress: true
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Sync deployment files to server
+        uses: appleboy/scp-action@v1.0.0
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          source: |
+            docker-compose.yml
+            nginx/nginx.prod.conf
+          target: /home/ggannios/PREPARE_predictions_middleware
+
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.2.5
+        env:
+          REGISTRY_USER: ${{ secrets.REGISTRY_USER }}
+          REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
+          IMAGE_NAME: ${{ env.IMAGE_NAME }}
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          envs: REGISTRY_USER,REGISTRY_PASSWORD,IMAGE_NAME
+          script: |
+            set -e
+
+            cd /home/ggannios/PREPARE_predictions_middleware
+
+            # Keep .env server-managed, but update compose/nginx files from CI artifacts.
+            cp -f nginx/nginx.prod.conf nginx.conf
+
+            echo "🔐 Logging in to registry..."
+            echo "$REGISTRY_PASSWORD" | docker login health.bhv.iti.gr -u "$REGISTRY_USER" --password-stdin
+
+            echo "📥 Pulling latest images..."
+            docker-compose -f docker-compose.yml pull
+
+            echo "🧹 Cleaning dangling images..."
+            docker image prune -f
+
+            echo "🚀 Starting containers..."
+            docker-compose -f docker-compose.yml up -d --remove-orphans
+
+            echo "🔎 Deployment status..."
+            docker-compose -f docker-compose.yml ps
+
+            echo "✅ Deployment completed!"
