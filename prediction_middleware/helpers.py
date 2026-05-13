@@ -15,6 +15,7 @@ def prepare_plp_data_export(plp_model, patient_id):
     if plp_model.plp_package_name == "custom_cohort_plp":
         create_cohorts_script = os.path.join(R_SCRIPT_DIR, 'CreateCustomCohorts.R')
         source_script_path = os.path.join(R_SCRIPT_DIR, 'extract_features_custom_cohort.R')
+        create_custom_features = os.path.join(R_SCRIPT_DIR, 'ObsValueAsNumber.R')
     else:
         create_cohorts_script = None
         source_script_path = os.path.join(R_SCRIPT_DIR, 'extract_features.R')
@@ -22,6 +23,7 @@ def prepare_plp_data_export(plp_model, patient_id):
     with tempfile.TemporaryDirectory(prefix="plpData_") as tmp_export_dir:
         if create_cohorts_script:
             shutil.copyfile(create_cohorts_script, os.path.join(tmp_export_dir, 'CreateCustomCohorts.R'))
+            shutil.copyfile(create_custom_features, os.path.join(tmp_export_dir, 'ObsValueAsNumber.R'))
 
         # Copy and update R script
         dest_path = os.path.join(tmp_export_dir, 'extract_features.R')
@@ -197,23 +199,18 @@ def extract_population_settings(submission_file, analysis_id):
     with zipfile.ZipFile(model_path, 'r') as zip_ref: 
         all_paths = zip_ref.namelist() 
         for path in all_paths:
-            if f'{analysis_id}/plpResult/model/settings.json' in path:
+            if f'{analysis_id}/plpResult/model/modelDesign.json' in path:
                 with zip_ref.open(path) as f:
                     analysis_json = json.load(f)
-    params_lines = []
-    population_settings = analysis_json['value'][6]
-    population_settings_parameter_names = population_settings['attributes']['names']['value']
-    for i in range(len(population_settings_parameter_names)):
-        param = population_settings_parameter_names[i]
-        val = population_settings['value'][i]['value'][0]
-        # Format string values with quotes
-        if isinstance(val, str):
-            val_str = f'"{val}"'
-        elif isinstance(val, bool):
-            val_str = 'T' if val else 'F'  # R-style logical
+    params_lines=[]
+    for key, value in list(analysis_json['populationSettings'].items())[:-1]:
+        if isinstance(value, str):
+            value = f"'{value}'"
+        elif isinstance(value, bool):
+            value = 'T' if value else 'F'
         else:
-            val_str = str(val)
-        params_lines.append(f"  {param} = {val_str}")
+            value = str(value)
+        params_lines.append(f"  {key} = {value}")
     params_str = ",\n".join(params_lines)
     population_settings_str = f"""
     createStudyPopulationSettings(
