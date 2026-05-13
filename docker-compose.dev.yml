@@ -87,7 +87,7 @@ services:
       - prepare-middleware-net
 
   hades:
-    image: ohdsi/broadsea-hades:4.2.1
+    image: hades-prepare
     container_name: prepare_middleware_hades
     platform: "linux/amd64"
     restart: always
