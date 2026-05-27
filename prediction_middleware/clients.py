@@ -273,27 +273,15 @@ class ArachneClient:
                 submission_analysis_id,
                 "plpResult",
                 "model",
-                "settings.json"
+                "modelDesign.json"
             )
             
             # logger.debug(f'Extractig tar and base estimator for {submission_analysis_id}')
-            with open(settings_path, "r") as f:                
-                data = json.load(f)
-                # Random forest case or not executed
-                if 'type' in data.keys() and data['type']=='NULL':
-                    return None, None
-
-                # Navigate safely to the value
-                try: #look for Lasso Logistic regression
-                    base_estimator_name = data["value"][7]["value"][1]["attributes"]["settings"]["value"][7]["value"][0]
-                    tar_start = data["value"][6]["value"][8]["value"][0]
-                    tar_end = data["value"][6]["value"][10]["value"][0]
-                    # logger.debug("Extracted using Lasso pattern")
-                except:
-                    base_estimator_name = data["value"][6]["value"][1]["attributes"]["settings"]["value"][0]['value'][0]
-                    tar_start = data["value"][5]["value"][8]["value"][0]
-                    tar_end = data["value"][5]["value"][10]["value"][0]
-                    # logger.debug("Extracted using KNN pattern")
+            with open(settings_path, "r", encoding="utf-8-sig") as file:
+                data = json.load(file)
+                tar_start = data['populationSettings']['riskWindowStart']
+                tar_end = data['populationSettings']['riskWindowEnd']
+                base_estimator_name = data['modelSettings']['settings']['modelName']
                 
             return base_estimator_name, f"index date + {tar_start} | index date + {tar_end}"
         except Exception as e:
@@ -974,12 +962,12 @@ class BiasAssessmentClient:
             "race_class_balance": self.generate_race_class_balance_plot(model_pk),
             "ethnicity_class_balance": self.generate_ethnicity_class_balance_plot(model_pk),
 
-            "age_group_race_eo_difference": self.generate_age_group_race_eo_difference_plot(model_pk),
-            "age_group_gender_eo_difference": self.generate_age_group_gender_eo_difference_plot(model_pk),
-            "age_group_ethnicity_eo_difference": self.generate_age_group_ethnicity_eo_difference_plot(model_pk),
-            "gender_race_eo_difference": self.generate_gender_race_eo_difference_plot(model_pk),
-            "gender_ethnicity_eo_difference": self.generate_gender_ethnicity_eo_difference_plot(model_pk),
-            "race_ethnicity_eo_difference": self.generate_race_ethnicity_eo_difference_plot(model_pk),
+            "age_group_race_error_rate": self.generate_age_group_race_eo_difference_plot(model_pk),
+            "age_group_gender_error_rate": self.generate_age_group_gender_eo_difference_plot(model_pk),
+            "age_group_ethnicity_error_rate": self.generate_age_group_ethnicity_eo_difference_plot(model_pk),
+            "gender_race_error_rate": self.generate_gender_race_eo_difference_plot(model_pk),
+            "gender_ethnicity_error_rate": self.generate_gender_ethnicity_eo_difference_plot(model_pk),
+            "race_ethnicity_error_rate": self.generate_race_ethnicity_eo_difference_plot(model_pk),
 
             "max_eo_diff": self.generate_max_eo_diff_plot(model_pk),
         }

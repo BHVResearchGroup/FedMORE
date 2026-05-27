@@ -4,11 +4,12 @@ library(PatientLevelPrediction)
 library(FeatureExtraction)
 library(CohortGenerator)
 source('CreateCustomCohorts.R')
+source('ObsValueAsNumber.R')
 plpData <- loadPlpData('plpData')
 metaData <- plpData$metaData
-patient_id <- c(4872) # patient with high risk 
-cohortId <- 10001
-outcomeIds <- 10002
+patient_id <- c(6149)
+cohortId <- 65
+outcomeIds <- 72
 # THE FOLLOWING SHOULD NOT BE TRANSFERED BUT KEPT ON THE OPW!!!!
 
 connectionDetails <- DatabaseConnector::createConnectionDetails(dbms = dbms,
@@ -23,13 +24,59 @@ databaseDetails$connectionDetails <- connectionDetails
 cohort_table <- metaData$databaseDetails$cohortTable
 cdmDatabaseSchema <- cdm_schema
 cohortDatabaseSchema <- cdm_schema
- 
-createCustomCohorts(cohort_ids = c(cohortId,outcomeIds),
-                    connectionDetails = connectionDetails, 
-                    cohort_schema = cohortDatabaseSchema,
-                    cdm_schema = cdmDatabaseSchema,
-                    cohort_table = cohort_table
-)
+cohorts_df <- data.frame(read_csv(file.path("Cohorts.csv")))
+
+atlas_df <- cohorts_df %>%
+  filter(
+    isCustom == 0,
+    cohortId %in% c(.env$cohortId, .env$outcomeIds)
+  )
+custom_df <- cohorts_df %>%
+  filter(
+  isCustom == 1,
+  cohortId %in% c(.env$cohortId, .env$outcomeIds)
+  )
+if (nrow(atlas_df) == 0) {
+ target_ids  <- unique(custom_df$targetId)
+ outcome_ids <- unique(custom_df$outcomeId)
+ cohort_ids <- c(target_ids, outcome_ids)#
+
+  #create cohorts in the database 
+ createCustomCohorts(cohort_ids = cohort_ids,
+                     connectionDetails = connectionDetails, 
+                     cohort_schema = cohortDatabaseSchema,
+                     cdm_schema = cdmDatabaseSchema,
+                     cohort_table = cohort_table
+                     )
+} else {
+ cohortDefinitionSet <- getCohortDefinitionSet(
+                         settingsFileName = "Cohorts.csv",
+                         sqlFolder = "sql_server",
+                         cohortFileNameValue = c("cohortId"),
+                         verbose = FALSE
+                       )
+ cohortTableNames <- getCohortTableNames(
+   cohortTable = cohort_table,
+   cohortInclusionTable = paste0(cohort_table, "_inclusion"),
+  cohortInclusionResultTable = paste0(cohort_table, "_inclusion_result"),
+   cohortInclusionStatsTable = paste0(cohort_table, "_inclusion_stats"),
+   cohortSummaryStatsTable = paste0(cohort_table, "_summary_stats"),
+   cohortCensorStatsTable = paste0(cohort_table, "_censor_stats")
+ )
+
+  
+ cohortsGenerated <- generateCohortSet(
+                         connectionDetails = connectionDetails,
+                         cdmDatabaseSchema = cdmDatabaseSchema,
+                         cohortDatabaseSchema = cohortDatabaseSchema,
+                         cohortTableNames = cohortTableNames,
+                         cohortDefinitionSet = cohortDefinitionSet
+                       )#
+
+ }
+
+
+
 
 updated_plpData <- PatientLevelPrediction::getPlpData(databaseDetails = databaseDetails,metaData$covariateSettings, metaData$restrictPlpDataSettings )
 study_population<- createStudyPopulation(updated_plpData,
