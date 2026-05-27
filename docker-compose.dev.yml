@@ -87,7 +87,7 @@ services:
       - prepare-middleware-net
 
   hades:
-    image: hades-prepare
+    image: health.bhv.iti.gr/hades-prepare:1.0.0
     container_name: prepare_middleware_hades
     platform: "linux/amd64"
     restart: always

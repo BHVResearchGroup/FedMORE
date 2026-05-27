@@ -8,31 +8,47 @@
         <div class="card-body p-4">
             <!-- Intro -->
             <p class="text-body mb-4">
-                This section presents a demographic breakdown of the dataset used to train the model,
-                together with visualisations of the <strong>equalised odds ratio</strong>. The goal is to
-                highlight whether model performance varies across demographic groups and to surface
-                potential bias.
+                This section presents a demographic breakdown of the dataset used to train the model, 
+                together with visualisations of the class balance, error rate and maximum equalised odds difference. 
+                The goal is to highlight whether model performance varies across demographic groups and to surface potential source of bias.
             </p>
 
             <!-- Info callout -->
             <div class="alert bg-body-tertiary border-0 rounded-3 mb-3 border-start border-4 border-primary">
                 <div class="d-flex flex-column align-items-start gap-2">
-                    <h6 class="fw-bold mb-1 text-primary">What is Equalised Odds?</h6>
+                    <h6 class="fw-bold mb-1 text-primary">Class Balance</h6>
                     <p class="mb-0 text-muted">
-                        A fairness metric that evaluates whether the model is equally accurate for different demographics 
-                        by comparing what types of mistakes the model makes for those demographics.
+                        Shows the distribution of positive and negative outcomes within each group. This provides context on data 
+                        availability and outcome representation. Strong imbalance or small sample sizes can affect the reliability 
+                        of performance and fairness metrics.
                     </p>
                 </div>
             </div>
 
             <!-- Interpretation callout -->
+            <div class="alert bg-body-tertiary border-0 rounded-3 mb-3 border-start border-4 border-primary">
+                <div class="d-flex flex-column align-items-start gap-2">
+                    <h6 class="fw-bold mb-1 text-primary">Error Rates</h6>
+                    <p class="mb-0 text-muted">
+                        Shows model errors across demographic pairs (e.g. Male 18–25, Female 26–35) using two complementary measures:
+                    </p>
+                    <ul class="mb-0 text-muted">
+                        <li><strong>False Positive Rate (FPR)</strong>: cases where the model incorrectly predicts a positive outcome.</li>
+                        <li><strong>False Negative Rate (FNR)</strong>: cases where the model incorrectly misses a positive outcome.</li>
+                    </ul>
+                    <p class="mb-0 text-muted">
+                        Lower values indicate better performance for a group, while large differences between groups may suggest uneven performance or potential fairness concerns.
+                    </p>
+                </div>
+            </div>
+            
+            <!-- Info callout -->
             <div class="alert bg-body-tertiary border-0 rounded-3 mb-0 border-start border-4 border-primary">
                 <div class="d-flex flex-column align-items-start gap-2">
-                    <h6 class="fw-bold mb-1 text-primary">How to interpret it?</h6>
+                    <h6 class="fw-bold mb-1 text-primary">Equalised Odds Difference</h6>
                     <p class="mb-0 text-muted">
-                        Values close to zero indicate more consistent (fairer) behaviour across groups.
-                        Larger differences may suggest that some groups are advantaged or disadvantaged
-                        and may require further investigation or mitigation.
+                        Summarises the maximum difference in FPR and FNR between groups. Values close to zero suggest more consistent model behaviour, 
+                        while higher values indicate greater disparity in error patterns across demographic groups.
                     </p>
                 </div>
             </div>

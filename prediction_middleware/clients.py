@@ -962,12 +962,12 @@ class BiasAssessmentClient:
             "race_class_balance": self.generate_race_class_balance_plot(model_pk),
             "ethnicity_class_balance": self.generate_ethnicity_class_balance_plot(model_pk),
 
-            "age_group_race_eo_difference": self.generate_age_group_race_eo_difference_plot(model_pk),
-            "age_group_gender_eo_difference": self.generate_age_group_gender_eo_difference_plot(model_pk),
-            "age_group_ethnicity_eo_difference": self.generate_age_group_ethnicity_eo_difference_plot(model_pk),
-            "gender_race_eo_difference": self.generate_gender_race_eo_difference_plot(model_pk),
-            "gender_ethnicity_eo_difference": self.generate_gender_ethnicity_eo_difference_plot(model_pk),
-            "race_ethnicity_eo_difference": self.generate_race_ethnicity_eo_difference_plot(model_pk),
+            "age_group_race_error_rate": self.generate_age_group_race_eo_difference_plot(model_pk),
+            "age_group_gender_error_rate": self.generate_age_group_gender_eo_difference_plot(model_pk),
+            "age_group_ethnicity_error_rate": self.generate_age_group_ethnicity_eo_difference_plot(model_pk),
+            "gender_race_error_rate": self.generate_gender_race_eo_difference_plot(model_pk),
+            "gender_ethnicity_error_rate": self.generate_gender_ethnicity_eo_difference_plot(model_pk),
+            "race_ethnicity_error_rate": self.generate_race_ethnicity_eo_difference_plot(model_pk),
 
             "max_eo_diff": self.generate_max_eo_diff_plot(model_pk),
         }

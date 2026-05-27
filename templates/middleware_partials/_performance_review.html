@@ -12,27 +12,62 @@
                 <div class="card-header bg-primary bg-opacity-10 text-primary text-center rounded-top-4">
                     <strong>{% if eval_type == 'CV' %} Cross Validation {% else %} {{ eval_type }} Set{% endif %}</strong>
                 </div>
-                <div class="card-body rounded-bottom-4">
-                    <h6 class="text-muted">Dataset</h6>
-                    <ul>
-                        <li><strong>Population:</strong> {{ metrics.populationSize }}</li>
-                        <li><strong>Outcome Count:</strong> {{ metrics.outcomeCount }}</li>
-                        <li><strong>Prevalence:</strong> {{ metrics.prevalence|floatformat:3 }}</li>
+                <div class="card-body rounded-bottom-4 p-4">
+                    <h6 class="text-primary text-uppercase small fw-semibold mb-3">Dataset</h6>
+                    <ul class="list-unstyled mb-0">
+                        <li class="d-flex justify-content-between align-items-center gap-3 py-1">
+                            <span class="fw-medium">Population</span>
+                            <span class="fw-semibold text-end">{{ metrics.populationSize }}</span>
+                        </li>
+                        <li class="d-flex justify-content-between align-items-center gap-3 py-1">
+                            <span class="fw-medium">Outcome Count</span>
+                            <span class="fw-semibold text-end">{{ metrics.outcomeCount }}</span>
+                        </li>
+                        <li class="d-flex justify-content-between align-items-center gap-3 pt-1">
+                            <span class="fw-medium">Prevalence</span>
+                            <span class="fw-semibold text-end">{{ metrics.prevalence|floatformat:3 }}</span>
+                        </li>
                     </ul>
 
-                    <h6 class="text-muted mt-3">Discrimination</h6>
-                    <ul>
-                        <li><strong>AUROC:</strong> {{ metrics.AUROC|floatformat:3 }}</li>
-                        <li><strong>AUPRC:</strong> {{ metrics.AUPRC|floatformat:3 }}</li>
-                        <li><strong>Avg Precision:</strong> {{ metrics.Average_Precision|floatformat:3 }}</li>
+                    <h6 class="text-primary text-uppercase small fw-semibold mt-4 mb-3">Discrimination</h6>
+                    <ul class="list-unstyled mb-0">
+                        <li class="d-flex justify-content-between align-items-start gap-3 py-1">
+                            <span class="fw-medium">AUROC</span>
+                            <div class="text-end">
+                                <div class="fw-semibold">{{ metrics.AUROC|floatformat:3 }}</div>
+                                <small class="text-muted">
+                                    95% CI: {{ metrics.95pct_lower_AUROC|floatformat:3 }}-{{ metrics.95pct_upper_AUROC|floatformat:3 }}
+                                </small>
+                            </div>
+                        </li>
+                        <li class="d-flex justify-content-between align-items-center gap-3 py-1">
+                            <span class="fw-medium">AUPRC</span>
+                            <span class="fw-semibold text-end">{{ metrics.AUPRC|floatformat:3 }}</span>
+                        </li>
+                        <li class="d-flex justify-content-between align-items-center gap-3 pt-1">
+                            <span class="fw-medium">Avg Precision</span>
+                            <span class="fw-semibold text-end">{{ metrics.Average_Precision|floatformat:3 }}</span>
+                        </li>
                     </ul>
 
-                    <h6 class="text-muted mt-3">Calibration</h6>
-                    <ul>
-                        <li><strong>Brier:</strong> {{ metrics.brier_score|floatformat:4 }}</li>
-                        <li><strong>Brier scaled:</strong> {{ metrics.brier_score_scaled|floatformat:4 }}</li>
-                        <li><strong>Eavg:</strong> {{ metrics.Eavg|floatformat:4 }}</li>
-                        <li><strong>Emax:</strong> {{ metrics.Emax|floatformat:4 }}</li>
+                    <h6 class="text-primary text-uppercase small fw-semibold mt-4 mb-3">Calibration</h6>
+                    <ul class="list-unstyled mb-0">
+                        <li class="d-flex justify-content-between align-items-center gap-3 py-1">
+                            <span class="fw-medium">Brier</span>
+                            <span class="fw-semibold text-end">{{ metrics.brier_score|floatformat:4 }}</span>
+                        </li>
+                        <li class="d-flex justify-content-between align-items-center gap-3 py-1">
+                            <span class="fw-medium">Brier scaled</span>
+                            <span class="fw-semibold text-end">{{ metrics.brier_score_scaled|floatformat:4 }}</span>
+                        </li>
+                        <li class="d-flex justify-content-between align-items-center gap-3 py-1">
+                            <span class="fw-medium">Eavg</span>
+                            <span class="fw-semibold text-end">{{ metrics.Eavg|floatformat:4 }}</span>
+                        </li>
+                        <li class="d-flex justify-content-between align-items-center gap-3 pt-1">
+                            <span class="fw-medium">Emax</span>
+                            <span class="fw-semibold text-end">{{ metrics.Emax|floatformat:4 }}</span>
+                        </li>
                     </ul>
                 </div>
             </div>

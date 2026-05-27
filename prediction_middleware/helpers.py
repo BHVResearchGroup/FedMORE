@@ -19,6 +19,7 @@ def prepare_plp_data_export(plp_model, patient_id):
     else:
         create_cohorts_script = None
         source_script_path = os.path.join(R_SCRIPT_DIR, 'extract_features.R')
+        create_custom_features = None
         
     with tempfile.TemporaryDirectory(prefix="plpData_") as tmp_export_dir:
         if create_cohorts_script:
