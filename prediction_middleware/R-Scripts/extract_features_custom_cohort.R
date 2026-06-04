@@ -37,43 +37,53 @@ custom_df <- cohorts_df %>%
   cohortId %in% c(.env$cohortId, .env$outcomeIds)
   )
 if (nrow(atlas_df) == 0) {
- target_ids  <- unique(custom_df$targetId)
- outcome_ids <- unique(custom_df$outcomeId)
- cohort_ids <- c(target_ids, outcome_ids)#
+  target_ids <- unique(
+    cohorts_df %>% 
+      filter(cohortType == "target") %>% 
+      .$cohortId
+  )
+  
+  outcome_ids <- unique(
+    cohorts_df %>% 
+      filter(cohortType == "outcome") %>% 
+      .$cohortId
+  )
+  cohort_ids <- c(target_ids, outcome_ids)
 
-  #create cohorts in the database 
- createCustomCohorts(cohort_ids = cohort_ids,
-                     connectionDetails = connectionDetails, 
-                     cohort_schema = cohortDatabaseSchema,
-                     cdm_schema = cdmDatabaseSchema,
-                     cohort_table = cohort_table
-                     )
+  # create cohorts in the database 
+  createCustomCohorts(cohort_ids = cohort_ids,
+                      connectionDetails = connectionDetails, 
+                      cohort_schema = cohortDatabaseSchema,
+                      cdm_schema = cdmDatabaseSchema,
+                      cohort_table = cohort_table
+                      )
 } else {
- cohortDefinitionSet <- getCohortDefinitionSet(
-                         settingsFileName = "Cohorts.csv",
-                         sqlFolder = "sql_server",
-                         cohortFileNameValue = c("cohortId"),
-                         verbose = FALSE
-                       )
- cohortTableNames <- getCohortTableNames(
-   cohortTable = cohort_table,
-   cohortInclusionTable = paste0(cohort_table, "_inclusion"),
-  cohortInclusionResultTable = paste0(cohort_table, "_inclusion_result"),
-   cohortInclusionStatsTable = paste0(cohort_table, "_inclusion_stats"),
-   cohortSummaryStatsTable = paste0(cohort_table, "_summary_stats"),
-   cohortCensorStatsTable = paste0(cohort_table, "_censor_stats")
- )
+  cohortDefinitionSet <- getCohortDefinitionSet(
+                          settingsFileName = "cohorts.csv",
+                          sqlFolder = "sql",
+                          cohortFileNameValue = c("cohortId"),
+                          verbose = FALSE
+                        )
+  cohortTableNames <- getCohortTableNames(
+    cohortTable = cohort_table,
+    cohortInclusionTable = paste0(cohort_table, "_inclusion"),
+    cohortInclusionResultTable = paste0(cohort_table, "_inclusion_result"),
+    cohortInclusionStatsTable = paste0(cohort_table, "_inclusion_stats"),
+    cohortSummaryStatsTable = paste0(cohort_table, "_summary_stats"),
+    cohortCensorStatsTable = paste0(cohort_table, "_censor_stats")
+  )
 
   
- cohortsGenerated <- generateCohortSet(
-                         connectionDetails = connectionDetails,
-                         cdmDatabaseSchema = cdmDatabaseSchema,
-                         cohortDatabaseSchema = cohortDatabaseSchema,
-                         cohortTableNames = cohortTableNames,
-                         cohortDefinitionSet = cohortDefinitionSet
-                       )#
+  cohortsGenerated <- generateCohortSet(
+                          connectionDetails = connectionDetails,
+                          cdmDatabaseSchema = cdmDatabaseSchema,
+                          cohortDatabaseSchema = cohortDatabaseSchema,
+                          cohortTableNames = cohortTableNames,
+                          cohortDefinitionSet = cohortDefinitionSet
+                        )
 
- }
+  }
+
 
 
 
