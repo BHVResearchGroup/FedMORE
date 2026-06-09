@@ -59,8 +59,8 @@ if (nrow(atlas_df) == 0) {
                       )
 } else {
   cohortDefinitionSet <- getCohortDefinitionSet(
-                          settingsFileName = "cohorts.csv",
-                          sqlFolder = "sql",
+                          settingsFileName = "Cohorts.csv",
+                          sqlFolder = "sql_server",
                           cohortFileNameValue = c("cohortId"),
                           verbose = FALSE
                         )
