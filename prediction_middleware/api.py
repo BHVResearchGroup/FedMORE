@@ -8,10 +8,10 @@ from .helpers import prepare_plp_data_export, save_features_zip, remove_task_fol
     extract_tar_start_date, extract_tar_end_date, get_use_case_name_from_study_title
 from django.core.cache import cache
 from django.http import FileResponse
-from .tasks import get_prediction
+from .tasks import get_prediction, get_top_covariates, get_modified_prediction
 from .clients import ArachneClient, WebAPIclient_instance
 from celery.result import AsyncResult
-import os
+import os, json
 
 
 # helper function to get or create ArachneClient per user session
@@ -254,6 +254,95 @@ class PLPModelViewSet(viewsets.ViewSet):
             filename=os.path.basename(plp_data_zip_path)
         )# TODO need to somehow remove the created plp data zip from tmp directory
             
+    def get_top_covariates(self, request, model_pk):
+        zip_file = request.FILES.get('file')
+        if not zip_file:
+            return Response({'error': 'No file provided'}, status=status.HTTP_400_BAD_REQUEST)
+        if not zip_file.name.endswith('.zip'):
+            return Response({'error': 'Only .zip files are allowed'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            top_k = int(request.data.get('k', 10))
+            if top_k < 1:
+                top_k = 10
+        except (TypeError, ValueError):
+            return Response({'error': 'k must be a positive integer'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            PLPModel.objects.get(pk=model_pk)
+        except PLPModel.DoesNotExist:
+            return Response(
+                {'error': f'PLP Model with id {model_pk} not found'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        results = save_features_zip(zip_file, model_pk)
+        if "message" in results.keys():
+            task = get_top_covariates.apply_async(args=[results['file_path'], model_pk, top_k])
+            status_link = f"/middleware/api/tasks/{task.id}/status/"
+            return Response({
+                'message': 'Top covariates extraction is running, use the status link to check progress',
+                'status_link': status_link
+            })
+        elif "error" in results.keys():
+            return Response({'error': results['error']}, status=status.HTTP_400_BAD_REQUEST)
+
+    def get_modified_prediction_score(self, request, model_pk):
+        zip_file = request.FILES.get('file')
+        if not zip_file:
+            return Response({'error': 'No file provided'}, status=status.HTTP_400_BAD_REQUEST)
+        if not zip_file.name.endswith('.zip'):
+            return Response({'error': 'Only .zip files are allowed'}, status=status.HTTP_400_BAD_REQUEST)
+
+        modified_values = request.data.get('modified_covariate_values')
+        if modified_values is None:
+            modified_values = request.data.get('modified_values')
+
+        if isinstance(modified_values, str):
+            try:
+                modified_values = json.loads(modified_values)
+            except json.JSONDecodeError:
+                return Response(
+                    {'error': 'modified_covariate_values must be a JSON object'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+        if not isinstance(modified_values, dict) or not modified_values:
+            return Response(
+                {'error': 'modified_covariate_values must be a non-empty object like {"covariateId": newValue}'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        cleaned_modified_values = {}
+        for covariate_id, new_value in modified_values.items():
+            try:
+                cleaned_modified_values[str(covariate_id)] = float(new_value)
+            except (TypeError, ValueError):
+                return Response(
+                    {'error': f'Modified value for covariate {covariate_id} must be numeric'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+        try:
+            plp_model = PLPModel.objects.get(pk=model_pk)
+        except PLPModel.DoesNotExist:
+            return Response(
+                {'error': f'PLP Model with id {model_pk} not found'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        use_case_owner = plp_model.scenario.use_case.values_list('use_case_owner', flat=True).first() if hasattr(plp_model, 'scenario') else None
+
+        results = save_features_zip(zip_file, model_pk)
+        if "message" in results.keys():
+            task = get_modified_prediction.apply_async(args=[results['file_path'], model_pk, cleaned_modified_values, use_case_owner])
+            status_link = f"/middleware/api/tasks/{task.id}/status/"
+            return Response({
+                'message': 'Modified prediction is running, use the status link to check progress',
+                'status_link': status_link
+            })
+        elif "error" in results.keys():
+            return Response({'error': results['error']}, status=status.HTTP_400_BAD_REQUEST)
+
     def get_prediction_score(self, request, model_pk):
         zip_file = request.FILES.get('file') # NEEDS always to be name 'features -> .zip'
         if not zip_file:
