@@ -12,16 +12,16 @@ library(dplyr)
 # CONFIGURATION: INPUT PATHS
 # Set model and data locations produced by your PLP pipeline.
 # -------------------------------
-model_path      <- "Model/my_results/Analysis_1/plpResult/model"
-features_path   <- "features/plpData"  # parent folder of plpData
-population_path <- "features/patient.rds"
+model_path      <- "~/AUTH_submission158/my_results/Analysis_1/plpResult/model"
+features_path   <- "~/features/plpData"  # folder containing metaData.rds, covariates, etc.
+population_path <- "~/features/patient.rds"
 
 # -------------------------------
 # 1) LOAD TRAINED PLP MODEL
 # Load the saved PLP model used for scoring.
 # -------------------------------
 model <- loadPlpModel(model_path)
-model$settings$modelSettings$param$priorParams$variance
+model$modelDesign$modelSettings$param$priorParams$variance
 
 # -------------------------------
 # 2) LOAD BASE DATA OBJECTS
@@ -35,7 +35,7 @@ population <- readRDS(population_path)
 # 3) DEFINE TARGET PATIENT + BASELINE PREDICTION
 # Pick one patient and compute the unmodified prediction first.
 # -------------------------------
-patient_id <- population$rowId[1]
+patient_id <- population$rowId
 
 # Score baseline BEFORE any covariate edits
 pred_original <- predictPlp(
@@ -50,60 +50,111 @@ plpData_modified <- loadPlpData(features_path)
 covariates <- plpData_modified$covariateData$covariates
 
 patient_covs <- covariates %>%
-  filter(rowId == patient_id)
+  filter(rowId %in% patient_id)
 
 # -------------------------------
 # 4) IDENTIFY MOST INFLUENTIAL COVARIATES FOR THIS PATIENT
 # Keep only patient covariates with non-zero model weights and rank by
-# absolute contribution: |covariateValue * weight|.
+# absolute contribution on the scale used by the model.
 # -------------------------------
 patient_covs_df <- patient_covs %>% collect()
+cat("Patient covariates found:", nrow(patient_covs_df), "\n")
 
-# Extract model coefficients in a robust way (works for common PLP object shapes)
-coef_source <- model$coefficients
-if (is.null(coef_source) && !is.null(model$model$coefficients)) {
-  coef_source <- model$model$coefficients
+read_model_coefficients <- function(plpModelPath) {
+  importance_file <- file.path(path.expand(plpModelPath), "covariateImportance.csv")
+  
+  if (!file.exists(importance_file)) {
+    stop("Could not find covariateImportance.csv at: ", importance_file)
+  }
+  
+  cat("Reading model coefficients from:", normalizePath(importance_file), "\n")
+  coef_df <- read.csv(importance_file, stringsAsFactors = FALSE)
+  if (!all(c("covariateId", "covariateValue") %in% names(coef_df))) {
+    stop("covariateImportance.csv does not contain covariateId and covariateValue columns.")
+  }
+  
+  raw_non_zero <- sum(!is.na(coef_df$covariateValue) & as.numeric(coef_df$covariateValue) != 0)
+  cat("Non-zero rows in covariateImportance.csv:", raw_non_zero, "\n")
+  
+  coef_df %>%
+    transmute(
+      covariateId = suppressWarnings(as.numeric(as.character(covariateId))),
+      weight = suppressWarnings(as.numeric(as.character(covariateValue)))
+    ) %>%
+    filter(!is.na(covariateId), !is.na(weight), covariateId != 0, weight != 0)
 }
 
-coef_df <- as.data.frame(coef_source)
-if (ncol(coef_df) == 1) {
-  names(coef_df) <- "weight"
-  coef_df$covariateId <- rownames(coef_df)
-} else if (ncol(coef_df) >= 2) {
-  names(coef_df)[1:2] <- c("covariateId", "weight")
-} else {
-  stop("Could not parse model coefficients from plpModel object.")
+get_norm_factors <- function(plpModel) {
+  norm_factors <- plpModel$preprocessing$tidyCovariates$normFactors
+  
+  if (is.null(norm_factors)) {
+    stop("Could not find plpModel$preprocessing$tidyCovariates$normFactors.")
+  }
+  
+  norm_factors <- as.data.frame(norm_factors, stringsAsFactors = FALSE)
+  if (!all(c("covariateId", "maxValue") %in% names(norm_factors))) {
+    stop("normFactors does not contain covariateId and maxValue columns.")
+  }
+  
+  norm_factors %>%
+    transmute(
+      covariateId = as.numeric(as.character(covariateId)),
+      maxValue = as.numeric(as.character(maxValue))
+    ) %>%
+    filter(!is.na(covariateId), !is.na(maxValue))
 }
 
-coef_df <- coef_df %>%
-  mutate(
-    covariateId = as.numeric(as.character(covariateId)),
-    weight = as.numeric(weight)
-  ) %>%
-  filter(!is.na(covariateId), !is.na(weight), covariateId != 0, weight != 0)
-
+coef_df <- read_model_coefficients(model_path)
 cat("Non-zero model coefficients:", nrow(coef_df), "\n")
 
-# Keep only patient covariates that the model actually uses.
+norm_factors <- get_norm_factors(model)
+cat("Normalization factors found:", nrow(norm_factors), "\n")
+
+# Keep only patient covariates that the model actually uses, then estimate each
+# covariate's patient-specific contribution on the same normalized scale used
+# during model training. Binary covariates usually have maxValue = 1, while
+# numeric covariates are divided by their saved maxValue before multiplying by
+# the model coefficient.
 patient_weighted_covs <- patient_covs_df %>%
   inner_join(coef_df, by = "covariateId") %>%
-  mutate(absContribution = abs(covariateValue * weight))
+  left_join(norm_factors, by = "covariateId") %>%
+  mutate(
+    modelCovariateValue = ifelse(
+      !is.na(maxValue) & maxValue > 0,
+      covariateValue / maxValue,
+      covariateValue
+    ),
+    absContribution = abs(modelCovariateValue * weight)
+  )
 
 cat("Patient covariates with non-zero model weights:", nrow(patient_weighted_covs), "\n")
 
 if (nrow(patient_weighted_covs) == 0) {
+  cat("First patient covariate IDs:\n")
+  print(head(patient_covs_df$covariateId, 20))
+  cat("First non-zero model covariate IDs:\n")
+  print(head(coef_df$covariateId, 20))
   stop("No overlap between patient covariates and non-zero model coefficients. Prediction cannot change.")
 }
 
 # Select top covariates by absolute contribution to linear predictor.
 top_covs <- patient_weighted_covs %>%
   arrange(desc(absContribution)) %>%
-  slice_head(n = 10) %>%
+  slice_head(n = 20) %>%
   pull(covariateId)
 
 cat("Top covariates for patient:\n")
 print(top_covs)
 
+
+# Get the covariate values for the top covariates
+top_cov_values <- patient_covs_df %>%
+  filter(covariateId %in% top_covs) %>%
+  select(rowId, covariateId, covariateValue)
+
+cat("Covariate values for top covariates:\n")
+print(top_cov_values)
+# 
 # Look up human-readable names/metadata for selected covariates.
 covariate_ref_df <- plpData_modified$covariateData$covariateRef %>%
   filter(covariateId %in% top_covs) %>%
@@ -116,18 +167,15 @@ top_covs_named <- patient_weighted_covs %>%
 
 cat("Top covariates with names/metadata:\n")
 print_cols <- intersect(
-  c("covariateId", "covariateName", "analysisId", "conceptId", "covariateValue", "weight", "absContribution"),
+  c(
+    "covariateId", "covariateName", "analysisId", "conceptId",
+    "covariateValue", "maxValue", "modelCovariateValue", "weight",
+    "absContribution"
+  ),
   names(top_covs_named)
 )
 # These are the covariates that will be modified in the what-if scenario
 print(top_covs_named[, print_cols, drop = FALSE])
-
-# lp_removed <- patient_weighted_covs %>%
-#   filter(covariateId %in% top_covs) %>%
-#   summarise(lpShift = sum(covariateValue * weight)) %>%
-#   pull(lpShift)
-
-# cat("Estimated linear predictor shift from zeroing top covariates:", lp_removed, "\n")
 
 
 # -------------------------------
@@ -137,7 +185,7 @@ print(top_covs_named[, print_cols, drop = FALSE])
 covariates_modified <- covariates %>%
   mutate(
     covariateValue = ifelse(
-      rowId == patient_id & covariateId %in% top_covs,
+      rowId %in% patient_id & covariateId %in% top_covs,
       covariateValue * 0,  # simulate turning off these features
       covariateValue
     )
@@ -145,15 +193,6 @@ covariates_modified <- covariates %>%
 
 # Inject back
 plpData_modified$covariateData$covariates <- covariates_modified
-
-# # Quick sanity check that we really changed rows for this patient
-# n_changed <- covariates_modified %>%
-#   filter(rowId == patient_id & covariateId %in% top_covs & covariateValue == 0) %>%
-#   tally() %>%
-#   collect() %>%
-#   pull(n)
-
-# cat("Changed covariate rows for selected patient:", n_changed, "\n")
 
 # -------------------------------
 # 6) SCORE MODIFIED DATA
@@ -183,4 +222,4 @@ cat("Saved: prediction_comparison.csv\n")
 
 # Explicit check for selected patient
 cat("Patient-level comparison for rowId", patient_id, ":\n")
-print(comparison %>% filter(rowId == patient_id))
+print(comparison %>% filter(rowId %in% patient_id))

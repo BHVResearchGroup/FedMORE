@@ -8,6 +8,8 @@ class PLPModelSerializer(serializers.ModelSerializer):
     plp_data = serializers.SerializerMethodField()
     retrieve_plp_data_url = serializers.SerializerMethodField()
     prediction_score_url = serializers.SerializerMethodField()
+    top_covariates_url = serializers.SerializerMethodField()
+    modified_prediction_score_url = serializers.SerializerMethodField()
 
     class Meta:
         model = PLPModel
@@ -28,6 +30,8 @@ class PLPModelSerializer(serializers.ModelSerializer):
             'plp_data',
             'retrieve_plp_data_url',
             'prediction_score_url',
+            'top_covariates_url',
+            'modified_prediction_score_url',
         ]
 
     def __init__(self, *args, **kwargs):
@@ -57,6 +61,18 @@ class PLPModelSerializer(serializers.ModelSerializer):
     def get_prediction_score_url(self, obj):
         return reverse(
             'prediction_middleware:extract-prediction-score',
+            kwargs={'model_pk': obj.pk}
+        )
+
+    def get_top_covariates_url(self, obj):
+        return reverse(
+            'prediction_middleware:get-top-covariates',
+            kwargs={'model_pk': obj.pk}
+        )
+
+    def get_modified_prediction_score_url(self, obj):
+        return reverse(
+            'prediction_middleware:get-modified-prediction-score',
             kwargs={'model_pk': obj.pk}
         )
 
