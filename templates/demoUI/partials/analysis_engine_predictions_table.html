@@ -1,58 +1,66 @@
 <span class="badge bg-info fs-5">{{ time_at_risk }}</span>
 
-<table class="table table-bordered text-center align-middle mt-2"  style="table-layout: fixed; width: 100%;">
-    <thead class="">
-        <tr class="">
-            <th class="bg-primary text-light" style="width: 30%;">Treatment option</th>
-            <th class="bg-primary text-light" style="width: 30%;">Description</th>
-            <th class="bg-primary text-light" style="width: 40%;">Adjustable parameters</th>
+<table class="table table-bordered text-center align-middle mt-2" style="table-layout: fixed; width: 100%;">
+    <thead>
+        <tr>
+            <th class="bg-primary text-light" style="width: 20%;">Target cohort</th>
+            <th class="bg-primary text-light" style="width: 20%;">Outcome cohort</th>
+            <th class="bg-primary text-light" style="width: 60%;">Adjustable covariates</th>
         </tr>
     </thead>
     <tbody>
         {% for option in treatment_options %}
         <tr>
-            <td>{{ option.treatment }}</td>
-            <td>{{ option.description }}</td>
+            <td class="text-start">
+                <span class="fw-bold">{{ option.target_cohort }}</span><br>
+                <span class="text-muted">{{ option.target_cohort_description }}</span>
+            </td>
+            <td class="text-start">
+                <span class="fw-bold">{{ option.outcome_cohort }}</span><br>
+                <span class="text-muted">{{ option.outcome_cohort_description }}</span>
+            </td>   
             <td class="p-0 m-0">
                 <table class="table p-0 m-0 w-100" style="table-layout: fixed; width: 100%;">
                     <thead>
-                        <th style="width: 50%;"></th>
-                        <th class="bg-light text-dark text-center" style="width: 25%;">Baseline values</th>
-                        <th class="bg-primary text-light text-center" style="width: 25%;">Modified values</th>
+                        <tr>
+                            <th style="width: 50%;"></th>
+                            <th class="bg-light text-dark text-center" style="width: 25%;">Baseline values</th>
+                            <th class="bg-primary text-light text-center" style="width: 25%;">Modified values</th>
+                        </tr>
                     </thead>
                     <tbody>
-                        {% for key, param in option.modified_params.items %}
+                        {% for param in option.modified_params.values %}
                         <tr>
-                            <!-- Base parameter description -->
                             <td class="text-start">
-                                <span class="fw-bold">{{ key }}</span><br>
-                                <span class="text-muted">{{ param.description }}</span>
+                                <span class="fw-bold">{{ param.name }}</span><br>
+                                <span class="text-muted">{{ param.covariate_id }}</span>
                             </td>
 
-                            <!-- Base parameter value -->
                             <td class="text-center align-middle">
-                                <span class="badge {% if param.baseline_value == 'yes' %}bg-secondary{% else %}bg-primary{% endif %}" 
-                                    style="width: 50px;">
-                                    {{ param.baseline_value|capfirst }}
+                                <span class="small text-primary fw-semibold">
+                                    {{ param.baseline_value }}
                                 </span>
                             </td>
 
-                            <!-- Modified parameter value -->
                             <td class="text-center align-middle">
-                                <span class="badge {% if param.modified_value == 'yes' %}bg-secondary{% else %}bg-primary{% endif %}" 
-                                    style="width: 50px;">
-                                    {{ param.modified_value|capfirst }}
-                                </span>
+                                <input
+                                    type="number"
+                                    step="any"
+                                    inputmode="decimal"
+                                    class="form-control form-control-sm text-center"
+                                    name="{{ param.input_name }}"
+                                    value="{{ param.modified_value }}"
+                                    aria-label="Modified value for {{ param.name }}">
                             </td>
                         </tr>
                         {% endfor %}
                         <tr>
                             <td class="bg-secondary text-dark fw-bold text-start align-middle">Risk estimate</td>
                             <td class="bg-light">
-                                <button class="btn btn-lg w-100 btn-outline-secondary prediction-btn">{{ option.baseline_prediction }}</button>
+                                <button class="btn btn-lg w-100 btn-outline-dark prediction-btn">{{ option.baseline_prediction }}</button>
                             </td>
                             <td class="bg-light">
-                                <button class="btn btn-lg w-100 btn-outline-secondary prediction-btn">{{ option.modified_prediction }}</button>
+                                <button class="btn btn-lg w-100 btn-outline-primary prediction-btn">{{ option.modified_prediction }}</button>
                             </td>
                         </tr>
                     </tbody>
@@ -64,6 +72,6 @@
 </table>
 
 <div class="d-flex flex-row justify-content-end flex-wrap gap-2">
-    <a id="edit-params-btn"  href="{% url 'demoUI:patient-analysis-engine' %}" class="btn btn-outline-primary btn-lg">Edit adjustable parameters</a>
-    <a id="patient-stratification-btn"  href="{% url 'demoUI:patient-stratification' %}" class="btn btn-outline-secondary btn-lg">Return to patient stratification</a>
+    <a id="edit-params-btn"  href="{% url 'demoUI:patient-analysis-engine' %}" class="btn btn-outline-secondary btn-lg">Return to patient stratification</a>
+    <a id="patient-stratification-btn"  href="{% url 'demoUI:patient-stratification' %}" class="btn btn-outline-primary btn-lg">Generate Modified Prediction Score</a>
 </div>

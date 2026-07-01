@@ -65,3 +65,5 @@ Dockerfile*
 
 # Documentation files
 documentation/
+.codex
+.agents
