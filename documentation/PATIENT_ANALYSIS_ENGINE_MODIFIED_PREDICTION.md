@@ -134,3 +134,15 @@ Important boundaries:
 - Covariates absent from the patient feature data are not inserted.
 - Hypothetical values should be clinically plausible and consistent with the way the PLP features were originally constructed.
 - The reported change depends on the model specification, preprocessing, and available patient features.
+- Some highly ranked covariates may not be clinically adjustable, such as age group or sex.
+
+## Translation to UI
+
+This methodology will be exposed to clinicians through the PREPARE Platform UI. After reviewing prediction scores in patient stratification, the user can select one model and proceed to the Patient Analysis Engine.
+
+As illustrated in the mockup below, the UI should present the selected model context, including TAR, target cohort, and outcome cohort, together with the top-k patient-specific covariates. For each covariate, the table should show its name, identifier, original value, and the original prediction score from patient stratification.
+
+After understanding what each covariate represents and which feature it refers to, clinicians can enter new numerical values for selected covariates when the change is clinically meaningful and plausible. They can then click "Generate Modified Prediction Score" to compute the modified score and compare it with the original prediction.
+
+
+![alt text](image.png)
