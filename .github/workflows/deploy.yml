@@ -27,7 +27,7 @@ jobs:
   # BUILD JOB
   build:
     name: Build & Push Image
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, bhv-runner]
 
     outputs:
       image_tag: ${{ github.sha }}
@@ -59,7 +59,7 @@ jobs:
   # DEPLOY JOB
   deploy:
     name: Deploy to Server
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, bhv-runner]
     needs: build
     concurrency:
       group: deploy-main
