@@ -1,15 +1,17 @@
 {% load static %}
 {% load crispy_forms_tags %}
 
-<div class="card shadow m-0 p-0 w-100 rounded-4" style="max-width: 650px;">
+<div class="card fm-card fm-auth-card m-0 p-0 w-100">
     <div class="card-body">
         <div class="d-grid text-center gap-3 p-3">
-            <h2 class="text-primary fw-bold">PREPARE Rehab Middleware</h2>
-            <p class="small text-muted">Access to this page is restricted to authorized staff members only.</p>
+            <h2 class="mb-0">
+                <img src="{% static 'images/fedmore-logo.png' %}" alt="FedMORE" width="230" height="36" class="img-fluid">
+            </h2>
+            <p class="small text-muted mb-0">Access to this page is restricted to authorized staff members only.</p>
         </div>
 
         <form method='post' action="{% url 'login' %}"> {% csrf_token %}
-            <div class="row mx-2 mx-md-4">
+            <div class="row mx-1">
                 {% if form.errors %}
                     <div class="alert alert-danger" role="alert">
                         Invalid username or password.
@@ -22,7 +24,7 @@
                     </div>
                 </div>
             </div>
-            <div class="row mx-2 mx-md-4">
+            <div class="row mx-1">
                 <div class="col-12">
                     <div class="d-flex flex-column mb-3">
                         <label class="form-label requiredField" for="id_password">Password<span class="asteriskField">*</span></label>
@@ -30,9 +32,9 @@
                     </div>
                 </div>
             </div>
-            <div class="row mx-2 mx-md-4 my-2"> 
-                <div class="col-12 col-md-6 d-grid mx-auto"> 
-                    <input type="submit" name="submit" value="Login" class="btn btn-primary text-white rounded-pill shadow-sm" id="submit-id-submit">
+            <div class="row mx-1 mt-2 mb-1"> 
+                <div class="col-12 d-grid"> 
+                    <input type="submit" name="submit" value="Login" class="btn btn-primary btn-lg text-white rounded-pill" id="submit-id-submit">
                 </div> 
             </div>
         </form>

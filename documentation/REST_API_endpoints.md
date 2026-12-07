@@ -1,6 +1,6 @@
 Version: 1.2 (06/2026)
 
-This is a documentation for the REST API Endpoints of the PREPARE Middleware and their purpose of use. 
+This is a documentation for the REST API Endpoints of FedMORE and their purpose of use. 
 
 The REST API endpoint is hosted on CERTH’s server and is accessible via the prepare-rehab.iti.gr domain. All current API requests require basic authentication using a username and password.
 
@@ -98,7 +98,7 @@ The available models can be used to generate prediction scores for supported sce
 
 ## Patient Prediction Workflow
 
-This workflow includes three coordinated steps to generate a **prediction score** for a specific patient using a **machine learning model** hosted on the **PREPARE Middleware (PMW)** and **OPW** systems.
+This workflow includes three coordinated steps to generate a **prediction score** for a specific patient using a **machine learning model** hosted on the **FedMORE** and **OPW** systems.
 
 ---
 

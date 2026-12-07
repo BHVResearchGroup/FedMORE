@@ -3,7 +3,7 @@ import pandas as pd
 from django.utils import timezone
 from django.core.files import File
 from django.core.files.storage import default_storage
-from PREPARE_predictions.settings import MEDIA_ROOT, ARACHNE_USERNAME, ARACHNE_PASSWORD, ARACHNE_URL, WEBAPI_LDAP_PASSWORD, WEBAPI_LDAP_USERNAME, WEBAPI_HOST, TRI_API_HOST, TRI_API_USERNAME, TRI_API_PASSWORD
+from FedMORE.settings import MEDIA_ROOT, ARACHNE_USERNAME, ARACHNE_PASSWORD, ARACHNE_URL, WEBAPI_LDAP_PASSWORD, WEBAPI_LDAP_USERNAME, WEBAPI_HOST, TRI_API_HOST, TRI_API_USERNAME, TRI_API_PASSWORD
 from prediction_middleware.models import PLPModel, Scenario, UseCase
 from .tasks import save_model_results_evaluation
 from .helpers import copy_tmp_file_to_media, get_use_case_name_from_study_title, extract_prediction_dataset
@@ -37,7 +37,7 @@ class ArachneClient:
 
     def get_temp_dir(self, session_id):
         safe_session_id = ''.join(c for c in session_id if c.isalnum() or c in ('-', '_'))
-        path = os.path.join('/tmp', f"prepare_tmp_{safe_session_id}")
+        path = os.path.join('/tmp', f"fedmore_tmp_{safe_session_id}")
         os.makedirs(path, exist_ok=True)
         return path
 
@@ -537,8 +537,9 @@ class BiasAssessmentClient:
     """
     Client for interacting with the Bias/Fairness Assessment API and visualising returned metrics.
     """
-    BLUE = "#427FB6"
-    GREEN = "#23DB94"
+    # FedMORE chart colors (same validated palette as helpers.FEDMORE_METRIC_COLORS)
+    PRIMARY_COLOR = "#6a3f8a"    # brand purple
+    SECONDARY_COLOR = "#2496c8"  # deep sky
 
     def __init__(self):
         self.base_url = TRI_API_HOST
@@ -686,7 +687,7 @@ class BiasAssessmentClient:
             y=category_col,
             text="EO_Difference",
             orientation="h",
-            color_discrete_sequence=[self.BLUE],  # same color
+            color_discrete_sequence=[self.PRIMARY_COLOR],  # same color
         )
 
         # Layout styling (dashboard-friendly)
@@ -716,7 +717,7 @@ class BiasAssessmentClient:
             cliponaxis=False,
         )
 
-        return plot(fig, output_type="div", include_plotlyjs=False)
+        return plot(fig, output_type="div", include_plotlyjs=False, config={"responsive": True})
 
     def _class_balance_plot(self, model_pk, csv_name, category_col, title, xaxis_title, log_y=False):
         """Generic stacked class balance plot."""
@@ -740,8 +741,8 @@ class BiasAssessmentClient:
             y="Count",
             color="Outcome",
             color_discrete_map={
-                "0": self.BLUE,
-                "1": self.GREEN,
+                "0": self.PRIMARY_COLOR,
+                "1": self.SECONDARY_COLOR,
             },
         )
 
@@ -778,7 +779,7 @@ class BiasAssessmentClient:
             trace.textposition = "outside"
             trace.cliponaxis = False
         
-        return plot(fig, output_type="div", include_plotlyjs=False)
+        return plot(fig, output_type="div", include_plotlyjs=False, config={"responsive": True})
     
     def _eo_heatmap_plot(self, model_pk, csv_name, group_columns, index_col, column_col, title, yaxis_title):
         df = self._load_csv_from_extracted_zip(model_pk, csv_name)
@@ -806,7 +807,7 @@ class BiasAssessmentClient:
                 z=fpr_matrix.values,
                 x=fpr_matrix.columns,
                 y=fpr_matrix.index,
-                colorscale=[[0, "#FFFFFF"], [1, self.BLUE]],
+                colorscale=[[0, "#FFFFFF"], [1, self.PRIMARY_COLOR]],
                 text=fpr_matrix.values,
                 texttemplate="%{text:.1f}%",
                 zmin=0,
@@ -823,7 +824,7 @@ class BiasAssessmentClient:
                 z=fnr_matrix.values,
                 x=fnr_matrix.columns,
                 y=fnr_matrix.index,
-                colorscale=[[0, "#FFFFFF"], [1, self.GREEN]],
+                colorscale=[[0, "#FFFFFF"], [1, self.SECONDARY_COLOR]],
                 text=fnr_matrix.values,
                 texttemplate="%{text:.1f}%",
                 zmin=0,
@@ -842,7 +843,7 @@ class BiasAssessmentClient:
             autosize=True
         )
 
-        return plot(fig, output_type="div", include_plotlyjs=False)
+        return plot(fig, output_type="div", include_plotlyjs=False, config={"responsive": True})
 
     def generate_age_group_class_balance_plot(self, model_pk):
         return self._class_balance_plot(

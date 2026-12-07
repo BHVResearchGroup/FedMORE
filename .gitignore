@@ -1,5 +1,5 @@
 *.pyc
-prepare_tmp_*
+fedmore_tmp_*
 .env
 !.env.example
 */__pycache__/

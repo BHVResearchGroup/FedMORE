@@ -1,4 +1,4 @@
-name: PREPARE middleware CI/CD Pipeline
+name: FedMORE CI/CD Pipeline
 
 on:
   workflow_dispatch:
@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths:
       - "prediction_middleware/**"
-      - "PREPARE_predictions/**"
+      - "FedMORE/**"
       - "demoUI/**"
       - "templates/**"
       - "static/**"

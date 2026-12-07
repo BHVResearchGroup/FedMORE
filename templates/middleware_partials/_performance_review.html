@@ -1,109 +1,167 @@
- <!-- Evaluation Statistics Sections -->
-<div class="d-flex flex-column justify-content-center mt-4">
-    <div class="d-flex justify-content-center mb-4 p-3 rounded-4 shadow-sm bg-secondary bg-opacity-10">
-        <h4 class="fw-bold mb-0">Model Performance Summary</h4>
+<!-- Evaluation Statistics Section -->
+<section>
+    <div class="fm-section-title">
+        <span class="fm-icon-chip fm-icon-chip-sm" aria-hidden="true"><i class="bi bi-speedometer2"></i></span>
+        <h4>Model Performance Summary</h4>
     </div>
 
     {% if evaluation_statistics %}
-    <div class="row">
-        {% for eval_type, metrics in evaluation_statistics.items %}
-        <div class="col-md-4 mb-4">
-            <div class="card shadow-sm rounded-4 border-0">
-                <div class="card-header bg-primary bg-opacity-10 text-primary text-center rounded-top-4">
-                    <strong>{% if eval_type == 'CV' %} Cross Validation {% else %} {{ eval_type }} Set{% endif %}</strong>
+    <!-- Metrics by category, evaluation sets side by side -->
+    <div class="row row-cols-1 row-cols-xxl-3 g-3 g-xl-4">
+        <div class="col">
+            <section class="fm-metric-panel">
+                <header class="fm-metric-panel-head">
+                    <span class="fm-metric-panel-icon" aria-hidden="true"><i class="bi bi-people"></i></span>
+                    <h5 class="mb-0">Cohort Characteristics</h5>
+                </header>
+                <div class="table-responsive">
+                    <table class="fm-metric-grid">
+                        <thead>
+                        <tr>
+                            <th scope="col"><span class="visually-hidden">Metric</span></th>
+                            {% for eval_type in evaluation_statistics.keys %}
+                            <th scope="col">{% if eval_type == 'CV' %}Cross Validation{% else %}{{ eval_type }} Set{% endif %}</th>
+                            {% endfor %}
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <th scope="row">Population</th>
+                            {% for eval_type, metrics in evaluation_statistics.items %}<td>{{ metrics.populationSize }}</td>{% endfor %}
+                        </tr>
+                        <tr>
+                            <th scope="row">Outcome Count</th>
+                            {% for eval_type, metrics in evaluation_statistics.items %}<td>{{ metrics.outcomeCount }}</td>{% endfor %}
+                        </tr>
+                        <tr>
+                            <th scope="row">Prevalence</th>
+                            {% for eval_type, metrics in evaluation_statistics.items %}<td>{{ metrics.prevalence|floatformat:3 }}</td>{% endfor %}
+                        </tr>
+                        </tbody>
+                    </table>
                 </div>
-                <div class="card-body rounded-bottom-4 p-4">
-                    <h6 class="text-primary text-uppercase small fw-semibold mb-3">Dataset</h6>
-                    <ul class="list-unstyled mb-0">
-                        <li class="d-flex justify-content-between align-items-center gap-3 py-1">
-                            <span class="fw-medium">Population</span>
-                            <span class="fw-semibold text-end">{{ metrics.populationSize }}</span>
-                        </li>
-                        <li class="d-flex justify-content-between align-items-center gap-3 py-1">
-                            <span class="fw-medium">Outcome Count</span>
-                            <span class="fw-semibold text-end">{{ metrics.outcomeCount }}</span>
-                        </li>
-                        <li class="d-flex justify-content-between align-items-center gap-3 pt-1">
-                            <span class="fw-medium">Prevalence</span>
-                            <span class="fw-semibold text-end">{{ metrics.prevalence|floatformat:3 }}</span>
-                        </li>
-                    </ul>
-
-                    <h6 class="text-primary text-uppercase small fw-semibold mt-4 mb-3">Discrimination</h6>
-                    <ul class="list-unstyled mb-0">
-                        <li class="d-flex justify-content-between align-items-start gap-3 py-1">
-                            <span class="fw-medium">AUROC</span>
-                            <div class="text-end">
-                                <div class="fw-semibold">{{ metrics.AUROC|floatformat:3 }}</div>
-                                <small class="text-muted">
-                                    95% CI: {{ metrics.95pct_lower_AUROC|floatformat:3 }}-{{ metrics.95pct_upper_AUROC|floatformat:3 }}
-                                </small>
-                            </div>
-                        </li>
-                        <li class="d-flex justify-content-between align-items-center gap-3 py-1">
-                            <span class="fw-medium">AUPRC</span>
-                            <span class="fw-semibold text-end">{{ metrics.AUPRC|floatformat:3 }}</span>
-                        </li>
-                        <li class="d-flex justify-content-between align-items-center gap-3 pt-1">
-                            <span class="fw-medium">Avg Precision</span>
-                            <span class="fw-semibold text-end">{{ metrics.Average_Precision|floatformat:3 }}</span>
-                        </li>
-                    </ul>
-
-                    <h6 class="text-primary text-uppercase small fw-semibold mt-4 mb-3">Calibration</h6>
-                    <ul class="list-unstyled mb-0">
-                        <li class="d-flex justify-content-between align-items-center gap-3 py-1">
-                            <span class="fw-medium">Brier</span>
-                            <span class="fw-semibold text-end">{{ metrics.brier_score|floatformat:4 }}</span>
-                        </li>
-                        <li class="d-flex justify-content-between align-items-center gap-3 py-1">
-                            <span class="fw-medium">Brier scaled</span>
-                            <span class="fw-semibold text-end">{{ metrics.brier_score_scaled|floatformat:4 }}</span>
-                        </li>
-                        <li class="d-flex justify-content-between align-items-center gap-3 py-1">
-                            <span class="fw-medium">Eavg</span>
-                            <span class="fw-semibold text-end">{{ metrics.Eavg|floatformat:4 }}</span>
-                        </li>
-                        <li class="d-flex justify-content-between align-items-center gap-3 pt-1">
-                            <span class="fw-medium">Emax</span>
-                            <span class="fw-semibold text-end">{{ metrics.Emax|floatformat:4 }}</span>
-                        </li>
-                    </ul>
-                </div>
-            </div>
+            </section>
         </div>
-        {% endfor %}
+        <div class="col">
+            <section class="fm-metric-panel">
+                <header class="fm-metric-panel-head">
+                    <span class="fm-metric-panel-icon" aria-hidden="true"><i class="bi bi-bullseye"></i></span>
+                    <h5 class="mb-0">Discrimination</h5>
+                </header>
+                <div class="table-responsive">
+                    <table class="fm-metric-grid">
+                        <thead>
+                        <tr>
+                            <th scope="col"><span class="visually-hidden">Metric</span></th>
+                            {% for eval_type in evaluation_statistics.keys %}
+                            <th scope="col">{% if eval_type == 'CV' %}Cross Validation{% else %}{{ eval_type }} Set{% endif %}</th>
+                            {% endfor %}
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr class="is-key">
+                            <th scope="row">AUROC<span class="fm-metric-ci">95% CI</span></th>
+                            {% for eval_type, metrics in evaluation_statistics.items %}
+                            <td>
+                                {{ metrics.AUROC|floatformat:3 }}
+                                <span class="fm-metric-ci">{{ metrics.95pct_lower_AUROC|floatformat:3 }}&ndash;{{ metrics.95pct_upper_AUROC|floatformat:3 }}</span>
+                            </td>
+                            {% endfor %}
+                        </tr>
+                        <tr>
+                            <th scope="row">AUPRC</th>
+                            {% for eval_type, metrics in evaluation_statistics.items %}<td>{{ metrics.AUPRC|floatformat:3 }}</td>{% endfor %}
+                        </tr>
+                        <tr>
+                            <th scope="row">Avg Precision</th>
+                            {% for eval_type, metrics in evaluation_statistics.items %}<td>{{ metrics.Average_Precision|floatformat:3 }}</td>{% endfor %}
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+        <div class="col">
+            <section class="fm-metric-panel">
+                <header class="fm-metric-panel-head">
+                    <span class="fm-metric-panel-icon" aria-hidden="true"><i class="bi bi-intersect"></i></span>
+                    <h5 class="mb-0">Calibration</h5>
+                </header>
+                <div class="table-responsive">
+                    <table class="fm-metric-grid">
+                        <thead>
+                        <tr>
+                            <th scope="col"><span class="visually-hidden">Metric</span></th>
+                            {% for eval_type in evaluation_statistics.keys %}
+                            <th scope="col">{% if eval_type == 'CV' %}Cross Validation{% else %}{{ eval_type }} Set{% endif %}</th>
+                            {% endfor %}
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <th scope="row">Brier</th>
+                            {% for eval_type, metrics in evaluation_statistics.items %}<td>{{ metrics.brier_score|floatformat:4 }}</td>{% endfor %}
+                        </tr>
+                        <tr>
+                            <th scope="row">Brier scaled</th>
+                            {% for eval_type, metrics in evaluation_statistics.items %}<td>{{ metrics.brier_score_scaled|floatformat:4 }}</td>{% endfor %}
+                        </tr>
+                        <tr>
+                            <th scope="row">Eavg</th>
+                            {% for eval_type, metrics in evaluation_statistics.items %}<td>{{ metrics.Eavg|floatformat:4 }}</td>{% endfor %}
+                        </tr>
+                        <tr>
+                            <th scope="row">Emax</th>
+                            {% for eval_type, metrics in evaluation_statistics.items %}<td>{{ metrics.Emax|floatformat:4 }}</td>{% endfor %}
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
     </div>
     {% else %}
     <div class="alert alert-warning text-center" role="alert">
         No evaluation statistics available to display.
     </div>
     {% endif %}
-</div>
+</section>
+
 <!-- Threshold Summary Section -->
-<div class="d-flex flex-column justify-content-center mt-4">
-    <div class="d-flex justify-content-center mb-3 p-3 rounded-4 shadow-sm bg-secondary bg-opacity-10">
-        <h4 class="fw-bold mb-0">Threshold Summary</h4>
+<section>
+    <div class="fm-section-head">
+        <div class="fm-section-title">
+            <span class="fm-icon-chip fm-icon-chip-sm" aria-hidden="true"><i class="bi bi-sliders"></i></span>
+            <h4>Threshold Summary</h4>
+        </div>
+        {% if threshold_charts %}
+        <ul class="nav custom-sub-tabs" id="thresholdTabs" role="tablist">
+            {% for dataset in threshold_charts.keys %}
+            <li class="nav-item" role="presentation">
+                <button class="nav-link {% if forloop.first %}active{% endif %}"
+                        id="{{ dataset }}-tab" data-bs-toggle="tab" data-bs-target="#{{ dataset }}"
+                        type="button" role="tab">{{ dataset }}</button>
+            </li>
+            {% endfor %}
+        </ul>
+        {% endif %}
     </div>
     {% if threshold_charts %}
-    <ul class="nav nav-pills nav-justified justify-content-start flex-wrap custom-sub-tabs" id="thresholdTabs" role="tablist" style="max-width: 450px;">
-        {% for dataset in threshold_charts.keys %}
-        <li class="nav-item mx-2 my-1" role="presentation">
-            <button class="nav-link w-100 py-2 px-4 {% if forloop.first %}active{% endif %}" 
-                    id="{{ dataset }}-tab" data-bs-toggle="tab" data-bs-target="#{{ dataset }}" 
-                    type="button" role="tab">{{ dataset }}</button>
-        </li>
-        {% endfor %}
-    </ul>
-    <div class="tab-content my-3">
+    <div class="tab-content mb-3">
         {% for dataset, charts in threshold_charts.items %}
-        <div class="tab-pane fade {% if forloop.first %}show active{% endif %}" 
+        <div class="tab-pane fade {% if forloop.first %}show active{% endif %}"
             id="{{ dataset }}" role="tabpanel">
-            <div class="card rounded-4 border-0 shadow-sm p-3 mb-4">
-                {{ charts.prediction|safe }}
-            </div>
-            <div class="card rounded-4 border-0 shadow-sm p-3">
-                {{ charts.preference|safe }}
+            <div class="row g-3 g-xl-4">
+                <div class="col-12 col-xxl-6">
+                    <div class="card fm-card p-2 p-md-3 h-100">
+                        {{ charts.prediction|safe }}
+                    </div>
+                </div>
+                <div class="col-12 col-xxl-6">
+                    <div class="card fm-card p-2 p-md-3 h-100">
+                        {{ charts.preference|safe }}
+                    </div>
+                </div>
             </div>
         </div>
         {% endfor %}
@@ -113,4 +171,4 @@
         No threshold summary charts available to display.
     </div>
     {% endif %}
-</div>
+</section>

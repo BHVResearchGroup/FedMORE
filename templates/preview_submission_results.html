@@ -21,51 +21,49 @@
       min-width: 115px;
   }
   .custom-table-hover > tbody > tr:hover > * {
-      background-color: rgba(var(--bs-primary-rgb), 0.05) !important;
-  }
-  .table th {
-      font-weight: 600;
-      font-size: 1.12rem;
+      background-color: rgba(var(--bs-primary-rgb), 0.035) !important;
   }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="container-lg mt-4">
-    <div class="card header-container p-3 rounded shadow-sm border-0 rounded-4">
-      <div class="d-flex flex-column align-items-center text-center mt-2">
-        <h1 class="text-primary">Trained Models</h1>
-        <p class="lead" style="max-width: 100% !important;">
-          Review the models trained on the <span class="badge rounded-pill text-bg-secondary">{{ datasource }}</span> OMOP CDM database for the analysis titled <span class="badge rounded-pill text-bg-primary text-white">{{ analysis_title }}</span>.
+<header class="fm-page-header">
+  <div class="container-fluid fm-container fm-page-header-inner">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'studies' %}">Studies</a></li>
+        <li class="breadcrumb-item" aria-current="page">{{ study_title }}</li>
+        <li class="breadcrumb-item active" aria-current="page">{{ analysis_title }}</li>
+      </ol>
+    </nav>
+    <div class="fm-page-heading">
+      <span class="fm-page-icon" aria-hidden="true"><i class="bi bi-boxes"></i></span>
+      <div class="fm-page-heading-text">
+        <h1 class="fm-page-title">Trained Models</h1>
+        <p class="fm-page-lead">
+            Review the models trained on the <span class="badge rounded-pill text-bg-secondary">{{ datasource }}</span> OMOP CDM database for the analysis titled <span class="badge rounded-pill text-bg-primary text-white">{{ analysis_title }}</span>.
+            Using the available actions, you can review each model and import it into the system’s database to further inspect it in the <a href="{% url 'imported-models' %}" class="text-primary">Models</a> section.
         </p>
-        <p>Using the available actions, you can review each model and import it into the system’s database to further inspect it in the <a href="{% url 'imported-models' %}" class="text-primary">Models</a> section.</p>
       </div>
-    
-      <nav class="mt-3" aria-label="breadcrumb">
-        <ol class="breadcrumb mb-2">
-          <li class="breadcrumb-item"><a href="{% url 'studies' %}">Studies</a></li>
-          <li class="breadcrumb-item" aria-current="page">{{ study_title }}</li>
-          <li class="breadcrumb-item active" aria-current="page">{{ analysis_title }}</li>
-        </ol>
-      </nav>
     </div>
-</div>
-<div class="container-fluid mt-4">
+  </div>
+</header>
+<div class="container-fluid fm-container fm-container-full fm-main">
     <!-- Status Messages -->
     <div id="status-messages" class="mb-3"></div>
-    <div class="card border-0 shadow-sm p-3 mb-3 rounded-4">
+    <div class="fm-table-card mb-3">
       <!-- Table Section -->
-      <div class="table-responsive overflow-auto rounded-3">
-        <table class="table table-hover align-middle mb-0 custom-table-hover">
+      <div class="table-responsive overflow-auto">
+        <table class="table table-hover align-middle mb-0 custom-table-hover fm-table">
           <thead>
             <tr>
-              <th class="bg-primary bg-opacity-10 text-primary">#</th>
-              <th class="bg-primary bg-opacity-10 text-primary">Analysis ID</th>
-              <th class="bg-primary bg-opacity-10 text-primary">Base Estimator</th>
-              <th class="bg-primary bg-opacity-10 text-primary">Target Cohort</th>
-              <th class="bg-primary bg-opacity-10 text-primary">Outcome Cohort</th>
-              <th class="bg-primary bg-opacity-10 text-primary">TAR (days)</th>
-              <th class="bg-primary bg-opacity-10 text-primary">Actions</th>
+              <th>#</th>
+              <th>Analysis ID</th>
+              <th>Base Estimator</th>
+              <th>Target Cohort</th>
+              <th>Outcome Cohort</th>
+              <th>TAR (days)</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -85,26 +83,26 @@
                   </span>
                 </td>
                 <td>
-                  <span class="badge rounded-pill bg-secondary bg-opacity-10 text-secondary fs-6 shadow-sm">
+                  <span class="fm-chip fm-chip-neutral text-nowrap">
                     {{ analysis.tar }}
                   </span>
                 </td>
                 <td class="align-middle">
-                  <div class="d-flex flex-row flex-wrap gap-3 justify-content-start align-items-center">
-                    <a href="#" target="_blank"  class="review-link text-primary" title="Review" analysis-id="{{analysis.analysisId}}">
+                  <div class="d-flex flex-row flex-nowrap gap-2 justify-content-start align-items-center">
+                    <a href="#" target="_blank"  class="review-link fm-icon-btn" title="Review" analysis-id="{{analysis.analysisId}}" data-bs-toggle="tooltip">
                         <i class="bi bi-search"></i>
                     </a>
-                    <a href="#" class='download-link text-primary' id="{{analysis.analysisId}}" title="Import model + scenario">
+                    <a href="#" class='download-link fm-icon-btn' id="{{analysis.analysisId}}" title="Import model + scenario" data-bs-toggle="tooltip">
                         <i class="bi bi-download"></i>
                     </a>
-                    <a href="#" class="import-scenario-link text-primary" title="Import scenario" analysis-id="{{analysis.analysisId}}"> 
-                      <i class="bi bi-diagram-3-fill"></i> 
+                    <a href="#" class="import-scenario-link fm-icon-btn" title="Import scenario" analysis-id="{{analysis.analysisId}}" data-bs-toggle="tooltip">
+                      <i class="bi bi-diagram-3-fill"></i>
                     </a>
                   </div>
                 </td>
               </tr>
             {% empty %}
-              <tr><td colspan="7" class="text-center">No analyses available.</td></tr>
+              <tr><td colspan="7" class="text-center text-muted py-4">No analyses available.</td></tr>
             {% endfor %}
           </tbody>
         </table>
@@ -113,13 +111,13 @@
 </div>
 
 <div class="modal fade" id="cohort_modal" tabindex="-1" aria-labelledby="cohortModalLabel" aria-hidden="true">
- <div class="modal-dialog modal-lg rounded-4">
-    <div class="modal-content rounded-4">
-      <div class="modal-header border-2 border-bottom border-primary rounded-top-4">
-        <h4 class="modal-title text-primary" id="cohortModalLabel"></h4>
-        <button type="button" class="btn-close btn-primary" data-bs-dismiss="modal" aria-label="Close"></button>
+ <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h4 class="modal-title" id="cohortModalLabel"></h4>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
-      <div class="modal-body text-center rounded-bottom-4" style="background: #f8f9fa;">
+      <div class="modal-body fm-modal-body text-center">
         <div class="spinner-border text-primary" role="status">
           <span class="visually-hidden">Loading...</span>
         </div>
@@ -135,6 +133,7 @@
 {% block script %}
 <script>
 $(document).ready(function() {
+    document.querySelectorAll('.fm-icon-btn[data-bs-toggle="tooltip"]').forEach(el => new bootstrap.Tooltip(el));
 
     function showMessage(type, message, timeout=5000) {
         const alertId = 'alert-' + Date.now();

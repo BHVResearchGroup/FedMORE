@@ -3,8 +3,12 @@ from django.contrib.auth.views import LogoutView, LoginView
 from django.contrib import admin
 from django.views.generic import TemplateView
 from django.conf.urls.static import static
-from PREPARE_predictions import settings
+from FedMORE import settings
 from prediction_middleware import views
+
+admin.site.site_header = "FedMORE Administration"
+admin.site.site_title = "FedMORE Admin"
+admin.site.index_title = "Site administration"
 
 url_prefix = 'middleware/'
 urlpatterns = [

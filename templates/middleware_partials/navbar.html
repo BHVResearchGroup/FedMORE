@@ -1,54 +1,76 @@
 {% load static %}
-<nav class="navbar navbar-light bg-light navbar-expand-md sticky-top shadow">
-  <div class="container-fluid">
-      <!-- Logo and Brand Name -->
-      <div class="navbar-header d-flex justify-content-start align-items-center mx-3">
-        <a class="navbar-brand d-flex align-items-center" href="{% url 'home' %}">
-            <img src="{% static 'images/Prepare-Rehab-Logo.png' %}" alt="prepare-logo" width="144" height="50" class="d-inline-block align-text-top">
-            <span class="ms-2 mt-2 text-primary">Middleware</span>
-        </a>
-      </div>
-      <!-- Toggler for Mobile View -->
-      <button class="navbar-toggler ms-auto modern-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
-          <span></span>
-          <span></span>
-          <span></span>
-      </button>
+{% with url_name=request.resolver_match.url_name app_ns=request.resolver_match.namespace %}
+<nav class="navbar navbar-expand-lg sticky-top fm-navbar" aria-label="Main navigation">
+  <div class="container-fluid fm-container">
+    <!-- Logo -->
+    <a class="navbar-brand fm-navbar-brand" href="{% url 'home' %}">
+      <img src="{% static 'images/fedmore-logo.png' %}" alt="FedMORE" width="192" height="30" class="fm-navbar-logo">
+    </a>
 
-      <!-- Navbar Links -->
-      <div class="collapse navbar-collapse " id="navbarNav">
-        <ul class="navbar-nav me-auto ms-md-0 ms-3 gap-1 gap-md-3">
-          <li class="nav-item" style="width: fit-content;">
-            <a class="nav-link fw-bold navbar-navlink" href="{% url 'studies' %}">Studies</a>
+    <!-- Menu button (below desktop width) -->
+    <button class="navbar-toggler fm-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#fmNavDrawer" aria-controls="fmNavDrawer" aria-label="Toggle navigation">
+      <i class="bi bi-list" aria-hidden="true"></i>
+    </button>
+
+    <!-- Links: inline on desktop, side drawer below -->
+    <div class="offcanvas offcanvas-end fm-offcanvas" tabindex="-1" id="fmNavDrawer" aria-label="Main navigation">
+      <div class="offcanvas-header">
+        <img src="{% static 'images/fedmore-logo.png' %}" alt="FedMORE" width="160" height="25">
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+      </div>
+      <div class="offcanvas-body">
+        <ul class="navbar-nav fm-nav me-lg-auto">
+          <li class="nav-item">
+            {% if url_name == 'studies' or url_name == 'login' or url_name == 'preview-submission-results' or url_name == 'review-analysis' %}
+            <a class="nav-link active" aria-current="page" href="{% url 'studies' %}"><i class="bi bi-journal-medical d-lg-none" aria-hidden="true"></i>Studies</a>
+            {% else %}
+            <a class="nav-link" href="{% url 'studies' %}"><i class="bi bi-journal-medical d-lg-none" aria-hidden="true"></i>Studies</a>
+            {% endif %}
           </li>
-          <li class="nav-item" style="width: fit-content;">
-            <a class="nav-link fw-bold navbar-navlink" href="{% url 'imported-models' %}">Models</a>
+          <li class="nav-item">
+            {% if url_name == 'imported-models' or url_name == 'use-case-models' or url_name == 'saved-models-review-analysis' %}
+            <a class="nav-link active" aria-current="page" href="{% url 'imported-models' %}"><i class="bi bi-diagram-3 d-lg-none" aria-hidden="true"></i>Models</a>
+            {% else %}
+            <a class="nav-link" href="{% url 'imported-models' %}"><i class="bi bi-diagram-3 d-lg-none" aria-hidden="true"></i>Models</a>
+            {% endif %}
           </li>
-          <li class="nav-item" style="width: fit-content;">
-              <a class="nav-link fw-bold navbar-navlink" href="{% url 'demoUI:patient-stratification' %}">Demo UI</a>
+          <li class="nav-item">
+            {% if app_ns == 'demoUI' %}
+            <a class="nav-link active" aria-current="page" href="{% url 'demoUI:patient-stratification' %}"><i class="bi bi-display d-lg-none" aria-hidden="true"></i>Demo UI</a>
+            {% else %}
+            <a class="nav-link" href="{% url 'demoUI:patient-stratification' %}"><i class="bi bi-display d-lg-none" aria-hidden="true"></i>Demo UI</a>
+            {% endif %}
           </li>
         </ul>
 
         {% if user.is_authenticated %}
-          <ul class="navbar-nav ms-md-auto ms-3 me-3">
-            <li class="nav-item dropdown">
-              <a class="nav-link dropdown-toggle d-flex align-items-center gap-2 justify-content-center"
-                href="#"
-                role="button"
-                data-bs-toggle="dropdown">
-                <i class="bi bi-person-circle fs-5"></i>
-                <span class="fw-medium">{{ user.username }}</span>
-              </a>
-              <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                <li>
-                  <a class="dropdown-item text-info" href="{% url 'logout' %}">
-                    <i class="bi bi-box-arrow-right me-2"></i> Logout
-                  </a>
-                </li>
-              </ul>
-            </li>
-          </ul>
+          <!-- Account: dropdown on desktop -->
+          <div class="dropdown d-none d-lg-block">
+            <a class="dropdown-toggle fm-user-toggle text-decoration-none" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <span class="fm-avatar" aria-hidden="true">{{ user.username|first|upper }}</span>
+              <span>{{ user.username }}</span>
+            </a>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li>
+                <a class="dropdown-item text-secondary" href="{% url 'logout' %}">
+                  <i class="bi bi-box-arrow-right me-2"></i> Logout
+                </a>
+              </li>
+            </ul>
+          </div>
+          <!-- Account: footer of the drawer -->
+          <div class="fm-nav-account d-lg-none">
+            <div class="d-flex align-items-center gap-2 mb-3">
+              <span class="fm-avatar" aria-hidden="true">{{ user.username|first|upper }}</span>
+              <span class="fw-semibold text-truncate">{{ user.username }}</span>
+            </div>
+            <a class="btn btn-light border w-100" href="{% url 'logout' %}">
+              <i class="bi bi-box-arrow-right me-2"></i> Logout
+            </a>
+          </div>
         {% endif %}
       </div>
+    </div>
   </div>
 </nav>
+{% endwith %}

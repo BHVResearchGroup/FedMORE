@@ -6,7 +6,7 @@ from .helpers import read_model_evaluation_csv_file, restructure_evaluation_stat
 from .models import PLPModel, UseCase
 from .serializers import UseCaseSerializer, UseCaseDetailSerializer
 from .clients import bias_client_instance
-from PREPARE_predictions.settings import CERTH_API_USER, CERTH_API_PASS
+from FedMORE.settings import CERTH_API_USER, CERTH_API_PASS
 
 @login_required
 def preview_submission_results(request, analysis_id, datasource, submission_id):

@@ -1,110 +1,107 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block style %}
-<style>
-    a {
-        text-decoration: none;
-    }
-    .hover-card {
-        transition: transform 0.3s ease, box-shadow 0.3s ease;
-    }
-
-    .hover-card:hover {
-        transform: scale(1.05);
-        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2)!important;
-    }   
-</style>
-{% endblock %}
-
 {% block content %}
-<section class="container-lg my-5">
-  <div class="row justify-content-center">
-    <div class="col-12">
-      <div class="card shadow-sm border-0 rounded-4">
-        <div class="card-body p-4 p-md-5">
-          <!-- Title -->
-          <h2 class="fw-bold text-primary mb-3">
-            PREPARE Rehab Middleware
-          </h2>
-          <!-- Subtitle -->
-          <p class="text-muted mb-4">
-            An integrated service for automating and reviewing OHDSI-based <a href="https://ohdsi.github.io/PatientLevelPrediction/" target="_blank">Patient Level Prediction (PLP)</a> models.
-          </p>
-          <!-- Description -->
-          <p class="mb-3">
-            <strong>PREPARE Rehab Middleware</strong> is designed to simplify and automate workflows
-            related to tools of the <strong><a href="https://www.ohdsi.org/" target="_blank">OHDSI community</a></strong>. The service integrates with
-            <strong><a href="https://github.com/OHDSI/ArachneExecutionEngine" target="_blank">Arachne Central</a></strong> to retrieve studies and analyses, collects submitted
-            prediction models, and executes dedicated <strong><a href="https://ohdsi.github.io/Hades/" target="_blank">HADES</a></strong> pipelines to extract
-            and process model results.
-          </p>
-          <p class="mb-3">
-            All processed outputs are stored in the middleware’s internal database and made available
-            for structured review through comprehensive performance metrics, interactive
-            visualizations, and contextual information describing the datasets used for model
-            development.
-          </p>
-          <p class="mb-0">
-            The service also exposes a <strong>REST API</strong> for executing prediction models on new patient records.
-          </p>
+<!-- Hero: introduction and description -->
+<section class="fm-hero">
+  <div class="container-fluid fm-container">
+    <div class="row gy-5 gx-xl-5 align-items-center">
+      <div class="col-12 col-lg-6">
+        <h1 class="fm-hero-logo">
+          <img src="{% static 'images/fedmore-logo.png' %}" alt="FedMORE" width="282" height="44">
+        </h1>
+        <p class="fm-hero-title">
+          Model Orchestration, Review &amp; Execution in Federated Health Data Networks
+        </p>
+        <p class="fm-hero-lead">
+          An integrated service for automating and reviewing OHDSI-based <a href="https://ohdsi.github.io/PatientLevelPrediction/" target="_blank" rel="noopener">Patient Level Prediction (PLP)</a> models.
+        </p>
+        <div class="d-flex flex-wrap gap-2 mt-4">
+          <a href="{% url 'imported-models' %}" class="btn btn-primary px-4 py-2">
+            Models <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
+          </a>
+          <a href="{% url 'demoUI:patient-stratification' %}" class="btn fm-btn-ghost px-4 py-2">
+            Demo UI
+          </a>
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-6">
+        <div class="fm-about">
+          <div class="fm-about-item">
+            <span class="fm-icon-chip fm-icon-chip-sm" aria-hidden="true"><i class="bi bi-cpu"></i></span>
+            <p>
+              <strong>FedMORE</strong> is designed to simplify and automate workflows
+              related to tools of the <strong><a href="https://www.ohdsi.org/" target="_blank" rel="noopener">OHDSI community</a></strong>. The service integrates with
+              <strong><a href="https://github.com/OHDSI/ArachneExecutionEngine" target="_blank" rel="noopener">Arachne Central</a></strong> to retrieve studies and analyses, collects submitted
+              prediction models, and executes dedicated <strong><a href="https://ohdsi.github.io/Hades/" target="_blank" rel="noopener">HADES</a></strong> pipelines to extract
+              and process model results.
+            </p>
+          </div>
+          <div class="fm-about-item">
+            <span class="fm-icon-chip fm-icon-chip-sm" aria-hidden="true"><i class="bi bi-bar-chart-line"></i></span>
+            <p>
+              All processed outputs are stored in FedMORE’s internal database and made available
+              for structured review through comprehensive performance metrics, interactive
+              visualizations, and contextual information describing the datasets used for model
+              development.
+            </p>
+          </div>
+          <div class="fm-about-item">
+            <span class="fm-icon-chip fm-icon-chip-sm" aria-hidden="true"><i class="bi bi-code-slash"></i></span>
+            <p>
+              The service also exposes a <strong>REST API</strong> for executing prediction models on new patient records.
+            </p>
+          </div>
         </div>
       </div>
     </div>
   </div>
-
-
-    <div class="row mt-5 g-3">
-        <h4 class="text-secondary fw-bold">Quick Access</h4>
-        <div class="col-12 col-sm-6 col-md-4">
-            <a href="{% url 'studies' %}">
-                <div class="card h-100 hover-card border-0 shadow-sm rounded-4">
-                    <div class="card-body">
-                        <div class="d-flex flex-column justify-content-center align-items-center gap-3 p-1">
-                            <h5>Studies</h5>
-                            <small class="text-muted text-center">
-                                Retrieves all studies available in Arachne Central, including their analyses and data sources.
-                                Provides a staff-only interface for quick review of prediction models and allows importing them into the middleware’s internal database.
-                            </small>
-                        </div>
-                    </div>
-                </div>
-            </a>
-        </div>
-        <div class="col-12 col-sm-6 col-md-4">
-            <a href="{% url 'imported-models' %}">
-                <div class="card h-100 hover-card border-0 shadow-sm rounded-4">
-                    <div class="card-body">
-                        <div class="d-flex flex-column justify-content-center align-items-center gap-3 p-1">
-                            <h5>Models</h5>
-                            <small class="text-muted text-center">
-                                Presents all imported models organized by use case. Provides an overview of each model along with
-                                performance metrics, offering insights into their effectiveness and reliability.
-                            </small>
-                        </div>
-                    </div>
-                </div>
-            </a>
-        </div>
-        <div class="col-12 col-sm-6 col-md-4">
-            <a href="{% url 'demoUI:patient-stratification' %}">
-                <div class="card h-100 hover-card border-0 shadow-sm rounded-4">
-                    <div class="card-body">
-                        <div class="d-flex flex-column justify-content-center align-items-center gap-3 p-1">
-                            <h5>Demo UI</h5>
-                            <small class="text-muted text-center">
-                                A demo interface for patient for the PREPARE Rehab patient stratification and analysis engine tools, leveraging the imported models and the
-                                middleware’s REST API to generate predictions.
-                            </small>
-                        </div>
-                    </div>
-                </div>
-            </a>
-        </div>
-    </div>
 </section>
 
-{% endblock %}
-
-{% block script %}
+<!-- Quick access -->
+<section class="container-fluid fm-container">
+  <div class="fm-section-title">
+    <span class="fm-icon-chip fm-icon-chip-sm" aria-hidden="true"><i class="bi bi-lightning-charge"></i></span>
+    <h4>Quick Access</h4>
+  </div>
+  <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3 g-lg-4">
+    <div class="col">
+      <a href="{% url 'studies' %}" class="fm-quick-card">
+        <span class="fm-icon-chip" aria-hidden="true"><i class="bi bi-journal-medical"></i></span>
+        <div class="fm-quick-card-body">
+          <h5>Studies <i class="bi bi-arrow-right fm-quick-arrow" aria-hidden="true"></i></h5>
+          <p>
+            Retrieves all studies available in Arachne Central, including their analyses and data sources.
+            Provides a staff-only interface for quick review of prediction models and allows importing them into FedMORE’s internal database.
+          </p>
+        </div>
+      </a>
+    </div>
+    <div class="col">
+      <a href="{% url 'imported-models' %}" class="fm-quick-card">
+        <span class="fm-icon-chip" aria-hidden="true"><i class="bi bi-diagram-3"></i></span>
+        <div class="fm-quick-card-body">
+          <h5>Models <i class="bi bi-arrow-right fm-quick-arrow" aria-hidden="true"></i></h5>
+          <p>
+            Presents all imported models organized by use case. Provides an overview of each model along with
+            performance metrics, offering insights into their effectiveness and reliability.
+          </p>
+        </div>
+      </a>
+    </div>
+    <div class="col">
+      <a href="{% url 'demoUI:patient-stratification' %}" class="fm-quick-card">
+        <span class="fm-icon-chip" aria-hidden="true"><i class="bi bi-display"></i></span>
+        <div class="fm-quick-card-body">
+          <h5>Demo UI <i class="bi bi-arrow-right fm-quick-arrow" aria-hidden="true"></i></h5>
+          <p>
+            A demo interface for the patient stratification and analysis engine tools, leveraging the imported models and
+            FedMORE’s REST API to generate predictions.
+          </p>
+        </div>
+      </a>
+    </div>
+  </div>
+</section>
 {% endblock %}

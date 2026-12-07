@@ -2,7 +2,7 @@ from django.db.models.signals import post_migrate, post_save, post_delete
 import os, shutil
 from django.dispatch import receiver
 from django.contrib.auth.models import User
-from PREPARE_predictions.settings import CERTH_API_USER, CERTH_API_PASS, MEDIA_ROOT
+from FedMORE.settings import CERTH_API_USER, CERTH_API_PASS, MEDIA_ROOT
 from rest_framework.authtoken.models import Token
 from .models import UseCase, PLPModel, Scenario
 from .helpers import extract_tar_start_date, extract_tar_end_date

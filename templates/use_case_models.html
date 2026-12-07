@@ -10,26 +10,18 @@
     .custom-table-hover > tbody > tr:hover > * {
         background-color: rgba(var(--bs-primary-rgb), 0.05) !important;
     }
-    .table th {
-        font-weight: 600;
-        font-size: 1.12rem;
-    }
     .review-link:hover {
         color: #fff !important;
     }
 
-    .custom-tabs .nav-link.active {
-        background: #427fb6 !important;
-        color: #fff;
-    }
     .status-pill{
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      padding: 6px 12px;
+      padding: 4px 11px;
       border-radius: 999px;
       font-weight: 600;
-      font-size: 0.85rem;
+      font-size: 0.8rem;
       transition: transform .12s ease, box-shadow .12s ease;
     }
     .status-pill:hover {
@@ -64,44 +56,47 @@
 {% endblock %}
 
 {% block content %}
-<div class="container-lg mt-4">
-    <div class="card header-container p-3 shadow-sm border-0 rounded-4">
-      <div class="d-flex flex-column align-items-center text-center mt-2">
-        <h1 class="text-primary">Trained Models</h1>
-        <p class="lead">
-          Review the models trained on the <span class="badge rounded-pill text-bg-secondary">{{ datasource }}</span> OMOP CDM database for the <span class="badge rounded-pill text-bg-primary text-white">{{ use_case_owner }}</span> use case.
+<header class="fm-page-header has-tabs">
+  <div class="container-fluid fm-container fm-page-header-inner">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'imported-models' %}">Models</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ use_case_owner }}</li>
+      </ol>
+    </nav>
+    <div class="fm-page-heading">
+      <span class="fm-page-icon" aria-hidden="true"><i class="bi bi-boxes"></i></span>
+      <div class="fm-page-heading-text">
+        <h1 class="fm-page-title">Trained Models</h1>
+        <p class="fm-page-lead">
+            Review the models trained on the <span class="badge rounded-pill text-bg-secondary">{{ datasource }}</span> OMOP CDM database for the <span class="badge rounded-pill text-bg-primary text-white">{{ use_case_owner }}</span> use case.
         </p>
       </div>
-
-      <nav class="mt-3" aria-label="breadcrumb">
-        <ol class="breadcrumb mb-2">
-          <li class="breadcrumb-item"><a href="{% url 'imported-models' %}">Models</a></li>
-          <li class="breadcrumb-item active" aria-current="page">{{ use_case_owner }}</li>
-        </ol>
-      </nav>
     </div>
-</div>
-<div class="container-fluid mt-4">
-  <!-- Tabs Navigation -->
-  <ul class="nav nav-pills custom-tabs mb-4 p-2 rounded-4 nav-justified mx-auto" style="max-width: 600px;" id="myTab" role="tablist">
-    <li class="nav-item flex-fill text-center" role="presentation">
-      <button class="nav-link rounded-3 {% if not user.is_authenticated %}active{% endif %} w-100" id="models-tab"
-              data-bs-toggle="tab"
-              data-bs-target="#models-tab-pane"
-              type="button" role="tab">
-        <i class="bi bi-gear-fill me-2"></i>Models
-      </button>
-    </li>
 
-    <li class="nav-item flex-fill text-center" role="presentation">
-      <button class="nav-link rounded-3 w-100" id="scenarios-tab"
-              data-bs-toggle="tab"
-              data-bs-target="#scenarios-tab-pane"
-              type="button" role="tab">
-        <i class="bi bi-diagram-3-fill me-2"></i>Scenarios
-      </button>
-    </li>
-  </ul>
+    <!-- Tabs Navigation -->
+    <ul class="nav fm-tabs" id="myTab" role="tablist">
+      <li class="nav-item" role="presentation">
+        <button class="nav-link {% if not user.is_authenticated %}active{% endif %}" id="models-tab"
+                data-bs-toggle="tab"
+                data-bs-target="#models-tab-pane"
+                type="button" role="tab">
+          <i class="bi bi-gear"></i>Models
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="scenarios-tab"
+                data-bs-toggle="tab"
+                data-bs-target="#scenarios-tab-pane"
+                type="button" role="tab">
+          <i class="bi bi-diagram-3"></i>Scenarios
+        </button>
+      </li>
+    </ul>
+  </div>
+</header>
+
+<div class="container-fluid fm-container fm-container-full fm-main">
 
   <!-- Tabs Content -->
   <div class="tab-content" id="myTabContent">
@@ -117,13 +112,13 @@
 </div>
 
 <div class="modal fade" id="cohort_modal" tabindex="-1" aria-labelledby="cohortModalLabel" aria-hidden="true">
- <div class="modal-dialog modal-lg rounded-4">
-    <div class="modal-content rounded-4">
-      <div class="modal-header border-2 border-bottom border-primary rounded-top-4">
-        <h4 class="modal-title text-primary" id="cohortModalLabel"></h4>
-        <button type="button" class="btn-close btn-primary" data-bs-dismiss="modal" aria-label="Close"></button>
+ <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h4 class="modal-title" id="cohortModalLabel"></h4>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
-      <div class="modal-body text-center rounded-bottom-4" style="background: #f8f9fa;">
+      <div class="modal-body fm-modal-body text-center">
         <div class="spinner-border text-primary" role="status">
           <span class="visually-hidden">Loading...</span>
         </div>
@@ -136,20 +131,20 @@
 
 <!-- Delete Confirmation Modal -->
 <div class="modal fade" id="confirmDeleteModal" tabindex="-1" aria-labelledby="confirmDeleteModalLabel" aria-hidden="true">
-  <div class="modal-dialog rounded-4">
-    <div class="modal-content rounded-4">
-      <div class="modal-header border-2 border-bottom border-danger rounded-top-4">
-        <h5 class="modal-title text-danger" id="confirmDeleteModalLabel">Confirm Deletion</h5>
-        <button type="button" class="btn-close btn-danger" data-bs-dismiss="modal" aria-label="Close"></button>
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title text-danger d-flex align-items-center gap-2" id="confirmDeleteModalLabel"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>Confirm Deletion</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
-      <div class="modal-body" style="background: #f8f9fa;">
+      <div class="modal-body fm-modal-body">
         <p id="items-to-delete" >The following model(s) will be deleted:</p>
         <ul id="models-to-delete" class="list-group"></ul>
         <p class="text-danger mt-2">This action cannot be undone.</p>
       </div>
-      <div class="modal-footer rounded-bottom-4" style="background: #f8f9fa;">
-        <button type="button" class="btn btn-dark px-3 rounded-5 shadow-sm" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" id="confirm-delete-btn" class="btn btn-danger px-3 rounded-5 shadow-sm">Delete</button>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light border px-3 rounded-5" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" id="confirm-delete-btn" class="btn btn-danger px-3 rounded-5">Delete</button>
       </div>
     </div>
   </div>
@@ -315,7 +310,7 @@ document.addEventListener("DOMContentLoaded", () => {
       modelsListEl.innerHTML = '';
       selected.forEach(cb => {
         const li = document.createElement('li');
-        li.className = 'list-group-item list-group-item-dark fw-semibold';
+        li.className = 'list-group-item fw-semibold';
         li.textContent = config.nameGetter(cb.closest('tr'));
         modelsListEl.appendChild(li);
       });

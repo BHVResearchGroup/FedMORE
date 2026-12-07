@@ -1,22 +1,24 @@
-
-<div class="d-flex flex-column justify-content-center">
-    <div class="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden">
-        <div class="card-header bg-primary bg-opacity-10 border-0 py-3 px-4">
-            <h4 class="mb-0 text-primary">Bias & Fairness Assessment Disclaimer</h4>
+<div class="d-flex flex-column justify-content-center mt-4 pt-2">
+    <div class="card fm-card mb-4">
+        <div class="card-header fm-card-header px-4">
+            <span class="fm-icon-chip fm-icon-chip-sm" aria-hidden="true"><i class="bi bi-shield-check"></i></span>
+            <h4 class="fm-card-title">Bias & Fairness Assessment Disclaimer</h4>
         </div>
 
         <div class="card-body p-4">
             <!-- Intro -->
-            <p class="text-body mb-4">
+            <p class="text-body mb-4" style="max-width: 120ch;">
                 This section presents a demographic breakdown of the dataset used to train the model, 
                 together with visualisations of the class balance, error rate and maximum equalised odds difference. 
                 The goal is to highlight whether model performance varies across demographic groups and to surface potential source of bias.
             </p>
 
+            <div class="row g-3">
             <!-- Info callout -->
-            <div class="alert bg-body-tertiary border-0 rounded-3 mb-3 border-start border-4 border-primary">
+            <div class="col-12 col-lg-4">
+            <div class="fm-callout">
                 <div class="d-flex flex-column align-items-start gap-2">
-                    <h6 class="fw-bold mb-1 text-primary">Class Balance</h6>
+                    <h6 class="fm-callout-title mb-1"><i class="bi bi-pie-chart" aria-hidden="true"></i>Class Balance</h6>
                     <p class="mb-0 text-muted">
                         Shows the distribution of positive and negative outcomes within each group. This provides context on data 
                         availability and outcome representation. Strong imbalance or small sample sizes can affect the reliability 
@@ -25,10 +27,13 @@
                 </div>
             </div>
 
+            </div>
+
             <!-- Interpretation callout -->
-            <div class="alert bg-body-tertiary border-0 rounded-3 mb-3 border-start border-4 border-primary">
+            <div class="col-12 col-lg-4">
+            <div class="fm-callout">
                 <div class="d-flex flex-column align-items-start gap-2">
-                    <h6 class="fw-bold mb-1 text-primary">Error Rates</h6>
+                    <h6 class="fm-callout-title mb-1"><i class="bi bi-exclamation-diamond" aria-hidden="true"></i>Error Rates</h6>
                     <p class="mb-0 text-muted">
                         Shows model errors across demographic pairs (e.g. Male 18–25, Female 26–35) using two complementary measures:
                     </p>
@@ -42,25 +47,31 @@
                 </div>
             </div>
             
+            </div>
+
             <!-- Info callout -->
-            <div class="alert bg-body-tertiary border-0 rounded-3 mb-0 border-start border-4 border-primary">
+            <div class="col-12 col-lg-4">
+            <div class="fm-callout">
                 <div class="d-flex flex-column align-items-start gap-2">
-                    <h6 class="fw-bold mb-1 text-primary">Equalised Odds Difference</h6>
+                    <h6 class="fm-callout-title mb-1"><i class="bi bi-arrow-left-right" aria-hidden="true"></i>Equalised Odds Difference</h6>
                     <p class="mb-0 text-muted">
                         Summarises the maximum difference in FPR and FNR between groups. Values close to zero suggest more consistent model behaviour, 
                         while higher values indicate greater disparity in error patterns across demographic groups.
                     </p>
                 </div>
             </div>
+            </div>
+            </div>
         </div>
     </div>
 
     {% for name, plot_div in bias_assessment_plots.items %}
-    <div class="card mb-4 shadow-sm border-0 rounded-4">
-        <div class="card-header bg-primary bg-opacity-10 text-primary fw-bold rounded-top-4">
-            <h4 class="mb-0 p-2">{{ name|title }}</h4>
+    <div class="card fm-card mb-4">
+        <div class="card-header fm-card-header">
+            <span class="fm-icon-chip fm-icon-chip-sm" aria-hidden="true"><i class="bi bi-bar-chart"></i></span>
+            <h4 class="fm-card-title">{{ name|title }}</h4>
         </div>
-        <div class="card-body rounded-bottom-4">
+        <div class="card-body p-2 p-md-3">
             {% if plot_div %}
                 {{ plot_div|safe }}
             {% else %}

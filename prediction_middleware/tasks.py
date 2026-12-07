@@ -1,7 +1,7 @@
 from celery import shared_task
 import os, time, zipfile, shutil, docker, json
 from .helpers import extract_analysis_folder, prepare_plp_prediction_script, prepare_plp_results_evaluation_script, _risk_class_from_score
-from PREPARE_predictions.settings import MEDIA_ROOT, R_SCRIPT_DIR
+from FedMORE.settings import MEDIA_ROOT, R_SCRIPT_DIR
 
 socket_path = 'unix:///var/run/docker.sock'
 

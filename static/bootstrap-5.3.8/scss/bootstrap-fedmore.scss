@@ -1,0 +1,31 @@
+// FedMORE theme for Bootstrap 5.3.8
+//
+// Colors are sampled from static/images/FedMORE-brand/full-logo.png.
+// The compiled output lives in ../dist/css/bootstrap-fedmore(.min).css.
+//
+// To rebuild after changing a variable (Bootstrap 5.3.8 source + Dart Sass 1.77):
+//   npm install bootstrap@5.3.8 sass@1.77.8
+//   cp bootstrap-fedmore.scss node_modules/bootstrap/scss/
+//   cd node_modules/bootstrap
+//   npx sass scss/bootstrap-fedmore.scss dist/css/bootstrap-fedmore.css
+//   npx sass --style=compressed scss/bootstrap-fedmore.scss dist/css/bootstrap-fedmore.min.css
+// then copy the four dist/css/bootstrap-fedmore.* files back here.
+
+// Brand palette
+$fm-navy:   #1f2559; // "Fed" wordmark, connector strokes
+$fm-purple: #6a3f8a; // "MORE" wordmark, center node
+$fm-sky:    #74cef4; // network nodes
+$fm-mist:   #f5f5fa; // logo background
+
+// Theme mapping
+$primary:   $fm-purple;
+$secondary: $fm-navy;
+$info:      $fm-sky;
+$light:     $fm-mist;
+
+// Dark text on light fills (e.g. .btn-info, .text-bg-info) uses brand navy instead of black
+$color-contrast-dark: $fm-navy;
+
+$font-family-sans-serif: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+
+@import "bootstrap";

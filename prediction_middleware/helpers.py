@@ -1,6 +1,6 @@
 import time
 import tempfile, zipfile, os, re, shutil, logging, json
-from PREPARE_predictions.settings import MEDIA_ROOT, R_SCRIPT_DIR
+from FedMORE.settings import MEDIA_ROOT, R_SCRIPT_DIR
 from .models import PLPModel, UseCase
 import pandas as pd
 from collections import OrderedDict
@@ -580,20 +580,34 @@ def camel_to_title(text):
     # Capitalize the first character
     return spaced[0].upper() + spaced[1:]
 
+# FedMORE chart colors: fixed per metric (validated for colorblind separation and
+# >= 3:1 contrast on white). F1 carries the brand purple as the headline metric.
+FEDMORE_METRIC_COLORS = {
+    "f1Score": "#6a3f8a",      # brand purple
+    "accuracy": "#2496c8",     # deep sky
+    "sensitivity": "#d07820",  # amber
+    "specificity": "#c2457e",  # rose
+}
+FEDMORE_REFERENCE_LINE_COLOR = "#1f2559"  # brand navy
+
 def create_threshold_plot(df, threshold_column="predictionThreshold"):
     fig = go.Figure()
 
     # Plot F1 and Accuracy
     fig.add_trace(go.Scatter(x=df[threshold_column], y=df["f1Score"],
-                             mode='lines+markers', name='F1 Score'))
+                             mode='lines+markers', name='F1 Score',
+                             line=dict(color=FEDMORE_METRIC_COLORS["f1Score"])))
     fig.add_trace(go.Scatter(x=df[threshold_column], y=df["accuracy"],
-                             mode='lines+markers', name='Accuracy'))
+                             mode='lines+markers', name='Accuracy',
+                             line=dict(color=FEDMORE_METRIC_COLORS["accuracy"])))
 
     # Plot Sensitivity and Specificity
     fig.add_trace(go.Scatter(x=df[threshold_column], y=df["sensitivity"],
-                             mode='lines+markers', name='Sensitivity'))
+                             mode='lines+markers', name='Sensitivity',
+                             line=dict(color=FEDMORE_METRIC_COLORS["sensitivity"])))
     fig.add_trace(go.Scatter(x=df[threshold_column], y=df["specificity"],
-                             mode='lines+markers', name='Specificity'))
+                             mode='lines+markers', name='Specificity',
+                             line=dict(color=FEDMORE_METRIC_COLORS["specificity"])))
 
     # Find threshold that maximizes F1
     max_f1_idx = df["f1Score"].idxmax()
@@ -601,7 +615,7 @@ def create_threshold_plot(df, threshold_column="predictionThreshold"):
     optimal_threshold = df.loc[max_f1_idx, threshold_column]
     
     # Add vertical dotted line
-    fig.add_vline(x=optimal_threshold, line=dict(color='blue', dash='dot'),
+    fig.add_vline(x=optimal_threshold, line=dict(color=FEDMORE_REFERENCE_LINE_COLOR, dash='dot'),
                   annotation_text=f"threshold: {optimal_threshold:.3f}",
                   annotation_position="top left")
 
@@ -619,6 +633,7 @@ def create_threshold_plot(df, threshold_column="predictionThreshold"):
         xaxis_title=camel_to_title(threshold_column),
         yaxis_title="Metric Value",
         template="plotly_white",
+        font=dict(family="Inter, sans-serif"),
         height=500,
         autosize=True,
         legend=dict(
@@ -630,7 +645,7 @@ def create_threshold_plot(df, threshold_column="predictionThreshold"):
         )
     )
 
-    return plot(fig, output_type='div', include_plotlyjs=False)
+    return plot(fig, output_type='div', include_plotlyjs=False, config={"responsive": True})
 
 
 ### Use in signals.py ###

@@ -1,13 +1,17 @@
 {% load static %}
 <!doctype html>
-<html>
+<html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <link rel="shortcut icon" type="image/png" href="{% static 'images/Prepare-favicon.ico' %}"/>
+    <meta name="description" content="FedMORE: Model Orchestration, Review & Execution in Federated Health Data Networks">
+    <meta name="theme-color" content="#6a3f8a">
+    <link rel="icon" href="{% static 'images/favicon.ico' %}" sizes="any">
+    <link rel="icon" type="image/png" href="{% static 'images/fedmore-icon.png' %}">
+    <link rel="apple-touch-icon" href="{% static 'images/fedmore-icon.png' %}">
 
-    <title>PREPARE Middleware</title>
+    <title>FedMORE</title>
 
     <!-- 3rd party js libraries -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gojs/3.0.13/go.js" integrity="sha512-ww/GB6O0b8Pu7+JWhm58xjwY8RN4620SM4rbhvIWU8jmTqbyQMVm/YVdpb4Ua0gM3kEEf3zGLMt2NLEl/YdAGw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
@@ -15,7 +19,7 @@
     
     <!-- Bootstrap CSS -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="{% static 'bootstrap-5.3.8/dist/css/bootstrap-prepare.min.css' %}">
+    <link rel="stylesheet" href="{% static 'bootstrap-5.3.8/dist/css/bootstrap-fedmore.min.css' %}">
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -33,7 +37,17 @@
     {% include "middleware_partials/footer.html" %}
 
     <!-- Custom JS -->
-    <script>document.getElementById('currentYear').textContent = new Date().getFullYear();</script>
+    <script>
+      document.getElementById('currentYear').textContent = new Date().getFullYear();
+      // Lift the navbar off the page once content scrolls beneath it
+      (function () {
+        var nav = document.querySelector('.fm-navbar');
+        if (!nav) return;
+        var update = function () { nav.classList.toggle('is-scrolled', window.scrollY > 4); };
+        update();
+        window.addEventListener('scroll', update, { passive: true });
+      })();
+    </script>
     <!--Bootstrap JS-->
     <script src="{% static 'bootstrap-5.3.8/dist/js/bootstrap.bundle.min.js' %}"></script>
     {% block script %}{% endblock %}

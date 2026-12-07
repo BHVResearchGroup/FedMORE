@@ -7,18 +7,10 @@
 
 {% block content %}
 <script src="https://cdn.plot.ly/plotly-3.3.0.min.js" charset="utf-8"></script>
-<div class="container-lg mt-4 ">
-    <div class="card header-container p-3 rounded shadow-sm border-0 rounded-4">
-        <div class="d-flex flex-column align-items-center text-center mt-2">
-            <h1 class="text-primary">Review {{ analysis_id }}</h1>
-            <p class="lead">
-                Explore a brief overview of this analysis, including performance metrics, evaluation results, 
-                and key characteristics of the model. Visualizations below provide insights at a glance.
-            </p>
-        </div>
-
-        <nav class="mt-3" aria-label="breadcrumb">
-            <ol class="breadcrumb mb-2">
+<header class="fm-page-header{% if is_saved_model %} has-tabs{% endif %}">
+    <div class="container-fluid fm-container fm-page-header-inner">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
                 {% if is_saved_model %}
                 <li class="breadcrumb-item"><a href="{% url 'imported-models' %}">Models</a></li>
                 <li class="breadcrumb-item"><a href="{% url 'use-case-models' use_case_owner %}">{{ use_case_owner }}</a></li>
@@ -30,31 +22,43 @@
                 <li class="breadcrumb-item active" aria-current="page">{{ analysis_id }}</li>
             </ol>
         </nav>
+        <div class="fm-page-heading">
+            <span class="fm-page-icon" aria-hidden="true"><i class="bi bi-clipboard-data"></i></span>
+            <div class="fm-page-heading-text">
+                <h1 class="fm-page-title">Review {{ analysis_id }}</h1>
+                <p class="fm-page-lead">
+                    Explore a brief overview of this analysis, including performance metrics, evaluation results, 
+                    and key characteristics of the model. Visualizations below provide insights at a glance.
+                </p>
+            </div>
+        </div>
+
+        {% if is_saved_model %}
+        <ul class="nav fm-tabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="performance-tab"
+                    data-bs-toggle="tab" data-bs-target="#performance"
+                    type="button" role="tab">
+                    <i class="bi bi-graph-up"></i>
+                    Model Performance
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="bias-tab"
+                    data-bs-toggle="tab" data-bs-target="#bias"
+                    type="button" role="tab">
+                    <i class="bi bi-shield-check"></i>
+                    Bias & Fairness
+                </button>
+            </li>
+        </ul>
+        {% endif %}
     </div>
-</div>
+</header>
 
-<div class="container-lg mt-4">
+<div class="container-fluid fm-container">
     {% if is_saved_model %}
-    <ul class="nav nav-pills nav-fill nav-justified custom-tabs mb-4 mx-auto" style="max-width: 600px;" role="tablist">
-        <li class="nav-item">
-            <button class="nav-link active" id="performance-tab"
-                data-bs-toggle="tab" data-bs-target="#performance"
-                type="button" role="tab">
-                <i class="bi bi-graph-up me-2"></i>
-                Model Performance
-            </button>
-        </li>
-        <li class="nav-item">
-            <button class="nav-link" id="bias-tab"
-                data-bs-toggle="tab" data-bs-target="#bias"
-                type="button" role="tab">
-                <i class="bi bi-shield-check me-2"></i>
-                Bias & Fairness
-            </button>
-        </li>
-    </ul>
-
-    <div class="tab-content my-3">
+    <div class="tab-content mb-3">
         <div class="tab-pane fade show active" id="performance" role="tabpanel">
             {% include "middleware_partials/_performance_review.html" %}
         </div>
@@ -71,29 +75,34 @@
 {% block script %}
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    var triggerTabList = document.querySelectorAll('#thresholdTabs button')
-    triggerTabList.forEach(function(tabEl) {
+    // Fit Plotly charts to their card: tighter title and margins on narrow screens
+    function fitCharts(scope) {
+        (scope || document).querySelectorAll('.js-plotly-plot').forEach(function (gd) {
+            if (!gd._fullLayout || gd.offsetParent === null) return;
+            var narrow = gd.clientWidth < 576;
+            if (gd.dataset.fmNarrow !== String(narrow)) {
+                gd.dataset.fmNarrow = String(narrow);
+                Plotly.relayout(gd, narrow
+                    ? { 'title.font.size': 13, 'margin.l': 48, 'margin.r': 16, 'legend.font.size': 11 }
+                    : { 'title.font.size': null, 'margin.l': null, 'margin.r': null, 'legend.font.size': null });
+            }
+            Plotly.Plots.resize(gd);
+        });
+    }
+
+    // Charts in a hidden tab have no size until the tab is shown
+    document.querySelectorAll('#thresholdTabs button, #bias-tab, #performance-tab').forEach(function (tabEl) {
         tabEl.addEventListener('shown.bs.tab', function (event) {
-            // Find all Plotly charts inside the newly active tab
-            var tabId = event.target.getAttribute('data-bs-target');
-            var charts = document.querySelectorAll(tabId + ' .js-plotly-plot');
-            charts.forEach(function(chart) {
-                Plotly.Plots.resize(chart);
-            });
+            fitCharts(document.querySelector(event.target.getAttribute('data-bs-target')));
         });
     });
 
-    var triggerTabList2 = document.querySelectorAll('#bias-tab')
-    triggerTabList2.forEach(function(tabEl) {
-        tabEl.addEventListener('shown.bs.tab', function (event) {
-            // Find all Plotly charts inside the newly active tab
-            var tabId = event.target.getAttribute('data-bs-target');
-            var charts = document.querySelectorAll(tabId + ' .js-plotly-plot');
-            charts.forEach(function(chart) {
-                Plotly.Plots.resize(chart);
-            });
-        });
+    var resizeTimer;
+    window.addEventListener('resize', function () {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(function () { fitCharts(); }, 150);
     });
+    fitCharts();
 });
 </script>
 {% endblock %}

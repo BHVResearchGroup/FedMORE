@@ -3,68 +3,77 @@
 
 {% block style %}
 <style>
-.use-case-models-link:hover {
-    color: var(--bs-secondary)!important;
-    transition: ease-in-out 0.25s;
-}
 .report-cta {
-  background: linear-gradient(135deg, rgba(66,127,182,0.08), rgba(66,127,182,0.03));
-  border: 1px solid rgba(66,127,182,0.15);
-  transition: all 0.25s ease;
+  position: relative;
+  z-index: 2; /* stay clickable above the card's stretched link */
+  background: #fff;
+  border: 1px solid var(--fm-border);
+  transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
 }
 
 .report-cta:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(0,0,0,0.06);
-  border-color: rgba(66,127,182,0.35);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(var(--fm-navy-rgb), 0.07);
+  border-color: rgba(var(--bs-primary-rgb), 0.35);
+}
+
+.report-cta .bi-chevron-right {
+  color: var(--fm-muted);
+  transition: transform .2s ease;
+}
+
+.report-cta:hover .bi-chevron-right {
+  transform: translateX(3px);
+  color: var(--bs-primary);
 }
 
 .report-icon {
-  width: 48px;
-  height: 48px;
-  background: rgba(220,53,69,0.12);
-  font-size: 22px;
+  width: 44px;
+  height: 44px;
+  background: rgba(220,53,69,0.10);
+  font-size: 20px;
   color: #dc3545;
 }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="container-lg mt-4">
-  <div class="card header-container p-3 rounded shadow-sm border-0 rounded-4">
-    <!-- Title Section -->
-    <div class="d-flex flex-column align-items-center text-center mt-2">
-      <h1 class="text-primary">Imported Prediction Models</h1>
-      <p class="lead" style="max-width: 100% !important;">
-        Explore the available use cases and the prediction models imported from the Arachne Central platform of the PREPARE Rehab project.
-      </p>
-      <p class="text-muted">
-        You can inspect each model in detail, including performance metrics, evaluation summaries, and additional analytics.
-      </p>
+<header class="fm-page-header">
+  <div class="container-fluid fm-container fm-page-header-inner">
+    <div class="fm-page-heading">
+      <span class="fm-page-icon" aria-hidden="true"><i class="bi bi-diagram-3"></i></span>
+      <div class="fm-page-heading-text">
+        <h1 class="fm-page-title">Imported Prediction Models</h1>
+        <p class="fm-page-lead">
+            Explore the available use cases and the prediction models imported from the Arachne Central platform.
+            You can inspect each model in detail, including performance metrics, evaluation summaries, and additional analytics.
+        </p>
+      </div>
     </div>
   </div>
-</div>
+</header>
 
-<div class="container-lg mt-4">
+<div class="container-fluid fm-container fm-main">
   <!-- Row for Cards -->
-  <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 justify-content-center g-4 mb-3">
+  <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 fm-grid-wide g-4 mb-3">
     {% for use_case in use_cases %}
     <div class="col d-flex">
-      <div class="card flex-fill h-100 shadow-sm rounded-4 border-0">
-        <div class="card-header bg-primary text-white text-center rounded-top-4">
-          <h5 class="card-title mb-0">{{ use_case.use_case_owner }} - Use Case</h5>
+      <div class="card fm-card fm-card-hover flex-fill h-100">
+        <div class="card-header fm-card-header">
+          <span class="fm-icon-chip fm-icon-chip-sm" aria-hidden="true"><i class="bi bi-folder2-open"></i></span>
+          <h5 class="card-title">{{ use_case.use_case_owner }} - Use Case</h5>
         </div>
         <div class="card-body d-flex h-100 flex-column text-start">
 
-          <h6 class="mb-2 fw-bold">Description:</h6>
-          <div class="card rounded-3 border-0 p-2 h-100" style="background: rgba(66,127,182,0.06);">
-            <h6 class="text-primary mb-3 fw-bold">{{ use_case.label }}</h6>
-            <p class="mb-2">{{ use_case.description }}</p>
+          <h6 class="fm-meta-label"><i class="bi bi-card-text" aria-hidden="true"></i>Description:</h6>
+          <div class="fm-soft-panel h-100">
+            <h6 class="text-primary mb-2 fw-bold">{{ use_case.label }}</h6>
+            <p class="mb-0 small" style="line-height: 1.6;">{{ use_case.description }}</p>
           </div>
 
           {% if use_case.pdf_report %}
           <a href="{{ use_case.pdf_report }}" target="_blank" 
-            class="report-cta my-3 p-3 rounded-4 d-flex align-items-center gap-3 text-decoration-none">
+            class="report-cta mt-3 p-3 rounded-3 d-flex align-items-center gap-3 text-decoration-none">
 
             <div class="report-icon d-flex align-items-center justify-content-center p-4 rounded-3">
               <i class="bi bi-file-earmark-pdf-fill"></i>
@@ -78,25 +87,26 @@
                 Open the full PDF document
               </small>
             </div>
+            <i class="bi bi-chevron-right" aria-hidden="true"></i>
           </a>
           {% endif %}
 
-          <div class="mt-auto">
-            <h6 class="mb-2 mt-2 fw-bold">Details:</h6>
-            <div class="d-flex flex-row flex-wrap justify-content-between align-items-center gap-3">
-              <div class="d-flex flex-wrap flex-fill flex-column justify-content-center align-items-center border shadow-sm rounded p-2">
-                <h6 class="text-muted">Available Models</h6>
-                <h4 class="text-primary mb-0">{{ use_case.available_models_count }}</h4>
-              </div> 
-              <div class="d-flex flex-wrap flex-fill flex-column justify-content-center align-items-center border shadow-sm rounded p-2">
-                <h6 class="text-muted">Defined Scenarios</h6>
-                <h4 class="text-primary mb-0">{{ use_case.defined_scenarios }}</h4>
+          <div class="mt-auto pt-3">
+            <h6 class="fm-meta-label"><i class="bi bi-bar-chart-line" aria-hidden="true"></i>Details:</h6>
+            <div class="d-flex flex-row flex-wrap gap-2">
+              <div class="fm-stat">
+                <h6 class="fm-stat-label">Available Models</h6>
+                <h4 class="fm-stat-value">{{ use_case.available_models_count }}</h4>
+              </div>
+              <div class="fm-stat">
+                <h6 class="fm-stat-label">Defined Scenarios</h6>
+                <h4 class="fm-stat-value">{{ use_case.defined_scenarios }}</h4>
               </div>
             </div>
           </div>
         </div>
-        <div class="card-footer text-center bg-light py-1 rounded-bottom-4">
-          <a href="{% url 'use-case-models' use_case.use_case_owner %}" class="btn btn-link text-decoration-none use-case-models-link">View use case models</a>
+        <div class="card-footer fm-card-footer">
+          <a href="{% url 'use-case-models' use_case.use_case_owner %}" class="fm-link-arrow stretched-link">View use case models <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
         </div>
       </div>
     </div>
