@@ -98,7 +98,7 @@ The available models can be used to generate prediction scores for supported sce
 
 ## Patient Prediction Workflow
 
-This workflow includes three coordinated steps to generate a **prediction score** for a specific patient using a **machine learning model** hosted on the **FedMORE** and **OPW** systems.
+This workflow includes three coordinated steps to generate a **prediction score** for a specific patient using a **machine learning model** hosted on the **FedMORE** and **Local Prediction node** systems.
 
 ---
 
@@ -111,7 +111,7 @@ This workflow includes three coordinated steps to generate a **prediction score
 
 ---
 
-## **Step 2: Generate Patient-Specific Features via OPW**
+## **Step 2: Generate Patient-Specific Features via the Local Prediction node**
 
 - **APIs:**
     
