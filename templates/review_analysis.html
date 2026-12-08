@@ -7,8 +7,7 @@
 
 {% block content %}
 <script src="https://cdn.plot.ly/plotly-3.3.0.min.js" charset="utf-8"></script>
-{# Bias & Fairness disabled. With it enabled the header carries the tabs: class="fm-page-header{% if is_saved_model %} has-tabs{% endif %}" #}
-<header class="fm-page-header">
+<header class="fm-page-header{% if key_predictors %} has-tabs{% endif %}">
     <div class="container-fluid fm-container fm-page-header-inner">
         <nav aria-label="breadcrumb">
             <ol class="breadcrumb">
@@ -34,7 +33,28 @@
             </div>
         </div>
 
-        {% comment "Bias & Fairness disabled: uncomment these tabs together with the tab panes below" %}
+        {% if key_predictors %}
+        <ul class="nav fm-tabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="performance-tab"
+                    data-bs-toggle="tab" data-bs-target="#performance"
+                    type="button" role="tab" aria-controls="performance" aria-selected="true">
+                    <i class="bi bi-graph-up"></i>
+                    Model Performance
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="predictors-tab"
+                    data-bs-toggle="tab" data-bs-target="#predictors"
+                    type="button" role="tab" aria-controls="predictors" aria-selected="false">
+                    <i class="bi bi-sort-down"></i>
+                    Key Predictors
+                </button>
+            </li>
+        </ul>
+        {% endif %}
+
+        {% comment "Bias & Fairness disabled: to re-enable, add its tab to the tab list above and its pane below" %}
         {% if is_saved_model %}
         <ul class="nav fm-tabs" role="tablist">
             <li class="nav-item" role="presentation">
@@ -60,8 +80,19 @@
 </header>
 
 <div class="container-fluid fm-container">
+    {% if key_predictors %}
+    <div class="tab-content mb-3">
+        <div class="tab-pane fade show active" id="performance" role="tabpanel" aria-labelledby="performance-tab">
+            {% include "middleware_partials/_performance_review.html" %}
+        </div>
+        <div class="tab-pane fade" id="predictors" role="tabpanel" aria-labelledby="predictors-tab">
+            {% include "middleware_partials/_key_predictors.html" %}
+        </div>
+    </div>
+    {% else %}
     {% include "middleware_partials/_performance_review.html" %}
-    {% comment "Bias & Fairness disabled: restore this block (and the tabs above) in place of the include above" %}
+    {% endif %}
+    {% comment "Bias & Fairness disabled: its tab pane, as it was before Key Predictors" %}
     {% if is_saved_model %}
     <div class="tab-content mb-3">
         <div class="tab-pane fade show active" id="performance" role="tabpanel">
@@ -97,7 +128,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     // Charts in a hidden tab have no size until the tab is shown
-    document.querySelectorAll('#thresholdTabs button, #bias-tab, #performance-tab').forEach(function (tabEl) {
+    document.querySelectorAll('#thresholdTabs button, #bias-tab, #performance-tab, #predictors-tab').forEach(function (tabEl) {
         tabEl.addEventListener('shown.bs.tab', function (event) {
             fitCharts(document.querySelector(event.target.getAttribute('data-bs-target')));
         });
@@ -109,6 +140,89 @@ document.addEventListener('DOMContentLoaded', function() {
         resizeTimer = setTimeout(function () { fitCharts(); }, 150);
     });
     fitCharts();
+
+    // === Key Predictors: Top N / search filter and hover readout ===
+    var kp = document.getElementById('key-predictors');
+    if (kp) {
+        var rows = Array.prototype.slice.call(kp.querySelectorAll('.fm-kp-row'));
+        var emptyMsg = kp.querySelector('.fm-kp-empty');
+        var searchInput = kp.querySelector('.fm-kp-search-input');
+        var limitButtons = kp.querySelectorAll('[data-kp-limit]');
+        var limit = 10;
+        var query = '';
+
+        function applyFilter() {
+            var shown = 0;
+            rows.forEach(function (row) {
+                var matches = !query || row.dataset.search.indexOf(query) !== -1;
+                var inLimit = query !== '' || limit === 'all' || Number(row.dataset.rank) <= limit;
+                row.hidden = !(matches && inLimit);
+                if (!row.hidden) shown++;
+            });
+            emptyMsg.hidden = shown > 0;
+        }
+
+        limitButtons.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                limit = btn.dataset.kpLimit === 'all' ? 'all' : Number(btn.dataset.kpLimit);
+                limitButtons.forEach(function (b) {
+                    b.classList.toggle('is-active', b === btn);
+                    b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+                });
+                applyFilter();
+            });
+        });
+        searchInput.addEventListener('input', function () {
+            query = searchInput.value.trim().toLowerCase();
+            applyFilter();
+        });
+
+        // One shared readout: value first, then direction and the full covariate name
+        var tip = document.createElement('div');
+        tip.className = 'fm-kp-tip';
+        tip.setAttribute('role', 'tooltip');
+        tip.hidden = true;
+        var tipValue = document.createElement('div');
+        tipValue.className = 'fm-kp-tip-value';
+        var tipStrong = document.createElement('strong');
+        var tipKey = document.createElement('span');
+        var tipDir = document.createElement('span');
+        tipValue.append(tipStrong, tipKey, tipDir);
+        var tipName = document.createElement('div');
+        tipName.className = 'fm-kp-tip-name';
+        tip.append(tipValue, tipName);
+        document.body.appendChild(tip);
+
+        function fillTip(row) {
+            var dir = row.dataset.direction;
+            tipStrong.textContent = row.dataset.value;
+            tipKey.className = 'fm-kp-key' + (dir === 'down' ? ' is-down' : '');
+            tipKey.hidden = !dir;
+            tipDir.textContent = dir === 'up' ? 'Raises risk' : dir === 'down' ? 'Lowers risk' : 'Importance';
+            tipName.textContent = row.dataset.name;
+            tip.hidden = false;
+        }
+        function placeTip(x, y) {
+            var pad = 14;
+            var w = tip.offsetWidth, h = tip.offsetHeight;
+            var left = Math.min(x + pad, window.innerWidth - w - 8);
+            var top = y + pad + h > window.innerHeight ? y - h - pad : y + pad;
+            tip.style.left = Math.max(8, left) + 'px';
+            tip.style.top = Math.max(8, top) + 'px';
+        }
+        rows.forEach(function (row) {
+            row.addEventListener('pointerenter', function () { fillTip(row); });
+            row.addEventListener('pointermove', function (e) { placeTip(e.clientX, e.clientY); });
+            row.addEventListener('pointerleave', function () { tip.hidden = true; });
+            row.addEventListener('focus', function () {
+                fillTip(row);
+                var r = row.querySelector('.fm-kp-track').getBoundingClientRect();
+                placeTip(r.left + r.width / 2, r.bottom);
+            });
+            row.addEventListener('blur', function () { tip.hidden = true; });
+        });
+        window.addEventListener('scroll', function () { tip.hidden = true; }, { passive: true });
+    }
 });
 </script>
 {% endblock %}

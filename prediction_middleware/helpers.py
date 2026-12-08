@@ -517,6 +517,105 @@ def read_model_evaluation_csv_file(task_id, csv_filename, subfolder_name='model_
         return None
 
 
+### Use in review_analysis and saved_models_review_analysis from views.py ###
+# Models whose covariateImportance values are signed weights (direction = raises / lowers risk).
+# Tree and other non-linear models report an unsigned importance instead.
+_SIGNED_WEIGHT_ESTIMATORS = ('lasso', 'logistic', 'cox', 'linear')
+
+# "<domain> any time prior through 0 days relative to index: <concept>"
+# "<domain> during day -365 through 0 days relative to index: <concept>"
+_FE_WINDOW_RE = re.compile(
+    r'^(?P<domain>.+?) (?:(?P<anytime>any time prior)|during day (?P<start>-?\d+)) '
+    r'through (?P<end>-?\d+) days relative to index: (?P<concept>.+)$',
+    re.IGNORECASE,
+)
+# "<domain> (-30 to 0): <concept>"
+_SHORT_WINDOW_RE = re.compile(r'^(?P<domain>.+?) \((?P<start>-?\d+) to (?P<end>-?\d+)\): (?P<concept>.+)$')
+
+
+def _describe_window(start, end, anytime=False):
+    if anytime:
+        return 'Any time prior'
+    start, end = int(start), int(end)
+    if end == 0 and start < 0:
+        return f'Last {abs(start)} days'
+    return f'Day {start} to {end}'
+
+
+def _split_covariate_name(name):
+    """Split a FeatureExtraction covariate name into (concept, domain, time window)."""
+    name = (name or '').strip()
+    for pattern in (_FE_WINDOW_RE, _SHORT_WINDOW_RE):
+        match = pattern.match(name)
+        if match:
+            parts = match.groupdict()
+            window = _describe_window(parts.get('start'), parts.get('end'), bool(parts.get('anytime')))
+            return parts['concept'].strip(), parts['domain'].strip().capitalize(), window
+    # Demographics and other covariates without a time window, e.g. "age group: 60 - 64"
+    return name[:1].upper() + name[1:], None, None
+
+
+def _format_weight(value):
+    magnitude = abs(value)
+    text = f'{magnitude:.3f}' if magnitude >= 0.001 else f'{magnitude:.1e}'
+    if value < 0:
+        return '−' + text
+    return ('+' if value > 0 else '') + text
+
+
+def prepare_key_predictors(rows, base_estimator=None):
+    """
+    Rank the covariates of a PLP model by the size of their weight in covariateImportance.csv.
+    Returns None when the file is missing or no covariate has a non-zero value.
+    """
+    if not rows:
+        return None
+
+    covariates = []
+    for row in rows:
+        try:
+            value = float(row.get('covariateValue'))
+        except (TypeError, ValueError):
+            continue
+        if value != value or value == 0:  # NaN or unused by the model
+            continue
+        covariates.append((row, value))
+    if not covariates:
+        return None
+
+    estimator = (base_estimator or '').lower()
+    signed = any(value < 0 for _, value in covariates) or any(key in estimator for key in _SIGNED_WEIGHT_ESTIMATORS)
+
+    covariates.sort(key=lambda item: abs(item[1]), reverse=True)
+    max_abs = abs(covariates[0][1])
+
+    items = []
+    for rank, (row, value) in enumerate(covariates, start=1):
+        full_name = str(row.get('covariateName') or row.get('covariateId') or '')
+        concept, domain, window = _split_covariate_name(full_name)
+        direction = ('up' if value > 0 else 'down') if signed else None
+        items.append({
+            'rank': rank,
+            'concept': concept,
+            'domain': domain,
+            'window': window,
+            'full_name': full_name,
+            'value': value,
+            'value_display': _format_weight(value) if signed else _format_weight(abs(value)).lstrip('+'),
+            'share': round(abs(value) / max_abs * 100, 2),
+            'direction': direction,
+        })
+
+    return {
+        'signed': signed,
+        'total': len(rows),
+        'used': len(items),
+        'raises': sum(1 for item in items if item['direction'] == 'up'),
+        'lowers': sum(1 for item in items if item['direction'] == 'down'),
+        'items': items,
+    }
+
+
 def restructure_evaluation_statistics(rows):
     """
     Converts long-format evaluationStatistics into:

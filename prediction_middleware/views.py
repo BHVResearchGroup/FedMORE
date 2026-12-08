@@ -2,7 +2,7 @@ from django.shortcuts import render
 from django.contrib.auth.decorators import login_required
 from django.db.models import Case, When, IntegerField
 from .api import get_user_arachne_client
-from .helpers import read_model_evaluation_csv_file, restructure_evaluation_statistics, prepare_threshold_summary_charts
+from .helpers import read_model_evaluation_csv_file, restructure_evaluation_statistics, prepare_threshold_summary_charts, prepare_key_predictors
 from .models import PLPModel, UseCase
 from .serializers import UseCaseSerializer, UseCaseDetailSerializer
 # Bias & Fairness assessment is disconnected for now; uncomment to re-enable.
@@ -52,7 +52,9 @@ def review_analysis(request, submission_id, analysis_id):
     threshold_charts = {}
     if "thresholdSummary" in csv_data:
         threshold_charts = prepare_threshold_summary_charts(csv_data["thresholdSummary"])
-    
+
+    key_predictors = prepare_key_predictors(csv_data.get("covariateImportance"))
+
     context = {
         "is_saved_model": False,
         "submission_id": submission_id,
@@ -60,6 +62,7 @@ def review_analysis(request, submission_id, analysis_id):
         "task_id": task_id,
         "evaluation_statistics": evaluation_statistics,
         "threshold_charts": threshold_charts,
+        "key_predictors": key_predictors,
         "study_title": study_title,
         "analysis_title": analysis_title
     }
@@ -143,6 +146,8 @@ def saved_models_review_analysis(request, use_case_owner, model_pk):
     if "thresholdSummary" in csv_data:
         threshold_charts = prepare_threshold_summary_charts(csv_data["thresholdSummary"])
 
+    key_predictors = prepare_key_predictors(csv_data.get("covariateImportance"), model.base_estimator)
+
     # Bias & Fairness assessment is disconnected for now; uncomment to re-enable.
     # raw_plots = bias_client_instance.get_bias_assessment_plots(model_pk)
     # bias_assessment_plots = {k.replace('_', ' ').title(): v for k, v in raw_plots.items()}
@@ -153,6 +158,7 @@ def saved_models_review_analysis(request, use_case_owner, model_pk):
         "analysis_id": analysis_id,
         "evaluation_statistics": evaluation_statistics,
         "threshold_charts": threshold_charts,
+        "key_predictors": key_predictors,
         # "bias_assessment_plots": bias_assessment_plots
     }
     return render(request, "review_analysis.html", context)

@@ -1,0 +1,89 @@
+{% load l10n %}
+<!-- Key Predictors: covariates ranked by the size of their weight in covariateImportance.csv -->
+<section class="fm-kp" id="key-predictors">
+  <div class="fm-section-head">
+    <div class="fm-section-title">
+      <span class="fm-icon-chip fm-icon-chip-sm" aria-hidden="true"><i class="bi bi-sort-down"></i></span>
+      <h4>Key Predictors</h4>
+    </div>
+    <div class="fm-kp-controls">
+      {% if key_predictors.used > 10 %}
+      <div class="fm-segmented" role="group" aria-label="Number of covariates shown">
+        <button type="button" class="is-active" data-kp-limit="10" aria-pressed="true">Top 10</button>
+        {% if key_predictors.used > 20 %}
+        <button type="button" data-kp-limit="20" aria-pressed="false">Top 20</button>
+        {% endif %}
+        <button type="button" data-kp-limit="all" aria-pressed="false">All {{ key_predictors.used }}</button>
+      </div>
+      {% endif %}
+      <label class="fm-kp-search">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input type="search" class="fm-kp-search-input" placeholder="Search covariates" aria-label="Search covariates" autocomplete="off">
+      </label>
+    </div>
+  </div>
+
+  <p class="fm-kp-intro">
+    {% if key_predictors.signed %}
+    The covariates this model relies on most, ranked by the size of their weight. Bars to the right raise the
+    predicted risk and bars to the left lower it. Weights are log-odds on covariates scaled to 0&ndash;1, so compare
+    them with each other rather than reading them as probabilities.
+    {% else %}
+    The covariates this model relies on most, ranked by importance. Importance shows how much the model uses a
+    covariate, not whether it raises or lowers the predicted risk.
+    {% endif %}
+  </p>
+
+  <div class="fm-kp-summary">
+    <span class="fm-chip fm-chip-neutral"><i class="bi bi-funnel" aria-hidden="true"></i>{{ key_predictors.used }} of {{ key_predictors.total }} covariates used</span>
+    {% if key_predictors.signed %}
+    <span class="fm-chip fm-chip-neutral"><span class="fm-kp-key is-up" aria-hidden="true"></span>{{ key_predictors.raises }} raise risk</span>
+    <span class="fm-chip fm-chip-neutral"><span class="fm-kp-key is-down" aria-hidden="true"></span>{{ key_predictors.lowers }} lower risk</span>
+    {% endif %}
+  </div>
+
+  <div class="card fm-card fm-kp-card">
+    <div class="fm-kp-head" aria-hidden="true">
+      <span class="fm-kp-head-rank">#</span>
+      <span class="fm-kp-head-label">Covariate</span>
+      <span class="fm-kp-legend">
+        {% if key_predictors.signed %}
+        <span><span class="fm-kp-key is-down"></span>Lowers risk</span>
+        <span><span class="fm-kp-key is-up"></span>Raises risk</span>
+        {% else %}
+        <span><span class="fm-kp-key is-up"></span>Importance</span>
+        {% endif %}
+      </span>
+      <span class="fm-kp-head-value">{% if key_predictors.signed %}Weight{% else %}Importance{% endif %}</span>
+    </div>
+
+    <ol class="fm-kp-list">
+      {% for item in key_predictors.items %}
+      <li class="fm-kp-row" tabindex="0"
+          data-rank="{{ item.rank }}"
+          data-search="{{ item.full_name|lower }}"
+          data-name="{{ item.full_name }}"
+          data-value="{{ item.value_display }}"
+          data-direction="{{ item.direction|default:'' }}"
+          aria-label="{{ item.rank }}. {{ item.full_name }}. {% if key_predictors.signed %}Weight{% else %}Importance{% endif %} {{ item.value_display }}{% if item.direction == 'up' %}, raises risk{% elif item.direction == 'down' %}, lowers risk{% endif %}"
+          {% if item.rank > 10 %}hidden{% endif %}>
+        <span class="fm-kp-rank">{{ item.rank }}</span>
+        <div class="fm-kp-label">
+          <span class="fm-kp-concept">{{ item.concept }}</span>
+          {% if item.domain or item.window %}
+          <span class="fm-kp-meta">
+            {% if item.domain %}<span>{{ item.domain }}</span>{% endif %}
+            {% if item.window %}<span>{{ item.window }}</span>{% endif %}
+          </span>
+          {% endif %}
+        </div>
+        <div class="fm-kp-track{% if key_predictors.signed %} is-signed{% endif %}" aria-hidden="true">
+          <span class="fm-kp-bar{% if item.direction == 'down' %} is-down{% else %} is-up{% endif %}" style="--share: {{ item.share|unlocalize }}%"></span>
+        </div>
+        <span class="fm-kp-value">{{ item.value_display }}</span>
+      </li>
+      {% endfor %}
+    </ol>
+    <p class="fm-kp-empty" hidden>No covariate matches your search.</p>
+  </div>
+</section>
