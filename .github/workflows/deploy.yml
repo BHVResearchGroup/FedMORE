@@ -3,7 +3,7 @@ name: FedMORE CI/CD Pipeline
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [FedMORE-main]
     paths:
       - "prediction_middleware/**"
       - "FedMORE/**"
