@@ -995,6 +995,161 @@ a.fm-chip-data:hover {
   white-space: nowrap;
 }
 
+/* ---------- Review: performance charts (one panel per chart) ---------- */
+.fm-chart-panel {
+  display: flex;
+  flex-direction: column;
+}
+.fm-chart-head {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  row-gap: .6rem;
+}
+.fm-chart-head .fm-metric-panel-icon {
+  margin-top: .1rem;
+}
+.fm-chart-heading {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+.fm-chart-title-row {
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+}
+/* Info button beside a chart title: opens the "How to read it" popover */
+.fm-info-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--fm-muted);
+  font-size: .95rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: color .15s ease, background-color .15s ease;
+}
+.fm-info-btn:hover,
+.fm-info-btn[aria-expanded="true"] {
+  color: var(--fm-purple);
+  background: rgba(var(--fm-purple-rgb), .1);
+}
+.fm-info-btn:focus-visible {
+  outline: 2px solid var(--fm-purple);
+  outline-offset: 1px;
+}
+.fm-help-popover {
+  --bs-popover-max-width: min(380px, calc(100vw - 1.5rem));
+  --bs-popover-font-size: .84rem;
+  --bs-popover-border-color: var(--fm-border);
+  --bs-popover-border-radius: .75rem;
+  --bs-popover-inner-border-radius: calc(.75rem - 1px);
+  --bs-popover-box-shadow: 0 12px 32px rgba(var(--fm-navy-rgb), .16);
+  --bs-popover-header-bg: #f1f2f7;
+  --bs-popover-header-color: var(--fm-navy);
+  --bs-popover-header-font-size: .95rem;
+  --bs-popover-header-padding-x: 1rem;
+  --bs-popover-header-padding-y: .7rem;
+  --bs-popover-body-color: var(--fm-text-soft);
+  --bs-popover-body-padding-x: 1rem;
+  --bs-popover-body-padding-y: .85rem;
+  font-family: inherit;
+  box-shadow: var(--bs-popover-box-shadow);
+}
+.fm-help-popover .popover-header {
+  font-weight: 700;
+}
+.fm-help-what {
+  margin: 0 0 .75rem;
+  line-height: 1.5;
+}
+.fm-help-label {
+  margin: 0 0 .4rem;
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--fm-purple);
+}
+.fm-help-list {
+  display: grid;
+  gap: .45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fm-help-list li {
+  position: relative;
+  padding-left: .9rem;
+  line-height: 1.45;
+}
+.fm-help-list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: .55em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--fm-purple);
+  opacity: .6;
+}
+.fm-help-list strong {
+  font-weight: 600;
+  color: var(--fm-navy);
+}
+.fm-help-foot {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  margin: .8rem 0 0;
+  padding-top: .6rem;
+  border-top: 1px solid var(--fm-border);
+  font-size: .75rem;
+  color: var(--fm-muted);
+}
+.fm-chart-note {
+  margin: .2rem 0 0;
+  font-size: .8rem;
+  line-height: 1.4;
+  color: var(--fm-muted);
+}
+.fm-chart-stat {
+  flex: 0 0 auto;
+  align-self: center;
+  padding: .3rem .7rem;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(var(--fm-navy-rgb), .08);
+  font-size: .8rem;
+  font-weight: 600;
+  color: var(--fm-navy);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.fm-chart-body {
+  flex: 1 1 auto;
+  padding: .75rem .75rem .5rem;
+}
+.fm-chart-footnote {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  margin: 0;
+  padding: 0 1.25rem .9rem;
+  font-size: .78rem;
+  color: var(--fm-muted);
+}
+.fm-chart-footnote .bi {
+  color: var(--fm-purple);
+}
+
 /* ---------- Review: key predictors (ranked covariate weights) ----------
    Diverging bars: sky-deep lowers risk, purple raises risk, grey centre axis.
    Validated pair (dataviz validator, light): #2496c8 / #6a3f8a, all checks pass. */
@@ -1702,6 +1857,12 @@ a.fm-chip-data:hover {
   }
   .fm-metric-panel .table-responsive {
     padding: .35rem .5rem .75rem;
+  }
+  .fm-chart-body {
+    padding: .5rem .25rem .25rem;
+  }
+  .fm-chart-footnote {
+    padding: 0 1rem .75rem;
   }
   .fm-metric-grid thead th {
     padding: .5rem .5rem .1rem;

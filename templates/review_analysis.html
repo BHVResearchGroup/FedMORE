@@ -112,26 +112,82 @@
 {% block script %}
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    // Fit Plotly charts to their card: tighter title and margins on narrow screens
+    // Fit Plotly charts to their card: tighter margins on narrow screens,
+    // and each chart's own margins back on wider ones
     function fitCharts(scope) {
         (scope || document).querySelectorAll('.js-plotly-plot').forEach(function (gd) {
             if (!gd._fullLayout || gd.offsetParent === null) return;
+            if (!gd._fmWide) {
+                var layout = gd.layout || {};
+                var margin = layout.margin || {};
+                var legendFont = (layout.legend && layout.legend.font) || {};
+                gd._fmWide = {
+                    'title.font.size': (layout.title && layout.title.font && layout.title.font.size) || null,
+                    'margin.l': margin.l != null ? margin.l : null,
+                    'margin.r': margin.r != null ? margin.r : null,
+                    'legend.font.size': legendFont.size || null
+                };
+            }
             var narrow = gd.clientWidth < 576;
             if (gd.dataset.fmNarrow !== String(narrow)) {
+                var firstFit = gd.dataset.fmNarrow === undefined;
                 gd.dataset.fmNarrow = String(narrow);
-                Plotly.relayout(gd, narrow
-                    ? { 'title.font.size': 13, 'margin.l': 48, 'margin.r': 16, 'legend.font.size': 11 }
-                    : { 'title.font.size': null, 'margin.l': null, 'margin.r': null, 'legend.font.size': null });
+                if (narrow) {
+                    Plotly.relayout(gd, { 'title.font.size': 13, 'margin.l': 44, 'margin.r': 12, 'legend.font.size': 11 });
+                } else if (!firstFit) {
+                    Plotly.relayout(gd, gd._fmWide);
+                }
             }
             Plotly.Plots.resize(gd);
         });
     }
 
     // Charts in a hidden tab have no size until the tab is shown
-    document.querySelectorAll('#thresholdTabs button, #bias-tab, #performance-tab, #predictors-tab').forEach(function (tabEl) {
+    document.querySelectorAll('#perfSetTabs button, #bias-tab, #performance-tab, #predictors-tab').forEach(function (tabEl) {
         tabEl.addEventListener('shown.bs.tab', function (event) {
             fitCharts(document.querySelector(event.target.getAttribute('data-bs-target')));
         });
+    });
+
+    // === Chart help: "How to read it" popover on each chart's info button ===
+    var openHelp = null;
+    function hideHelp(returnFocus) {
+        if (!openHelp) return;
+        var btn = openHelp;
+        bootstrap.Popover.getInstance(btn).hide();
+        if (returnFocus) btn.focus();
+    }
+    document.querySelectorAll('[data-fm-help]').forEach(function (btn) {
+        var tpl = document.getElementById(btn.getAttribute('data-fm-help'));
+        if (!tpl || typeof bootstrap === 'undefined') return;
+        new bootstrap.Popover(btn, {
+            trigger: 'click',
+            html: true,
+            placement: 'bottom',
+            fallbackPlacements: ['bottom', 'top', 'right', 'left'],
+            container: 'body',
+            customClass: 'fm-help-popover',
+            title: btn.getAttribute('data-fm-help-title'),
+            content: tpl.innerHTML
+        });
+        btn.addEventListener('show.bs.popover', function () {
+            if (openHelp && openHelp !== btn) hideHelp(false);
+            openHelp = btn;
+            btn.setAttribute('aria-expanded', 'true');
+        });
+        btn.addEventListener('hide.bs.popover', function () {
+            if (openHelp === btn) openHelp = null;
+            btn.setAttribute('aria-expanded', 'false');
+        });
+    });
+    document.addEventListener('click', function (event) {
+        if (openHelp && !event.target.closest('.fm-help-popover, [data-fm-help]')) hideHelp(false);
+    });
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') hideHelp(true);
+    });
+    document.querySelectorAll('[data-bs-toggle="tab"]').forEach(function (tabEl) {
+        tabEl.addEventListener('show.bs.tab', function () { hideHelp(false); });
     });
 
     var resizeTimer;

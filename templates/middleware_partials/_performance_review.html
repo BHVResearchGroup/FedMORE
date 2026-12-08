@@ -127,48 +127,83 @@
     {% endif %}
 </section>
 
-<!-- Threshold Summary Section -->
+<!-- Performance Charts Section -->
 <section>
     <div class="fm-section-head">
         <div class="fm-section-title">
-            <span class="fm-icon-chip fm-icon-chip-sm" aria-hidden="true"><i class="bi bi-sliders"></i></span>
-            <h4>Threshold Summary</h4>
+            <span class="fm-icon-chip fm-icon-chip-sm" aria-hidden="true"><i class="bi bi-graph-up"></i></span>
+            <h4>Performance Charts</h4>
         </div>
-        {% if threshold_charts %}
-        <ul class="nav custom-sub-tabs" id="thresholdTabs" role="tablist">
-            {% for dataset in threshold_charts.keys %}
+        {% if performance_charts %}
+        <ul class="nav custom-sub-tabs" id="perfSetTabs" role="tablist" aria-label="Evaluation set">
+            {% for dataset, set in performance_charts.items %}
             <li class="nav-item" role="presentation">
-                <button class="nav-link {% if forloop.first %}active{% endif %}"
-                        id="{{ dataset }}-tab" data-bs-toggle="tab" data-bs-target="#{{ dataset }}"
-                        type="button" role="tab">{{ dataset }}</button>
+                <button class="nav-link{% if forloop.first %} active{% endif %}"
+                        id="perf-{{ dataset }}-tab" data-bs-toggle="tab" data-bs-target="#perf-{{ dataset }}"
+                        type="button" role="tab" aria-controls="perf-{{ dataset }}"
+                        aria-selected="{% if forloop.first %}true{% else %}false{% endif %}">{{ set.label }}</button>
             </li>
             {% endfor %}
         </ul>
         {% endif %}
     </div>
-    {% if threshold_charts %}
+    {% if performance_charts %}
     <div class="tab-content mb-3">
-        {% for dataset, charts in threshold_charts.items %}
-        <div class="tab-pane fade {% if forloop.first %}show active{% endif %}"
-            id="{{ dataset }}" role="tabpanel">
+        {% for dataset, set in performance_charts.items %}
+        <div class="tab-pane fade{% if forloop.first %} show active{% endif %}"
+             id="perf-{{ dataset }}" role="tabpanel" aria-labelledby="perf-{{ dataset }}-tab">
             <div class="row g-3 g-xl-4">
-                <div class="col-12 col-xxl-6">
-                    <div class="card fm-card p-2 p-md-3 h-100">
-                        {{ charts.prediction|safe }}
-                    </div>
+                {% for chart in set.charts %}
+                <div class="col-12{% if not chart.wide %} col-xl-6{% endif %}">
+                    <section class="fm-metric-panel fm-chart-panel" aria-labelledby="chart-{{ dataset }}-{{ chart.key }}">
+                        <header class="fm-metric-panel-head fm-chart-head">
+                            <span class="fm-metric-panel-icon" aria-hidden="true"><i class="bi {{ chart.icon }}"></i></span>
+                            <div class="fm-chart-heading">
+                                <div class="fm-chart-title-row">
+                                    <h5 class="mb-0" id="chart-{{ dataset }}-{{ chart.key }}">{{ chart.title }}</h5>
+                                    {% if chart.help %}
+                                    <button type="button" class="fm-info-btn" aria-expanded="false"
+                                            aria-label="How to read the {{ chart.title }}"
+                                            data-fm-help="help-{{ dataset }}-{{ chart.key }}"
+                                            data-fm-help-title="{{ chart.title }}">
+                                        <i class="bi bi-info-circle" aria-hidden="true"></i>
+                                    </button>
+                                    {% endif %}
+                                </div>
+                                <p class="fm-chart-note">{{ chart.note }}</p>
+                            </div>
+                            {% if chart.stat %}<span class="fm-chart-stat">{{ chart.stat }}</span>{% endif %}
+                        </header>
+                        {% if chart.help %}
+                        <template id="help-{{ dataset }}-{{ chart.key }}">
+                            <div class="fm-help">
+                                <p class="fm-help-what">{{ chart.help.what }}</p>
+                                <p class="fm-help-label">How to read it</p>
+                                <ul class="fm-help-list">
+                                    {% for lead, text in chart.help.read %}
+                                    <li><strong>{{ lead }}</strong> {{ text }}</li>
+                                    {% endfor %}
+                                </ul>
+                                <p class="fm-help-foot"><i class="bi bi-cursor" aria-hidden="true"></i>Hover the chart for exact values.</p>
+                            </div>
+                        </template>
+                        {% endif %}
+                        <div class="fm-chart-body">
+                            {{ chart.html|safe }}
+                        </div>
+                        {% if chart.footnote %}
+                        <p class="fm-chart-footnote"><i class="bi bi-info-circle" aria-hidden="true"></i>{{ chart.footnote }}</p>
+                        {% endif %}
+                    </section>
                 </div>
-                <div class="col-12 col-xxl-6">
-                    <div class="card fm-card p-2 p-md-3 h-100">
-                        {{ charts.preference|safe }}
-                    </div>
-                </div>
+                {% endfor %}
             </div>
         </div>
         {% endfor %}
     </div>
     {% else %}
     <div class="alert alert-warning text-center" role="alert">
-        No threshold summary charts available to display.
+        No performance charts available to display.
     </div>
     {% endif %}
 </section>
