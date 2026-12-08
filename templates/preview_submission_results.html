@@ -102,7 +102,7 @@
                     <a href="#" target="_blank"  class="review-link fm-icon-btn" title="Review" analysis-id="{{analysis.analysisId}}" data-bs-toggle="tooltip">
                         <i class="bi bi-search"></i>
                     </a>
-                    <a href="#" class='download-link fm-icon-btn' id="{{analysis.analysisId}}" title="Import model + scenario" data-bs-toggle="tooltip">
+                    <a href="#" class='download-link fm-icon-btn' analysis-id="{{analysis.analysisId}}" title="Import model + scenario" data-bs-toggle="tooltip">
                         <i class="bi bi-download"></i>
                     </a>
                     <a href="#" class="import-scenario-link fm-icon-btn" title="Import scenario" analysis-id="{{analysis.analysisId}}" data-bs-toggle="tooltip">
@@ -137,10 +137,74 @@
     </div>
   </div>
 </div>
+
+<!-- Import Modal: choose the use case to add a model or scenario to -->
+<div class="modal fade" id="importModal" tabindex="-1" aria-labelledby="importModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <form class="modal-content" id="importForm" novalidate>
+      <div class="modal-header">
+        <h5 class="modal-title d-flex align-items-center gap-2" id="importModalLabel">
+          <span class="fm-modal-icon" aria-hidden="true"><i class="bi bi-box-arrow-in-down"></i></span>
+          <span data-import-title>Import model</span>
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body fm-modal-body">
+        <div class="fm-import-summary">
+          <div class="fm-import-summary-head">
+            <span class="fm-chip fm-chip-data" data-import-analysis></span>
+            <span class="fm-import-estimator" data-import-estimator></span>
+          </div>
+          <p class="fm-import-cohorts">
+            <span data-import-target></span>
+            <i class="bi bi-arrow-right" aria-label="to"></i>
+            <span data-import-outcome></span>
+          </p>
+          <p class="fm-import-tar">Time at risk: <span data-import-tar></span> days</p>
+        </div>
+
+        <fieldset class="fm-choice-fieldset">
+          <legend class="form-label fw-semibold">Add to use case</legend>
+          <div class="fm-choice-list" id="importUseCaseList">
+            {% for uc in use_cases %}
+            <label class="fm-choice">
+              <input class="form-check-input" type="radio" name="use_case_id" value="{{ uc.id }}" data-code="{{ uc.use_case_owner }}">
+              <span class="fm-choice-code" title="{{ uc.use_case_owner }}">{{ uc.use_case_owner }}</span>
+              <span class="fm-choice-label">{{ uc.label|default:"" }}</span>
+              {% if uc.id|stringformat:"s" == suggested_use_case_id %}<span class="fm-choice-badge">Matches study</span>{% endif %}
+            </label>
+            {% endfor %}
+            <label class="fm-choice fm-choice-new">
+              <input class="form-check-input" type="radio" name="use_case_id" value="new">
+              <span class="fm-choice-code"><i class="bi bi-plus-lg" aria-hidden="true"></i></span>
+              <span class="fm-choice-label">New use case&hellip;</span>
+            </label>
+          </div>
+          <p class="fm-choice-error" id="importChoiceError" hidden>
+            <i class="bi bi-exclamation-circle" aria-hidden="true"></i>Choose a use case to add it to.
+          </p>
+        </fieldset>
+
+        <div class="fm-new-use-case" id="importNewUseCase" hidden>
+          {% include "middleware_partials/_use_case_fields.html" with prefix="import-uc" %}
+        </div>
+
+        <p class="fm-modal-note"><i class="bi bi-info-circle" aria-hidden="true"></i><span data-import-note></span></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="fm-btn fm-btn-neutral" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="fm-btn fm-btn-primary" id="importSubmitBtn">
+          <i class="bi bi-box-arrow-in-down" aria-hidden="true"></i><span data-import-button>Import</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
 {% endblock%}
 
 
 {% block script %}
+<script src="{% static 'js/use-cases.js' %}"></script>
 <script>
 $(document).ready(function() {
     document.querySelectorAll('.fm-icon-btn[data-bs-toggle="tooltip"]').forEach(el => new bootstrap.Tooltip(el));
@@ -157,102 +221,241 @@ $(document).ready(function() {
         setTimeout(() => $('#' + alertId).alert('close'), timeout);
     }
 
-    $('.import-scenario-link').on('click', function(e) { 
+    // === Import a model or scenario into a use case chosen in the import dialog ===
+    const importModalEl = document.getElementById('importModal');
+    const importModal = new bootstrap.Modal(importModalEl);
+    const importForm = document.getElementById('importForm');
+    const choiceList = document.getElementById('importUseCaseList');
+    const choiceError = document.getElementById('importChoiceError');
+    const newUseCase = document.getElementById('importNewUseCase');
+    const newUseCaseFields = newUseCase.querySelector('[data-use-case-fields]');
+    const importSubmit = document.getElementById('importSubmitBtn');
+    const importSubmitHtml = importSubmit.innerHTML;
+    const suggestedUseCaseId = "{{ suggested_use_case_id }}";
+    const useCaseUrl = "{% url 'use-case-models' '__code__' %}";
+    let lastUseCaseId = null;   // keep the previous choice for the next import on this page
+    let pendingImport = null;   // {kind, $link, analysisId}
+
+    const IMPORT_TEXT = {
+        model: {
+            title: 'Import model and scenario',
+            button: 'Import model',
+            note: 'The trained model and its scenario will be listed under this use case in the Model Registry.',
+            icon: 'bi-download'
+        },
+        scenario: {
+            title: 'Import scenario',
+            button: 'Import scenario',
+            note: 'Adds the scenario (target, outcome and time at risk) to this use case, without the trained model.',
+            icon: 'bi-diagram-3-fill'
+        }
+    };
+
+    function selectedUseCase() {
+        return importForm.querySelector('input[name="use_case_id"]:checked');
+    }
+
+    function syncNewUseCase(focus) {
+        const choice = selectedUseCase();
+        const isNew = !!choice && choice.value === 'new';
+        newUseCase.hidden = !isNew;
+        choiceError.hidden = true;
+        if (isNew && focus) {
+            newUseCase.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            newUseCaseFields.querySelector('[name="use_case_owner"]').focus({ preventScroll: true });
+        }
+    }
+    choiceList.addEventListener('change', function () { syncNewUseCase(true); });
+
+    function setImportBusy(busy, label) {
+        importSubmit.disabled = busy;
+        importSubmit.innerHTML = busy
+            ? '<span class="spinner-border" aria-hidden="true"></span>' + label
+            : importSubmitHtml;
+        if (!busy) importSubmit.querySelector('[data-import-button]').textContent = IMPORT_TEXT[pendingImport ? pendingImport.kind : 'model'].button;
+    }
+
+    // Add a just-created use case to the list, selected
+    function addUseCaseChoice(useCase) {
+        const label = document.createElement('label');
+        label.className = 'fm-choice';
+        const input = document.createElement('input');
+        input.className = 'form-check-input';
+        input.type = 'radio';
+        input.name = 'use_case_id';
+        input.value = useCase.id;
+        input.dataset.code = useCase.use_case_owner;
+        const code = document.createElement('span');
+        code.className = 'fm-choice-code';
+        code.title = useCase.use_case_owner;
+        code.textContent = useCase.use_case_owner;
+        const text = document.createElement('span');
+        text.className = 'fm-choice-label';
+        text.textContent = useCase.label || '';
+        label.append(input, code, text);
+        choiceList.insertBefore(label, choiceList.querySelector('.fm-choice-new'));
+        input.checked = true;
+        FedMORE.useCases.reset(newUseCaseFields);
+        syncNewUseCase(false);
+        return input;
+    }
+
+    function openImportDialog(kind, $link) {
+        const tooltip = bootstrap.Tooltip.getInstance($link[0]);
+        if (tooltip) tooltip.hide();
+        if ($link.data('loading')) return;
+        const cells = $link.closest('tr').find('td');
+        pendingImport = { kind: kind, $link: $link, analysisId: $link.attr('analysis-id') };
+
+        const text = IMPORT_TEXT[kind];
+        importModalEl.querySelector('[data-import-title]').textContent = text.title;
+        importModalEl.querySelector('[data-import-note]').textContent = text.note;
+        importSubmit.querySelector('[data-import-button]').textContent = text.button;
+        importModalEl.querySelector('[data-import-analysis]').textContent = pendingImport.analysisId;
+        importModalEl.querySelector('[data-import-estimator]').textContent = cells.eq(2).text().trim();
+        importModalEl.querySelector('[data-import-target]').textContent = cells.eq(3).text().trim();
+        importModalEl.querySelector('[data-import-outcome]').textContent = cells.eq(4).text().trim();
+        importModalEl.querySelector('[data-import-tar]').textContent = cells.eq(5).text().trim();
+
+        // Preselect the previous choice, else the use case that matches the study title
+        importForm.querySelectorAll('input[name="use_case_id"]').forEach(function (radio) { radio.checked = false; });
+        const preselect = lastUseCaseId || suggestedUseCaseId;
+        const radio = preselect && importForm.querySelector('input[name="use_case_id"][value="' + preselect + '"]');
+        if (radio) radio.checked = true;
+        FedMORE.useCases.reset(newUseCaseFields);
+        syncNewUseCase(false);
+        importModal.show();
+    }
+
+    importModalEl.addEventListener('shown.bs.modal', function () {
+        const choice = selectedUseCase();
+        if (choice) {
+            choice.closest('.fm-choice').scrollIntoView({ block: 'nearest' });
+            choice.focus();
+        }
+    });
+
+    $('.download-link').on('click', function (e) {
         e.preventDefault();
-        const $link = $(this);
-        const analysisId = $(this).attr('id');
-        const $icon = $(this).find('i');
+        openImportDialog('model', $(this));
+    });
+    $('.import-scenario-link').on('click', function (e) {
+        e.preventDefault();
+        openImportDialog('scenario', $(this));
+    });
 
-        // Prevent multiple clicks while processing
-        if ($link.data('loading')) return; // already in progress
-        $link.data('loading', true);
-
-        // Show spinner while processing
-        $icon.removeClass().addClass('bi bi-arrow-clockwise spinning text-warning'); // add CSS spinning class
-
-        const target_cohort_name = $link.closest('tr').find('td').eq(3).text().trim(); 
-        const outcome_cohort_name = $link.closest('tr').find('td').eq(4).text().trim();
-        const tart= $link.closest('tr').find('td').eq(5).text().trim();
-        console.log(`"${target_cohort_name}" and outcome cohort "${outcome_cohort_name}"`);
-        $.ajax({
-          url: "{% url 'prediction_middleware:import-submission-scenario' 'datasource' 'submission_id' 'result_id' %}" 
-                .replace('datasource', '{{ datasource }}') 
-                .replace('submission_id', '{{ submission_id }}') 
-                .replace('result_id', analysisId) 
-                + '?study_title=' + encodeURIComponent('{{ study_title }}') 
-                + '&target_cohort_name=' + encodeURIComponent(target_cohort_name) 
-                + '&outcome_cohort_name=' + encodeURIComponent(outcome_cohort_name) 
-                + '&tar=' + encodeURIComponent(tart), 
-          method: 'GET', 
-          success: function(response){
-              if(response.status === 'created') {
-                  $icon.removeClass().addClass('bi bi-check-circle fm-text-done');
-              } else if (response.status === 'exists') { 
-                  showMessage('info', response.message); 
-                  $icon.removeClass().addClass('bi bi-check-circle fm-text-done'); 
-              } else {
-                  showMessage('danger', response.message);
-                  $icon.removeClass().addClass('bi bi-x-circle text-danger');
-                  setTimeout(() => {
-                      $icon.removeClass().addClass('bi bi-diagram-3-fill text-primary');
-                      $link.data('loading', false); // allow clicks again
-                  }, 3000);
-              }
-          },
-          error: function(xhr, status, error){
-              showMessage('danger', `Scenario importing failed for ${analysisId}: ${error}`);
-              $icon.removeClass().addClass('bi bi-x-circle text-danger');
-              setTimeout(() => {
-                  $icon.removeClass().addClass('bi bi-diagram-3-fill text-primary');
-                  $link.data('loading', false); // allow clicks again
-              }, 3000);
-          }
+    importForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (!pendingImport || importSubmit.disabled) return;
+        const choice = selectedUseCase();
+        if (!choice) {
+            choiceError.hidden = false;
+            return;
+        }
+        let useCase;
+        if (choice.value === 'new') {
+            setImportBusy(true, 'Creating use case…');
+            useCase = FedMORE.useCases.create(newUseCaseFields, {
+                url: "{% url 'prediction_middleware:create-use-case' %}",
+                csrfToken: "{{ csrf_token }}"
+            }).then(function (created) {
+                addUseCaseChoice(created);
+                return { id: created.id, code: created.use_case_owner };
+            });
+        } else {
+            useCase = Promise.resolve({ id: choice.value, code: choice.dataset.code });
+        }
+        useCase.then(function (chosen) {
+            lastUseCaseId = chosen.id;
+            const job = pendingImport;
+            pendingImport = null;
+            setImportBusy(false);
+            importModal.hide();
+            runImport(job, chosen);
+        }).catch(function () {
+            setImportBusy(false);
         });
     });
 
-    $('.download-link').on('click', function(e) {
-        e.preventDefault();
-        const $link = $(this);
-        const analysisId = $(this).attr('id');
-        const $icon = $(this).find('i');
+    function escapeHtml(value) {
+        const div = document.createElement('div');
+        div.textContent = value;
+        return div.innerHTML;
+    }
 
-        // Prevent multiple clicks while processing
-        if ($link.data('loading')) return; // already in progress
+    function useCaseLink(code) {
+        return '<a href="' + useCaseUrl.replace('__code__', encodeURIComponent(code)) + '">' + escapeHtml(code) + '</a>';
+    }
+
+    function runImport(job, useCase) {
+        const $link = job.$link;
+        const $icon = $link.find('i');
+        const idleIcon = 'bi ' + IMPORT_TEXT[job.kind].icon;
         $link.data('loading', true);
+        $icon.removeClass().addClass('bi bi-arrow-clockwise spinning text-warning');
 
-        // Show spinner while processing
-        $icon.removeClass().addClass('bi bi-arrow-clockwise spinning text-warning'); // add CSS spinning class
+        function fail(message) {
+            showMessage('danger', message);
+            $icon.removeClass().addClass('bi bi-x-circle text-danger');
+            setTimeout(() => {
+                $icon.removeClass().addClass(idleIcon);
+                $link.data('loading', false); // allow clicks again
+            }, 3000);
+        }
 
-        $.ajax({
-          url: "{% url 'prediction_middleware:import-submission-result' 'datasource' 'submission_id' 'result_id' %}"
-              .replace('datasource', '{{ datasource }}')
-              .replace('submission_id', '{{ submission_id }}')
-              .replace('result_id', analysisId)
-              + '?study_title=' + encodeURIComponent('{{ study_title }}'),
-          method: 'GET',
-          success: function(response) {
-              if(response.status === 'ok') {
-                  $icon.removeClass().addClass('bi bi-check-circle fm-text-done');
-              } else {
-                  showMessage('danger', response.message);
-                  $icon.removeClass().addClass('bi bi-x-circle text-danger');
-                  setTimeout(() => {
-                      $icon.removeClass().addClass('bi bi-download text-primary');
-                      $link.data('loading', false); // allow clicks again
-                  }, 3000);
-              }
-          },
-          error: function(xhr, status, error) {
-              showMessage('danger', `Download failed for ${analysisId}: ${error}`);
-              $icon.removeClass().addClass('bi bi-x-circle text-danger');
-              setTimeout(() => {
-                  $icon.removeClass().addClass('bi bi-download text-primary');
-                  $link.data('loading', false); // allow clicks again
-              }, 3000);
-          },
-        }); 
-    });
+        function done(message) {
+            showMessage('fm-done', message, 8000);
+            $icon.removeClass().addClass('bi bi-check-circle fm-text-done');
+            $link.data('loading', false); // allow importing again, e.g. into another use case
+        }
 
+        const params = '?study_title=' + encodeURIComponent('{{ study_title }}')
+            + '&use_case_id=' + encodeURIComponent(useCase.id);
+
+        if (job.kind === 'model') {
+            $.ajax({
+                url: "{% url 'prediction_middleware:import-submission-result' 'datasource' 'submission_id' 'result_id' %}"
+                    .replace('datasource', '{{ datasource }}')
+                    .replace('submission_id', '{{ submission_id }}')
+                    .replace('result_id', job.analysisId) + params,
+                method: 'GET',
+                success: function (response) {
+                    if (response.status === 'ok') {
+                        done(`${escapeHtml(job.analysisId)} imported into ${useCaseLink(useCase.code)}.`);
+                    } else {
+                        fail(response.message || `Import failed for ${escapeHtml(job.analysisId)}.`);
+                    }
+                },
+                error: function (xhr, status, error) {
+                    fail((xhr.responseJSON && xhr.responseJSON.message) || `Import failed for ${escapeHtml(job.analysisId)}: ${error}`);
+                }
+            });
+        } else {
+            const cells = $link.closest('tr').find('td');
+            $.ajax({
+                url: "{% url 'prediction_middleware:import-submission-scenario' 'datasource' 'submission_id' 'result_id' %}"
+                    .replace('datasource', '{{ datasource }}')
+                    .replace('submission_id', '{{ submission_id }}')
+                    .replace('result_id', job.analysisId) + params
+                    + '&target_cohort_name=' + encodeURIComponent(cells.eq(3).text().trim())
+                    + '&outcome_cohort_name=' + encodeURIComponent(cells.eq(4).text().trim())
+                    + '&tar=' + encodeURIComponent(cells.eq(5).text().trim()),
+                method: 'GET',
+                success: function (response) {
+                    if (response.status === 'created') {
+                        done(`Scenario of ${escapeHtml(job.analysisId)} added to ${useCaseLink(useCase.code)}.`);
+                    } else if (response.status === 'exists') {
+                        done(`This scenario already existed; it is now also listed under ${useCaseLink(useCase.code)}.`);
+                    } else {
+                        fail(response.message || `Scenario import failed for ${escapeHtml(job.analysisId)}.`);
+                    }
+                },
+                error: function (xhr, status, error) {
+                    fail((xhr.responseJSON && xhr.responseJSON.message) || `Scenario import failed for ${escapeHtml(job.analysisId)}: ${error}`);
+                }
+            });
+        }
+    }
 
     $('.review-link').on('click', function(e) {
         e.preventDefault();

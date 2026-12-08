@@ -376,7 +376,7 @@ def _normalized_risk_position(score, optimal_threshold):
     return (score_value - threshold_value) / scale # -1 → 0
 
 def get_color_codes_per_use_case_owner(use_case_owner, risk_class):
-    # Define color codes for each UseCaseOwner
+    # Risk colour codes per use case (others fall back to the default blue)
     color_mapping = {
         "AUTH": {
             "very low risk": "#10b981",
@@ -447,27 +447,23 @@ def copy_tmp_file_to_media(file_path, submission_id, submission_analysis_id, fil
 
 ### Use in save_plp_model_from_tmp from clients.py ###
 def get_use_case_name_from_study_title(study_title):
+    """
+    Code of the use case whose code starts the study title, or None.
+    AUTH-V1, AUTH V1, AUTH_V1 and AUTH2 all match AUTH; AUTHV1 does not.
+    Checks every use case in the database, including ones created in the Model Registry.
+    """
     if not study_title:
         return None
-
-    # Normalize: remove leading/trailing spaces, uppercase everything
     clean = study_title.strip().upper()
-
-    # Extract only the first alphanumeric word prefix
-    # AUTH-V1 → AUTH
-    # AUTH V1 → AUTH
-    # AUTH_V1 → AUTH
-    # EUROSPINE-TEST → EUROSPINE
-    match = re.match(r"([A-Z]+)", clean)
-    if not match:
-        return None
-
-    prefix = match.group(1)
-
-    # Validate against available UseCaseOwner choices
-    valid_owners = {choice: choice for choice, _ in UseCase.UseCaseOwner.choices}
-
-    return valid_owners.get(prefix, None)
+    codes = UseCase.objects.values_list("use_case_owner", flat=True)
+    # Longest first, so a code that extends another one wins
+    for code in sorted(codes, key=len, reverse=True):
+        code_upper = code.upper()
+        if clean.startswith(code_upper):
+            rest = clean[len(code_upper):]
+            if not rest or not rest[0].isalpha():
+                return code
+    return None
 
 
 ### Use in save_model_results_evaluation from tasks.py ###

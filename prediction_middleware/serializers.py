@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from django.urls import reverse
 import os
-from .models import PLPModel, UseCase, Scenario
+from .models import PLPModel, UseCase, Scenario, use_case_code_validator
 
 
 class PLPModelSerializer(serializers.ModelSerializer):
@@ -104,6 +104,30 @@ class UseCaseSerializer(serializers.ModelSerializer):
     def get_defined_scenarios(self, obj):
         return obj.scenarios.count()
     
+
+class UseCaseCreateSerializer(serializers.ModelSerializer):
+    """New use case from the Model Registry: code, name (label) and description."""
+    use_case_owner = serializers.CharField(max_length=50, trim_whitespace=True)
+    label = serializers.CharField(max_length=128, trim_whitespace=True)
+    description = serializers.CharField(max_length=512, required=False, allow_blank=True, trim_whitespace=True)
+
+    class Meta:
+        model = UseCase
+        fields = ["id", "use_case_owner", "label", "description"]
+        read_only_fields = ["id"]
+
+    def validate_use_case_owner(self, value):
+        code = value.upper()
+        use_case_code_validator(code)
+        if UseCase.objects.filter(use_case_owner__iexact=code).exists():
+            raise serializers.ValidationError(f"A use case with the code {code} already exists.")
+        return code
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data["url"] = reverse("use-case-models", args=[instance.use_case_owner])
+        return data
+
 
 class ScenarioTreeSerializer(serializers.ModelSerializer):
     sub_scenarios = serializers.SerializerMethodField()

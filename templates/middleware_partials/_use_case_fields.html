@@ -1,0 +1,29 @@
+{% comment %}
+  Fields for a new use case. Include with a unique prefix per page:
+  {% include "middleware_partials/_use_case_fields.html" with prefix="new-uc" %}
+  Server errors are shown in each field's .invalid-feedback (see static/js/use-cases.js).
+{% endcomment %}
+<div class="row g-3 fm-use-case-fields" data-use-case-fields>
+  <div class="col-sm-4">
+    <label for="{{ prefix }}-code" class="form-label fw-semibold">Code</label>
+    <input type="text" class="form-control rounded-3 fm-input-code" id="{{ prefix }}-code" name="use_case_owner"
+           maxlength="50" autocomplete="off" spellcheck="false" placeholder="CASE-01"
+           aria-describedby="{{ prefix }}-code-help">
+    <div class="invalid-feedback" data-error-for="use_case_owner"></div>
+    <div class="form-text" id="{{ prefix }}-code-help">Short ID used in links: letters, digits, - or _.</div>
+  </div>
+  <div class="col-sm-8">
+    <label for="{{ prefix }}-label" class="form-label fw-semibold">Name</label>
+    <input type="text" class="form-control rounded-3" id="{{ prefix }}-label" name="label" maxlength="128"
+           placeholder="Name of the use case">
+    <div class="invalid-feedback" data-error-for="label"></div>
+  </div>
+  <div class="col-12">
+    <label for="{{ prefix }}-description" class="form-label fw-semibold">
+      Description <span class="fm-optional">optional</span>
+    </label>
+    <textarea class="form-control rounded-3" id="{{ prefix }}-description" name="description" rows="3"
+              maxlength="512" placeholder="What the models of this use case are designed to estimate."></textarea>
+    <div class="invalid-feedback" data-error-for="description"></div>
+  </div>
+</div>

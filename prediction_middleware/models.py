@@ -1,6 +1,7 @@
 from django.db import models
 import uuid
 from django.core.exceptions import ValidationError
+from django.core.validators import RegexValidator
 
 
 class Organization(models.Model):
@@ -89,24 +90,20 @@ class PLPModel(models.Model):
         return f'{self.target_cohort} and {self.outcome_cohort} for TAR: {self.tar}'
     
     
+# Use case codes appear in URLs (/models/<code>/), so keep them short and URL-safe
+use_case_code_validator = RegexValidator(
+    r"^[A-Z0-9][A-Z0-9_-]*$",
+    "Use capital letters, digits, '-' or '_', starting with a letter or digit (no spaces).",
+)
+
+
 class UseCase(models.Model):
-
-    class UseCaseOwner(models.TextChoices):
-        AUTH = 'AUTH', 'AUTH'
-        ISICO = 'ISICO', 'ISICO'
-        EMC = 'EMC', 'EMC'
-        RAD = 'RAD', 'RAD'
-        EUROSPINE = 'EUROSPINE', 'EUROSPINE'
-        UNIVPM = 'UNIVPM', 'UNIVPM'
-        OGSA = 'OGSA', 'OGSA'
-        UMIL = 'UMIL', 'UMIL'
-        URI = 'URI', 'URI'
-
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     use_case_owner = models.CharField(
         max_length=50,
-        choices=UseCaseOwner.choices,
-        unique=True
+        unique=True,
+        validators=[use_case_code_validator],
+        help_text="Short code that identifies the use case, e.g. RAD.",
     )
     description = models.TextField(max_length=512, blank=True, null=True)
     label = models.CharField(max_length=128, blank=True, null=True)

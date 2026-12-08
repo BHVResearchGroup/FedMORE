@@ -1587,6 +1587,229 @@ a.fm-chip-data:hover {
   padding: .85rem 1.5rem;
 }
 
+/* Short intro paragraph at the top of a dialog */
+.fm-modal-intro {
+  margin: 0 0 1.1rem;
+  font-size: .9rem;
+  line-height: 1.55;
+  color: var(--fm-text-soft);
+}
+
+/* ---------- Use cases: create & choose ---------- */
+/* Page header with an action button on the right (wraps below on small screens) */
+.fm-page-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+}
+.fm-page-header-row > .fm-page-heading {
+  flex: 1 1 32rem;
+}
+.fm-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  padding-top: .35rem;
+}
+@media (max-width: 575.98px) {
+  .fm-page-actions {
+    padding-top: 0;
+    padding-left: calc(40px + 1rem);
+  }
+}
+/* A use case card that was just created */
+.fm-use-case-col {
+  scroll-margin-top: 6rem;
+}
+.fm-use-case-col.is-new > .card {
+  animation: fm-new-card 2.4s ease-out 1;
+}
+@keyframes fm-new-card {
+  0%, 35% { box-shadow: 0 0 0 3px rgba(var(--fm-purple-rgb), .45), var(--bs-box-shadow-sm); }
+  100% { box-shadow: 0 0 0 3px rgba(var(--fm-purple-rgb), 0), var(--bs-box-shadow-sm); }
+}
+.fm-optional {
+  margin-left: .25rem;
+  font-size: .75rem;
+  font-weight: 500;
+  color: var(--fm-muted);
+}
+.fm-input-code {
+  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+/* The error message replaces the hint below a field */
+.fm-use-case-fields .is-invalid ~ .form-text {
+  display: none;
+}
+.fm-input-code::placeholder {
+  text-transform: none;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+/* Import dialog: what is being imported */
+.fm-import-summary {
+  margin-bottom: 1.25rem;
+  padding: .85rem 1rem;
+  border: 1px solid var(--fm-border);
+  border-radius: var(--fm-radius-sm);
+  background: #fff;
+}
+.fm-import-summary-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem .75rem;
+  margin-bottom: .55rem;
+}
+.fm-import-estimator {
+  font-size: .85rem;
+  font-weight: 600;
+  color: var(--fm-text-soft);
+}
+.fm-import-cohorts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem .5rem;
+  margin: 0 0 .25rem;
+  font-weight: 600;
+  color: var(--fm-navy);
+}
+.fm-import-cohorts > i {
+  color: var(--fm-purple);
+}
+.fm-import-tar {
+  margin: 0;
+  font-size: .82rem;
+  color: var(--fm-muted);
+}
+
+/* Radio list of use cases */
+.fm-choice-fieldset {
+  min-width: 0;
+}
+.fm-choice-list {
+  display: grid;
+  gap: .4rem;
+  max-height: 19rem;
+  overflow-y: auto;
+  padding: 2px;
+}
+.fm-choice {
+  display: grid;
+  grid-template-columns: auto 7rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .75rem;
+  padding: .6rem .85rem;
+  border: 1px solid var(--fm-border);
+  border-radius: .6rem;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease;
+}
+.fm-choice:hover {
+  border-color: rgba(var(--fm-purple-rgb), .4);
+}
+.fm-choice:has(input:checked) {
+  border-color: var(--fm-purple);
+  background: rgba(var(--fm-purple-rgb), .05);
+  box-shadow: 0 0 0 1px var(--fm-purple);
+}
+.fm-choice .form-check-input {
+  margin: 0;
+}
+.fm-choice-code {
+  justify-self: start;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: .15rem .5rem;
+  border-radius: .4rem;
+  background: rgba(var(--fm-navy-rgb), .06);
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: .02em;
+  color: var(--fm-navy);
+  white-space: nowrap;
+}
+.fm-choice-label {
+  font-size: .875rem;
+  line-height: 1.4;
+  color: var(--fm-text-soft);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.fm-choice-badge {
+  padding: .15rem .55rem;
+  border-radius: 999px;
+  background: rgba(var(--fm-sky-rgb), .18);
+  font-size: .72rem;
+  font-weight: 600;
+  color: var(--fm-navy);
+  white-space: nowrap;
+}
+.fm-choice-new .fm-choice-code {
+  background: rgba(var(--fm-purple-rgb), .1);
+  color: var(--fm-purple);
+}
+.fm-choice-new .fm-choice-label {
+  font-weight: 600;
+  color: var(--fm-purple);
+}
+.fm-choice-error {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  margin: .5rem 0 0;
+  font-size: .85rem;
+  font-weight: 500;
+  color: var(--fm-purple);
+}
+.fm-new-use-case {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px dashed rgba(var(--fm-purple-rgb), .35);
+  border-radius: var(--fm-radius-sm);
+  background: #fff;
+}
+@media (max-width: 575.98px) {
+  .fm-choice {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: .35rem .65rem;
+  }
+  .fm-choice .form-check-input {
+    grid-row: span 2;
+  }
+  .fm-choice-code {
+    max-width: 100%;
+  }
+  .fm-choice-label {
+    grid-column: 2;
+  }
+  .fm-choice-badge {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
+/* On-brand confirmation alert (used instead of Bootstrap's green success) */
+.alert-fm-done {
+  border: 1px solid rgba(var(--fm-purple-rgb), .22);
+  background: rgba(var(--fm-purple-rgb), .06);
+  color: var(--fm-navy);
+}
+.alert-fm-done a {
+  font-weight: 700;
+  color: var(--fm-purple);
+}
+
 /* ---------- Forms ---------- */
 .form-control,
 .form-select {

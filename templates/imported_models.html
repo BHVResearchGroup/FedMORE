@@ -40,15 +40,24 @@
 {% block content %}
 <header class="fm-page-header">
   <div class="container-fluid fm-container fm-page-header-inner">
-    <div class="fm-page-heading">
-      <span class="fm-page-icon" aria-hidden="true"><i class="bi bi-diagram-3"></i></span>
-      <div class="fm-page-heading-text">
-        <h1 class="fm-page-title">Model Registry</h1>
-        <p class="fm-page-lead">
-            Explore the available use cases and the prediction models imported from the Arachne Central platform.
-            You can inspect each model in detail, including performance metrics, evaluation summaries, and additional analytics.
-        </p>
+    <div class="fm-page-header-row">
+      <div class="fm-page-heading">
+        <span class="fm-page-icon" aria-hidden="true"><i class="bi bi-diagram-3"></i></span>
+        <div class="fm-page-heading-text">
+          <h1 class="fm-page-title">Model Registry</h1>
+          <p class="fm-page-lead">
+              Explore the available use cases and the prediction models imported from the Arachne Central platform.
+              You can inspect each model in detail, including performance metrics, evaluation summaries, and additional analytics.
+          </p>
+        </div>
       </div>
+      {% if user.is_authenticated %}
+      <div class="fm-page-actions">
+        <button type="button" class="fm-btn fm-btn-primary" data-bs-toggle="modal" data-bs-target="#newUseCaseModal">
+          <i class="bi bi-plus-lg" aria-hidden="true"></i>New use case
+        </button>
+      </div>
+      {% endif %}
     </div>
   </div>
 </header>
@@ -57,7 +66,7 @@
   <!-- Row for Cards -->
   <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 fm-grid-wide g-4 mb-3">
     {% for use_case in use_cases %}
-    <div class="col d-flex">
+    <div class="col d-flex fm-use-case-col" id="use-case-{{ use_case.use_case_owner }}">
       <div class="card fm-card fm-card-hover flex-fill h-100">
         <div class="card-header fm-card-header">
           <span class="fm-icon-chip fm-icon-chip-sm" aria-hidden="true"><i class="bi bi-folder2-open"></i></span>
@@ -113,7 +122,79 @@
     {% endfor %}
   </div>
 </div>
+
+{% if user.is_authenticated %}
+<!-- New Use Case Modal -->
+<div class="modal fade" id="newUseCaseModal" tabindex="-1" aria-labelledby="newUseCaseModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <form class="modal-content" id="newUseCaseForm" novalidate>
+      <div class="modal-header">
+        <h5 class="modal-title d-flex align-items-center gap-2" id="newUseCaseModalLabel">
+          <span class="fm-modal-icon" aria-hidden="true"><i class="bi bi-folder-plus"></i></span>New use case
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body fm-modal-body">
+        <p class="fm-modal-intro">
+          A use case groups the models and scenarios for one clinical question. Once it exists, you can add
+          models to it when you import them from Network Studies.
+        </p>
+        {% include "middleware_partials/_use_case_fields.html" with prefix="new-uc" %}
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="fm-btn fm-btn-neutral" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="fm-btn fm-btn-primary" id="createUseCaseBtn">
+          <i class="bi bi-plus-lg" aria-hidden="true"></i>Create use case
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
 {% endblock %}
 
 {% block script %}
+<script src="{% static 'js/use-cases.js' %}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var form = document.getElementById('newUseCaseForm');
+  if (form) {
+    var modalEl = document.getElementById('newUseCaseModal');
+    var fields = form.querySelector('[data-use-case-fields]');
+    var submit = document.getElementById('createUseCaseBtn');
+    var submitHtml = submit.innerHTML;
+
+    modalEl.addEventListener('shown.bs.modal', function () {
+      form.querySelector('[name="use_case_owner"]').focus();
+    });
+    modalEl.addEventListener('hidden.bs.modal', function () {
+      FedMORE.useCases.reset(fields);
+    });
+
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      if (submit.disabled) return;
+      submit.disabled = true;
+      submit.innerHTML = '<span class="spinner-border" aria-hidden="true"></span>Creating…';
+      FedMORE.useCases.create(fields, {
+        url: "{% url 'prediction_middleware:create-use-case' %}",
+        csrfToken: "{{ csrf_token }}"
+      }).then(function (useCase) {
+        // Reload with the new card in view (highlighted below)
+        history.replaceState(null, '', '#use-case-' + useCase.use_case_owner);
+        window.location.reload();
+      }).catch(function () {
+        submit.disabled = false;
+        submit.innerHTML = submitHtml;
+      });
+    });
+  }
+
+  // Highlight the use case that was just created
+  if (window.location.hash.indexOf('#use-case-') === 0) {
+    var card = document.getElementById(window.location.hash.slice(1));
+    if (card) card.classList.add('is-new');
+  }
+});
+</script>
 {% endblock %}

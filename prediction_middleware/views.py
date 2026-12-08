@@ -1,13 +1,23 @@
 from django.shortcuts import render
 from django.contrib.auth.decorators import login_required
-from django.db.models import Case, When, IntegerField
+from django.db.models import Case, When, IntegerField, F
 from .api import get_user_arachne_client
-from .helpers import read_model_evaluation_csv_file, restructure_evaluation_statistics, prepare_performance_charts, prepare_key_predictors
+from .helpers import get_use_case_name_from_study_title, read_model_evaluation_csv_file, restructure_evaluation_statistics, prepare_performance_charts, prepare_key_predictors
 from .models import PLPModel, UseCase
+from .default_use_cases import DEFAULT_USE_CASES
 from .serializers import UseCaseSerializer, UseCaseDetailSerializer
 # Bias & Fairness assessment is disconnected for now; uncomment to re-enable.
 # from .clients import bias_client_instance
 from FedMORE.settings import CERTH_API_USER, CERTH_API_PASS
+
+def ordered_use_cases():
+    """Built-in use cases in their defined order, then the ones created in the UI by code."""
+    use_case_order = list(DEFAULT_USE_CASES)
+    when_clauses = [When(use_case_owner=owner, then=pos) for pos, owner in enumerate(use_case_order)]
+    return UseCase.objects.annotate(
+        order=Case(*when_clauses, output_field=IntegerField())
+    ).order_by(F('order').asc(nulls_last=True), 'use_case_owner')
+
 
 @login_required
 def preview_submission_results(request, analysis_id, datasource, submission_id):
@@ -16,12 +26,22 @@ def preview_submission_results(request, analysis_id, datasource, submission_id):
     client = get_user_arachne_client(request)
     analysis_list = client.preview_temp_submission(datasource=datasource, submission_id=submission_id)
 
+    # Use cases to import into: the one whose code starts the study title goes first, preselected
+    use_cases = list(ordered_use_cases())
+    suggested_code = get_use_case_name_from_study_title(study_title)
+    suggested = next((uc for uc in use_cases if uc.use_case_owner == suggested_code), None)
+    if suggested:
+        use_cases.remove(suggested)
+        use_cases.insert(0, suggested)
+
     context = {
         "analyses": analysis_list,
         "submission_id": submission_id,
         "datasource": datasource,
         "study_title": study_title,
-        "analysis_title": analysis_title
+        "analysis_title": analysis_title,
+        "use_cases": use_cases,
+        "suggested_use_case_id": str(suggested.id) if suggested else "",
     }
     return render(request, "preview_submission_results.html", context)
 
@@ -68,14 +88,7 @@ def review_analysis(request, submission_id, analysis_id):
 
 
 def imported_models(request):
-    # Preserve the order defined in UseCaseOwner.choices
-    use_case_order = [choice[0] for choice in UseCase.UseCaseOwner.choices]
-    when_clauses = [When(use_case_owner=owner, then=pos) for pos, owner in enumerate(use_case_order)]
-    
-    use_cases = UseCase.objects.all().annotate(
-        order=Case(*when_clauses, output_field=IntegerField())
-    ).order_by('order')
-    
+    use_cases = ordered_use_cases()
     serialized_use_cases = UseCaseSerializer(use_cases, many=True, context={"pdf_report": True})
 
     context = {

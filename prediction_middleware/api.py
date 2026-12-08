@@ -1,4 +1,5 @@
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, authentication_classes, permission_classes
+from rest_framework.authentication import SessionAuthentication
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status, viewsets
@@ -9,6 +10,7 @@ from .helpers import prepare_plp_data_export, save_features_zip, remove_task_fol
 from django.core.cache import cache
 from django.http import FileResponse
 from django.urls import reverse
+from django.core.exceptions import ValidationError as DjangoValidationError
 from .tasks import get_prediction, get_top_covariates, get_modified_prediction
 from .clients import ArachneClient, WebAPIclient_instance
 from celery.result import AsyncResult
@@ -34,6 +36,34 @@ def get_user_arachne_client(request):
         cache.set(cache_key, client, timeout=3600)
 
     return client
+
+
+def resolve_import_use_case(request):
+    """
+    Use case to file an imported model or scenario under, as (use_case, error_response).
+    The import dialog sends use_case_id; without it, fall back to the use case whose code
+    starts the study title (e.g. "RAD-v2" -> RAD), or None when nothing matches.
+    """
+    use_case_id = request.GET.get('use_case_id')
+    if use_case_id:
+        try:
+            return UseCase.objects.get(pk=use_case_id), None
+        except (UseCase.DoesNotExist, DjangoValidationError, ValueError):
+            return None, Response({'status': 'error', 'message': 'The selected use case was not found.'},
+                                  status=status.HTTP_400_BAD_REQUEST)
+    use_case_name = get_use_case_name_from_study_title(request.GET.get('study_title'))
+    use_case = UseCase.objects.filter(use_case_owner=use_case_name).first() if use_case_name else None
+    return use_case, None
+
+
+def use_case_summary(use_case):
+    if not use_case:
+        return None
+    return {
+        'id': str(use_case.id),
+        'use_case_owner': use_case.use_case_owner,
+        'url': reverse('use-case-models', args=[use_case.use_case_owner]),
+    }
 
 
 ### Internal API views ###
@@ -65,8 +95,13 @@ def get_analysis_submissions(request, study_id, analysis_id):
 @permission_classes([IsAuthenticated])
 def import_submission_result(request, datasource, submission_id, result_id):
     study_title = request.GET.get('study_title')
+    use_case, error = resolve_import_use_case(request)
+    if error:
+        return error
     client = get_user_arachne_client(request)
-    external_response = client.save_plp_model_from_tmp(datasource, submission_id, result_id, study_title)
+    external_response = client.save_plp_model_from_tmp(datasource, submission_id, result_id, study_title, use_case)
+    if external_response and external_response.get('status') == 'ok':
+        external_response['use_case'] = use_case_summary(use_case)
     return Response(external_response)
 
 
@@ -93,7 +128,9 @@ def import_submission_scenario(request, datasource, submission_id, result_id):
     tar = request.GET.get('tar')
     start_tar = extract_tar_start_date(tar)
     end_tar = extract_tar_end_date(tar)
-    use_case_name = get_use_case_name_from_study_title(study_title)
+    use_case, error = resolve_import_use_case(request)
+    if error:
+        return error
 
     # Try to create new scenario, if exists get it
     scenario, created = Scenario.objects.get_or_create(
@@ -109,17 +146,33 @@ def import_submission_scenario(request, datasource, submission_id, result_id):
     else:
         message = f"Scenario already exists with target {target_cohort_name}, outcome {outcome_cohort_name}, TAR {tar}."
 
-    if use_case_name:
-        use_case = UseCase.objects.get(use_case_owner=use_case_name)
+    if use_case:
         scenario.use_case.add(use_case)
 
     scenario.save()
 
     external_response = {
-        "status": "created" if created else "exists", 
-        "message": message
+        "status": "created" if created else "exists",
+        "message": message,
+        "use_case": use_case_summary(use_case),
     }
     return Response(external_response)
+
+
+@api_view(['POST'])
+@authentication_classes([SessionAuthentication])
+@permission_classes([IsAuthenticated])
+def create_use_case(request):
+    """
+    Internal: create a use case from the Model Registry or the import dialog.
+    Accepts only a logged-in browser session (with CSRF), not Basic auth, so external
+    API clients cannot create use cases.
+    """
+    serializer = UseCaseCreateSerializer(data=request.data)
+    if not serializer.is_valid():
+        return Response({'errors': serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
+    use_case = serializer.save()
+    return Response(UseCaseCreateSerializer(use_case).data, status=status.HTTP_201_CREATED)
 
 
 @api_view(['GET'])
