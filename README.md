@@ -1,11 +1,6 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="static/images/fedmore-logo-light.png">
-    <img src="static/images/fedmore-logo.png" alt="FedMORE" width="440">
-  </picture>
+  <img src=".github/assets/fedmore-banner.png" alt="FedMORE: Model Orchestration, Review &amp; Execution in Federated Health Data Networks" width="720">
 </p>
-
-<h3 align="center">Model Orchestration, Review &amp; Execution in Federated Health Data Networks</h3>
 
 <p align="center">
   An MLOps framework that takes OHDSI patient-level prediction models from network study results<br>
