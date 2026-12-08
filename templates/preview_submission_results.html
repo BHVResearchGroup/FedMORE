@@ -536,32 +536,44 @@ $(document).ready(function() {
     }
 
 
-    $('.bi-box-arrow-up-right').on('click', function(e) {
-        const $link = $(this);
-        const cohortId = $(this).parents().eq(1).attr('cohort_id');
+    // Cohort definition modal. Every lookup stays inside #cohort_modal: the page has
+    // other modals (the import dialog) with their own .modal-title and spinners.
+    const $cohortModal = $('#cohort_modal');
+    const $cohortTitle = $cohortModal.find('.modal-title');
+    const $cohortSpinner = $cohortModal.find('.spinner-border');
+    const $cohortText = $('#modal_body_text');
+    const $cohortDescription = $('#modal_body_description');
+    let cohortRequest = 0;
+
+    $('.cohort-link .bi-box-arrow-up-right').on('click', function () {
+        const cohortId = $(this).closest('td').attr('cohort_id');
+        const request = ++cohortRequest;
         $.ajax({
           url: "{% url 'prediction_middleware:webapi-cohort-definition' 'cohort_id' %}".replace('cohort_id', cohortId),
           method: 'GET',
           success: function(response) {
-            $('.spinner-border').hide()
-            $('.modal-title').html(response.name)
-            $('#modal_body_text').html(response.cohort_definition)
-            $('#modal_body_description').html(response.description)
+            if (request !== cohortRequest) return;  // a newer cohort was opened meanwhile
+            $cohortSpinner.hide();
+            $cohortTitle.html(response.name);
+            $cohortText.html(response.cohort_definition);
+            $cohortDescription.html(response.description);
           },
           error: function(xhr, status, error) {
+            if (request !== cohortRequest) return;
             console.error(`Cohort retrieval failed for ${cohortId}: ${error}`);
-            $('.spinner-border').hide()
-            $('.modal-title').html('Loading error')
-            $('#modal_body_text').html('<ul class="list-group"><li class="list-group-item list-group-item-danger"> Failed to load cohort definition.</li></ul>')
+            $cohortSpinner.hide();
+            $cohortTitle.text('Loading error');
+            $cohortText.html('<ul class="list-group"><li class="list-group-item list-group-item-danger"> Failed to load cohort definition.</li></ul>');
           }
-        });  
+        });
     });
 
-    document.getElementById('cohort_modal').addEventListener('hidden.bs.modal', function () {
-        $('#modal_body_text').empty();
-        $('#modal_body_description').empty();
-        $('.modal-title').empty();
-        $('.spinner-border').show()
+    $cohortModal[0].addEventListener('hidden.bs.modal', function () {
+        cohortRequest++;  // ignore any reply that arrives after closing
+        $cohortText.empty();
+        $cohortDescription.empty();
+        $cohortTitle.empty();
+        $cohortSpinner.show();
     });
 });
 </script>
