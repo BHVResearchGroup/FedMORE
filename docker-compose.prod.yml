@@ -37,7 +37,7 @@ services:
       dockerfile: Dockerfile
     container_name: ${APP_PREFIX}_web
     restart: always
-    entrypoint: ["/app/entrypoint.prod.sh"]
+    entrypoint: ["/code/entrypoint.prod.sh"]
     command: ["web"]
     env_file:
       - .env
@@ -49,8 +49,8 @@ services:
       - hades
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      - static_volume:/app/staticfiles   # Django will write collectstatic here
-      - media_volume:/app/media        # Django will write uploaded media here
+      - static_volume:/code/staticfiles   # Django will write collectstatic here
+      - media_volume:/code/media        # Django will write uploaded media here
     networks:
       - fedmore_net
       - traefik_net
@@ -64,7 +64,7 @@ services:
     image: ${DOCKER_REGISTRY_TAG}web:${APP_VERSION}-prod
     container_name: ${APP_PREFIX}_celery_worker
     restart: always
-    entrypoint: ["/app/entrypoint.prod.sh"]
+    entrypoint: ["/code/entrypoint.prod.sh"]
     command: ["celery"]
     env_file:
       - .env
@@ -74,8 +74,8 @@ services:
       - hades
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      - static_volume:/app/staticfiles   # Celery will write collectstatic here
-      - media_volume:/app/media        # Celery will write uploaded media here
+      - static_volume:/code/staticfiles   # Celery will write collectstatic here
+      - media_volume:/code/media        # Celery will write uploaded media here
     networks:
       - fedmore_net
 
@@ -106,7 +106,7 @@ services:
       - web
     volumes:
       - static_volume:/code/staticfiles:ro
-      - media_volume:/code/media:ro # sudo docker cp ./media/. ${APP_PREFIX}_web:/app/media, to copy media files to the volume for nginx to serve
+      - media_volume:/code/media:ro # sudo docker cp ./media/. ${APP_PREFIX}_web:/code/media, to copy media files to the volume for nginx to serve
     networks:
       - fedmore_net
       - traefik_net

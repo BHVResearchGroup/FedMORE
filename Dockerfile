@@ -1,8 +1,8 @@
 FROM python:3.11-slim
 ENV PYTHONUNBUFFERED=1
-WORKDIR /app
-COPY requirements.txt /app/
+WORKDIR /code
+COPY requirements.txt /code/
 RUN pip install --no-cache-dir -r requirements.txt
-COPY . /app/
+COPY . /code/
 
-RUN chmod +x /app/entrypoint.dev.sh /app/entrypoint.prod.sh
+RUN chmod +x /code/entrypoint.dev.sh /code/entrypoint.prod.sh

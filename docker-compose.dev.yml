@@ -37,7 +37,7 @@ services:
       dockerfile: Dockerfile
     container_name: ${APP_PREFIX}_web
     restart: always
-    entrypoint: ["/app/entrypoint.dev.sh"]
+    entrypoint: ["/code/entrypoint.dev.sh"]
     command: ["web"]
     env_file:
       - .env
@@ -48,7 +48,7 @@ services:
       - redis
       - hades
     volumes:
-      - .:/app
+      - .:/code
       - /var/run/docker.sock:/var/run/docker.sock
     networks:
       - fedmore_net
@@ -58,7 +58,7 @@ services:
     image: ${APP_PREFIX}_web:${APP_VERSION}-dev
     container_name: ${APP_PREFIX}_celery_worker
     restart: always
-    entrypoint: ["/app/entrypoint.dev.sh"]
+    entrypoint: ["/code/entrypoint.dev.sh"]
     command: ["celery"]
     env_file:
       - .env
@@ -67,7 +67,7 @@ services:
       - web
       - hades
     volumes:
-      - .:/app
+      - .:/code
       - /var/run/docker.sock:/var/run/docker.sock
     networks:
       - fedmore_net
