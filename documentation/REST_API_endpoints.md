@@ -6,20 +6,20 @@ The REST API endpoint is hosted on CERTH’s server and is accessible via the pr
 
 Below is a short overview of the available endpoints and their use can be split for 2 purposes, with the first being the UI rendering of the stratification tool and the second one for inference. 
 
-- /middleware/api/use-cases/
-- /middleware/api/use-cases/<use_case_name>/
-- /middleware/api/models/<int:pk>/plpData/download/
-- /middleware/api/models/<int:model_pk>/inference/predict/
-- /middleware/api/models/<int:model_pk>/inference/top-covariates/
-- /middleware/api/models/<int:model_pk>/inference/modified-predict/
-- /middleware/api/tasks/<str:task_id>/status/
+- /fedmore/api/use-cases/
+- /fedmore/api/use-cases/<use_case_name>/
+- /fedmore/api/models/<int:pk>/plpData/download/
+- /fedmore/api/models/<int:model_pk>/inference/predict/
+- /fedmore/api/models/<int:model_pk>/inference/top-covariates/
+- /fedmore/api/models/<int:model_pk>/inference/modified-predict/
+- /fedmore/api/tasks/<str:task_id>/status/
 
 
 # Rendering The Stratification Tool
 
 ### Retrieve available use cases 
 
-- **API**: GET {{base_url}}/middleware/api/use-cases/
+- **API**: GET {{base_url}}/fedmore/api/use-cases/
 - **Purpose**: Retrieve a list of all the supported use cases and information regarding their available scenarios and trained models. 
 ```
 [
@@ -41,7 +41,7 @@ Below is a short overview of the available endpoints and their use can be split 
 
 If the stratification tool can be supported for a use-case e.g.: **AUTH** the following endpoint can be accessed to retrieve all the available scenarios and trained models to support it. 
 
-- **API**: GET {{base_url}}/middleware/api/use-cases/<use_case_owner>
+- **API**: GET {{base_url}}/fedmore/api/use-cases/<use_case_owner>
 - **Purpose**: Retrieve a list of all the available scenarios and trained models to render the stratification tool. 
 
 Time-at-risk elements indicate distinct time periods that should be displayed.
@@ -105,7 +105,7 @@ This workflow includes three coordinated steps to generate a **prediction score
 ## **Step 1: Retrieve Model PLP Data from Middleware**
 
 - **API:**  
-    `GET {{base_url}}/middleware/api/models/{{model_pk}}/plpData/download?patient_id={{patient_id}}`
+    `GET {{base_url}}/fedmore/api/models/{{model_pk}}/plpData/download?patient_id={{patient_id}}`
 - **Purpose:**  
     Downloads the `plpData.zip` file, which contains model-specific metadata and scripts required to extract patient covariates.
 
@@ -126,8 +126,8 @@ This workflow includes three coordinated steps to generate a **prediction score
 ## **Step 3: Get Patient Prediction Score via Middleware**
 
 - **APIs:**
-    - `POST {{base_url}}/middleware/api/models/{{model_pk}}/inference/predict/` — Upload `features.zip`.
-    - `GET {{base_url}}/middleware/api/tasks/{{task_id}}/status/` — Poll until prediction result is available.
+    - `POST {{base_url}}/fedmore/api/models/{{model_pk}}/inference/predict/` — Upload `features.zip`.
+    - `GET {{base_url}}/fedmore/api/tasks/{{task_id}}/status/` — Poll until prediction result is available.
 - **Purpose:**  
     Submits patient features to the selected model for inference and retrieves the prediction score.
 
@@ -140,7 +140,7 @@ The Patient Analysis Engine extends the prediction workflow after `features.zip`
 ### Get Top Patient Covariates
 
 - **API:**
-    `POST {{base_url}}/middleware/api/models/{{model_pk}}/inference/top-covariates/`
+    `POST {{base_url}}/fedmore/api/models/{{model_pk}}/inference/top-covariates/`
 - **Body:** `multipart/form-data`
     - `file`: the patient `features.zip`.
     - `k`: optional number of covariates to return. Default is `10`.
@@ -151,7 +151,7 @@ Example:
 
 ```bash
 curl -X POST \
-  {{base_url}}/middleware/api/models/{{model_pk}}/inference/top-covariates/ \
+  {{base_url}}/fedmore/api/models/{{model_pk}}/inference/top-covariates/ \
   -F "file=@features.zip" \
   -F "k=10"
 ```
@@ -159,7 +159,7 @@ curl -X POST \
 The endpoint is asynchronous. Poll the returned `status_link` with:
 
 ```text
-GET {{base_url}}/middleware/api/tasks/{{task_id}}/status/
+GET {{base_url}}/fedmore/api/tasks/{{task_id}}/status/
 ```
 
 Example completed task response:
@@ -213,7 +213,7 @@ For integration in the PREPARE Platform Patient Analysis Engine interface, the U
 ### Get Modified Prediction
 
 - **API:**
-    `POST {{base_url}}/middleware/api/models/{{model_pk}}/inference/modified-predict/`
+    `POST {{base_url}}/fedmore/api/models/{{model_pk}}/inference/modified-predict/`
 - **Body:** `multipart/form-data`
     - `file`: the patient `features.zip`.
     - `modified_covariate_values`: JSON object mapping covariate IDs to new patient covariate values.
@@ -224,7 +224,7 @@ Example:
 
 ```bash
 curl -X POST \
-  {{base_url}}/middleware/api/models/{{model_pk}}/inference/modified-predict/ \
+  {{base_url}}/fedmore/api/models/{{model_pk}}/inference/modified-predict/ \
   -F "file=@features.zip" \
   -F 'modified_covariate_values={"1904":2,"4152194876707":180}'
 ```
@@ -232,7 +232,7 @@ curl -X POST \
 The endpoint is asynchronous. Poll the returned `status_link` with:
 
 ```text
-GET {{base_url}}/middleware/api/tasks/{{task_id}}/status/
+GET {{base_url}}/fedmore/api/tasks/{{task_id}}/status/
 ```
 
 The modified prediction response includes:

@@ -69,13 +69,25 @@ MIDDLEWARE = [
 # Cookies -  
 # PROXY / SECURITY
 # =====================
+# The app is served under URL_PREFIX (e.g. /fedmore) behind Traefik, which strips the prefix before
+# forwarding to Django. FORCE_SCRIPT_NAME makes Django add it back to every URL it generates.
+URL_PREFIX = os.getenv("URL_PREFIX", "/fedmore").rstrip("/")
+FORCE_SCRIPT_NAME = URL_PREFIX or None
+# Scope cookies to this app, so other apps on the same host cannot clash with them.
+# Browsers ignore the port, so a "sessionid" set by any other Django app on this host
+# (with Path=/) is also sent here; unique names keep Django from reading the wrong one.
+COOKIE_BASE_PATH = URL_PREFIX or "/"
+COOKIE_NAME_PREFIX = os.getenv("APP_PREFIX", "fedmore")
+SESSION_COOKIE_NAME = f"{COOKIE_NAME_PREFIX}_sessionid"
+CSRF_COOKIE_NAME = f"{COOKIE_NAME_PREFIX}_csrftoken"
+
 CSRF_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_HTTPONLY = True
 CSRF_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_PATH = COOKIE_BASE_PATH
 CSRF_TRUSTED_ORIGINS = [
-    f"http://localhost:{os.getenv('ITI_SERVER_PORT')}",
-    f"http://127.0.0.1:{os.getenv('ITI_SERVER_PORT')}",
-    f"http://{os.getenv('ITI_SERVER_IP')}:{os.getenv('ITI_SERVER_PORT')}",
+    "http://localhost:8080",
+    "http://127.0.0.1:8080",
     f"https://{os.getenv('DOMAIN_NAME')}",
 ] if DEBUG else [
     f"https://{os.getenv('DOMAIN_NAME')}",
@@ -84,10 +96,14 @@ CSRF_TRUSTED_ORIGINS = [
 SESSION_COOKIE_SAMESITE = "Lax"
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SECURE = not DEBUG
+SESSION_COOKIE_PATH = COOKIE_BASE_PATH
 
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-    SECURE_SSL_REDIRECT = True # This may be need to be set to False if wrong conf in Apache
+    # This should be True in production, if serving over HTTPS was handled by a single reverse proxy (e.g. Traefik)
+    # However, in our server we use Apache over Traefik, and Apache is the one handling HTTPS, so we set this to False to avoid redirect loops
+    # If switch to Traefik-only in the future, remember to set this to SECURE_SSL_REDIRECT=True.
+    SECURE_SSL_REDIRECT = False
     USE_X_FORWARDED_HOST = True
 
 # =====================
@@ -150,8 +166,7 @@ AUTH_PASSWORD_VALIDATORS = [
 # =====================
 # STATIC & MEDIA
 # =====================
-URL_PREFIX = '/middleware'
-STATIC_URL = URL_PREFIX + "/static/"
+STATIC_URL = f"{URL_PREFIX}/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 STATICFILES_DIRS = [BASE_DIR / "static"]
@@ -161,7 +176,7 @@ STATICFILES_FINDERS = [
     "django.contrib.staticfiles.finders.AppDirectoriesFinder",
 ]
 
-MEDIA_URL = URL_PREFIX + "/media/"
+MEDIA_URL = f"{URL_PREFIX}/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
 # =====================
@@ -229,8 +244,8 @@ ARACHNE_URL=os.getenv("ARACHNE_URL")
 CERTH_API_USER=os.getenv("CERTH_API_USER")
 CERTH_API_PASS=os.getenv("CERTH_API_PASS")
 
-CELERY_BROKER_URL = 'redis://redis:6379/0'
-CELERY_RESULT_BACKEND = 'redis://redis:6379/0'  # URL of the Redis result backend
+CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", "redis://redis:6379/0")  # URL of the Redis broker
+CELERY_RESULT_BACKEND = os.getenv("CELERY_RESULT_BACKEND", "redis://redis:6379/0")  # URL of the Redis result backend
 CELERY_ACCEPT_CONTENT = ['json']
 CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_SERIALIZER = 'json'

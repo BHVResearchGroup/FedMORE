@@ -8,6 +8,7 @@ from .helpers import prepare_plp_data_export, save_features_zip, remove_task_fol
     extract_tar_start_date, extract_tar_end_date, get_use_case_name_from_study_title
 from django.core.cache import cache
 from django.http import FileResponse
+from django.urls import reverse
 from .tasks import get_prediction, get_top_covariates, get_modified_prediction
 from .clients import ArachneClient, WebAPIclient_instance
 from celery.result import AsyncResult
@@ -75,7 +76,7 @@ def review_submission_result(request, datasource, submission_id, result_id):
     client = get_user_arachne_client(request)
     external_response = client.review_submission_analysis(datasource, submission_id, result_id)
 
-    status_link = f"/middleware/api/tasks/{external_response['task_id']}/status/"
+    status_link = reverse('prediction_middleware:get-task-status', args=[external_response['task_id']])
 
     # Return task ID in response
     return Response({
@@ -279,7 +280,7 @@ class PLPModelViewSet(viewsets.ViewSet):
         results = save_features_zip(zip_file, model_pk)
         if "message" in results.keys():
             task = get_top_covariates.apply_async(args=[results['file_path'], model_pk, top_k])
-            status_link = f"/middleware/api/tasks/{task.id}/status/"
+            status_link = reverse('prediction_middleware:get-task-status', args=[task.id])
             return Response({
                 'message': 'Top covariates extraction is running, use the status link to check progress',
                 'status_link': status_link
@@ -335,7 +336,7 @@ class PLPModelViewSet(viewsets.ViewSet):
         results = save_features_zip(zip_file, model_pk)
         if "message" in results.keys():
             task = get_modified_prediction.apply_async(args=[results['file_path'], model_pk, cleaned_modified_values, use_case_owner])
-            status_link = f"/middleware/api/tasks/{task.id}/status/"
+            status_link = reverse('prediction_middleware:get-task-status', args=[task.id])
             return Response({
                 'message': 'Modified prediction is running, use the status link to check progress',
                 'status_link': status_link
@@ -363,7 +364,7 @@ class PLPModelViewSet(viewsets.ViewSet):
 
         if "message" in results.keys():
             task = get_prediction.apply_async(args=[results['file_path'], model_pk, use_case_owner])
-            status_link = f"/middleware/api/tasks/{task.id}/status/"
+            status_link = reverse('prediction_middleware:get-task-status', args=[task.id])
             # Return task ID in response
             return Response({
                 'message': 'PLP is running, use the status link to check progress',

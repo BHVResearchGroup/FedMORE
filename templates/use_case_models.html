@@ -10,37 +10,7 @@
     .custom-table-hover > tbody > tr:hover > * {
         background-color: rgba(var(--bs-primary-rgb), 0.05) !important;
     }
-    .review-link:hover {
-        color: #fff !important;
-    }
 
-    .status-pill{
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 4px 11px;
-      border-radius: 999px;
-      font-weight: 600;
-      font-size: 0.8rem;
-      transition: transform .12s ease, box-shadow .12s ease;
-    }
-    .status-pill:hover {
-        transform: translateY(-1px);
-        box-shadow: 0 4px 10px rgba(0,0,0,0.08);
-    }
-
-    .status-pill.success{
-      background: rgba(25,135,84,0.12);
-      color: #198754;
-    }
-
-    .status-pill.danger{
-      background: rgba(220,53,69,0.12);
-      color: #dc3545;
-    }
-    #create-scenario-btn:hover {
-      color: #fff !important;
-    }
     .tooltip .tooltip-inner {
         background: rgba(255,255,255,1) !important;
         color: #212529;
@@ -60,7 +30,7 @@
   <div class="container-fluid fm-container fm-page-header-inner">
     <nav aria-label="breadcrumb">
       <ol class="breadcrumb">
-        <li class="breadcrumb-item"><a href="{% url 'imported-models' %}">Models</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'imported-models' %}">Model Registry</a></li>
         <li class="breadcrumb-item active" aria-current="page">{{ use_case_owner }}</li>
       </ol>
     </nav>
@@ -69,8 +39,18 @@
       <div class="fm-page-heading-text">
         <h1 class="fm-page-title">Trained Models</h1>
         <p class="fm-page-lead">
-            Review the models trained on the <span class="badge rounded-pill text-bg-secondary">{{ datasource }}</span> OMOP CDM database for the <span class="badge rounded-pill text-bg-primary text-white">{{ use_case_owner }}</span> use case.
+          Review the models trained for this use case.
         </p>
+        <dl class="fm-page-meta">
+          <div class="fm-page-meta-item">
+            <dt><i class="bi bi-briefcase" aria-hidden="true"></i>Use case</dt>
+            <dd>{{ use_case_owner|default:"—" }}</dd>
+          </div>
+          <div class="fm-page-meta-item">
+            <dt><i class="bi bi-database" aria-hidden="true"></i>OMOP CDM database</dt>
+            <dd>{{ datasource|default:"—" }}</dd>
+          </div>
+        </dl>
       </div>
     </div>
 
@@ -134,17 +114,17 @@
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title text-danger d-flex align-items-center gap-2" id="confirmDeleteModalLabel"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>Confirm Deletion</h5>
+        <h5 class="modal-title d-flex align-items-center gap-2" id="confirmDeleteModalLabel"><span class="fm-modal-icon" aria-hidden="true"><i class="bi bi-trash3"></i></span>Confirm Deletion</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body fm-modal-body">
         <p id="items-to-delete" >The following model(s) will be deleted:</p>
         <ul id="models-to-delete" class="list-group"></ul>
-        <p class="text-danger mt-2">This action cannot be undone.</p>
+        <p class="fm-modal-note"><i class="bi bi-exclamation-circle" aria-hidden="true"></i>This action cannot be undone.</p>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-light border px-3 rounded-5" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" id="confirm-delete-btn" class="btn btn-danger px-3 rounded-5">Delete</button>
+        <button type="button" class="fm-btn fm-btn-neutral" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" id="confirm-delete-btn" class="fm-btn fm-btn-danger"><i class="bi bi-trash3" aria-hidden="true"></i>Delete</button>
       </div>
     </div>
   </div>
@@ -217,7 +197,7 @@ document.addEventListener("DOMContentLoaded", () => {
       nameGetter: row => row.querySelector(".analysis-id")?.textContent || row.dataset.id,
       selectAllId: "select-all",
       deleteButtonId: "delete-selected",
-      apiEndpoint: "/middleware/api/models/delete/",
+      apiEndpoint: "{% url 'prediction_middleware:delete-models' %}",
       reloadUrl: window.location.pathname,
       checkboxClass: "row-check"
     },
@@ -232,7 +212,7 @@ document.addEventListener("DOMContentLoaded", () => {
         || "Unnamed",
       selectAllId: "select-all-scenarios",
       deleteButtonId: "delete-selected-scenarios",
-      apiEndpoint: "/middleware/api/scenarios/delete/",
+      apiEndpoint: "{% url 'prediction_middleware:delete-scenarios' %}",
       reloadUrl: window.location.pathname + '?activeTab=scenarios-tab-pane',
       checkboxClass: "scenario-row-check"
     }
@@ -260,16 +240,29 @@ document.addEventListener("DOMContentLoaded", () => {
   if (params.has('activeTab')) window.history.replaceState({}, document.title, window.location.pathname);
 
   // === EDIT/SAVE MODELS ===
+  const setRowEditing = (row, editing) => {
+    row.querySelectorAll('.view').forEach(el => el.classList.toggle('d-none', editing));
+    row.querySelectorAll('.edit').forEach(el => el.classList.toggle('d-none', !editing));
+    row.querySelectorAll('.save-btn, .cancel-btn').forEach(el => el.classList.toggle('d-none', !editing));
+    row.querySelectorAll('.edit-btn, .review-link').forEach(el => el.classList.toggle('d-none', editing));
+  };
+
   document.addEventListener('click', e => {
-    if (e.target.matches('.edit-btn')) {
-      const row = e.target.closest('tr');
-      row.querySelectorAll('.view').forEach(el => el.classList.add('d-none'));
-      row.querySelectorAll('.edit').forEach(el => el.classList.remove('d-none'));
-      row.querySelector('.save-btn').classList.remove('d-none');
-      e.target.classList.add('d-none');
-    } else if (e.target.matches('.save-btn')) {
-      const row = e.target.closest('tr');
-      fetch(`/middleware/api/models/${row.dataset.id}/update/`, {
+    const editBtn = e.target.closest('.edit-btn');
+    const saveBtn = e.target.closest('.save-btn');
+    const cancelBtn = e.target.closest('.cancel-btn');
+    if (editBtn) {
+      setRowEditing(editBtn.closest('tr'), true);
+    } else if (cancelBtn) {
+      const row = cancelBtn.closest('tr');
+      row.querySelectorAll('.edit input, input.edit').forEach(input => { input.value = input.defaultValue; });
+      setRowEditing(row, false);
+    } else if (saveBtn) {
+      const row = saveBtn.closest('tr');
+      saveBtn.disabled = true;
+      row.querySelector('.cancel-btn')?.setAttribute('disabled', '');
+      saveBtn.innerHTML = '<span class="spinner-border" aria-hidden="true"></span>Saving…';
+      fetch(`{% url 'prediction_middleware:list-all-imported-models' %}${row.dataset.id}/update/`, {
         method: 'PATCH',
         headers: { 'X-CSRFToken': csrftoken, 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -284,7 +277,14 @@ document.addEventListener("DOMContentLoaded", () => {
   const getSelectedCheckboxes = config => Array.from(document.querySelectorAll(config.checkboxSelector + ':checked'));
   const updateDeleteButtonState = config => {
     const btn = document.getElementById(config.deleteButtonId);
-    btn.disabled = getSelectedCheckboxes(config).length === 0;
+    if (!btn) return;
+    const count = getSelectedCheckboxes(config).length;
+    btn.disabled = count === 0;
+    const badge = btn.querySelector('.fm-btn-count');
+    if (badge) {
+      badge.textContent = count;
+      badge.classList.toggle('d-none', count === 0);
+    }
   };
 
   Object.values(deleteConfigs).forEach(config => {
@@ -401,7 +401,7 @@ document.addEventListener("DOMContentLoaded", () => {
       data.tar_end = getFieldValue('scenarioTarEnd');
     }
     
-    fetch(`/middleware/api/scenarios/${getFieldValue('scenarioId')}/update/`, {
+    fetch("{% url 'prediction_middleware:update-scenario' pk='__pk__' %}".replace('__pk__', getFieldValue('scenarioId')), {
       method: 'PATCH',
       headers: { 'X-CSRFToken': csrftoken, 'Content-Type': 'application/json' },
       body: JSON.stringify(data)
@@ -443,7 +443,7 @@ document.addEventListener("DOMContentLoaded", () => {
       use_case_id: useCaseId
     };
     
-    fetch('/middleware/api/scenarios/create/', {
+    fetch("{% url 'prediction_middleware:create-scenario' %}", {
       method: 'POST',
       headers: { 'X-CSRFToken': csrftoken, 'Content-Type': 'application/json' },
       body: JSON.stringify(data)

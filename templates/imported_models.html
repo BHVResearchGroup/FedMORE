@@ -30,9 +30,9 @@
 .report-icon {
   width: 44px;
   height: 44px;
-  background: rgba(220,53,69,0.10);
+  background: rgba(var(--fm-purple-rgb), .08);
   font-size: 20px;
-  color: #dc3545;
+  color: var(--fm-purple);
 }
 </style>
 {% endblock %}
@@ -43,7 +43,7 @@
     <div class="fm-page-heading">
       <span class="fm-page-icon" aria-hidden="true"><i class="bi bi-diagram-3"></i></span>
       <div class="fm-page-heading-text">
-        <h1 class="fm-page-title">Imported Prediction Models</h1>
+        <h1 class="fm-page-title">Model Registry</h1>
         <p class="fm-page-lead">
             Explore the available use cases and the prediction models imported from the Arachne Central platform.
             You can inspect each model in detail, including performance metrics, evaluation summaries, and additional analytics.

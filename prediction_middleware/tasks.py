@@ -9,7 +9,7 @@ socket_path = 'unix:///var/run/docker.sock'
 client = docker.DockerClient(base_url=socket_path)
 
 # Replace with your container name or ID
-container = client.containers.get("prepare_middleware_hades")
+container = client.containers.get(f"{os.getenv('APP_PREFIX', 'fedmore')}_hades")
 
 @shared_task(bind=True)
 def save_model_results_evaluation(self, run_plp_path, covariate_importance_path, model_pk=None):

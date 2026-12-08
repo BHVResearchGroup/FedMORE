@@ -31,7 +31,7 @@
   <div class="container-fluid fm-container fm-page-header-inner">
     <nav aria-label="breadcrumb">
       <ol class="breadcrumb">
-        <li class="breadcrumb-item"><a href="{% url 'studies' %}">Studies</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'studies' %}">Network Studies</a></li>
         <li class="breadcrumb-item" aria-current="page">{{ study_title }}</li>
         <li class="breadcrumb-item active" aria-current="page">{{ analysis_title }}</li>
       </ol>
@@ -41,9 +41,19 @@
       <div class="fm-page-heading-text">
         <h1 class="fm-page-title">Trained Models</h1>
         <p class="fm-page-lead">
-            Review the models trained on the <span class="badge rounded-pill text-bg-secondary">{{ datasource }}</span> OMOP CDM database for the analysis titled <span class="badge rounded-pill text-bg-primary text-white">{{ analysis_title }}</span>.
-            Using the available actions, you can review each model and import it into the system’s database to further inspect it in the <a href="{% url 'imported-models' %}" class="text-primary">Models</a> section.
+          Review each model trained for this analysis and import the ones you need into the
+          <a href="{% url 'imported-models' %}">Model Registry</a> for further inspection.
         </p>
+        <dl class="fm-page-meta">
+          <div class="fm-page-meta-item">
+            <dt><i class="bi bi-database" aria-hidden="true"></i>OMOP CDM database</dt>
+            <dd>{{ datasource|default:"—" }}</dd>
+          </div>
+          <div class="fm-page-meta-item">
+            <dt><i class="bi bi-journal-text" aria-hidden="true"></i>Analysis</dt>
+            <dd>{{ analysis_title|default:"—" }}</dd>
+          </div>
+        </dl>
       </div>
     </div>
   </div>
@@ -176,10 +186,10 @@ $(document).ready(function() {
           method: 'GET', 
           success: function(response){
               if(response.status === 'created') {
-                  $icon.removeClass().addClass('bi bi-check-circle text-success');
+                  $icon.removeClass().addClass('bi bi-check-circle fm-text-done');
               } else if (response.status === 'exists') { 
                   showMessage('info', response.message); 
-                  $icon.removeClass().addClass('bi bi-check-circle text-success'); 
+                  $icon.removeClass().addClass('bi bi-check-circle fm-text-done'); 
               } else {
                   showMessage('danger', response.message);
                   $icon.removeClass().addClass('bi bi-x-circle text-danger');
@@ -222,7 +232,7 @@ $(document).ready(function() {
           method: 'GET',
           success: function(response) {
               if(response.status === 'ok') {
-                  $icon.removeClass().addClass('bi bi-check-circle text-success');
+                  $icon.removeClass().addClass('bi bi-check-circle fm-text-done');
               } else {
                   showMessage('danger', response.message);
                   $icon.removeClass().addClass('bi bi-x-circle text-danger');
@@ -300,7 +310,7 @@ $(document).ready(function() {
                 window.open(targetUrl, "_blank");
 
                 // reset icon and link state
-                $icon.removeClass().addClass('bi bi-check-circle text-success');
+                $icon.removeClass().addClass('bi bi-check-circle fm-text-done');
                 setTimeout(() => {
                     $icon.removeClass().addClass('bi bi-search text-primary');
                     $link.data('loading', false); // allow clicks again

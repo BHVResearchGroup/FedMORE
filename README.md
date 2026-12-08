@@ -2,7 +2,7 @@
 
 **Model Orchestration, Review & Execution in Federated Health Data Networks.**
 
-FedMORE is a Django service for OHDSI Patient Level Prediction (PLP) workflows, developed within the PREPARE Rehab project. It imports and reviews PLP model submissions, stores use cases/scenarios/models, runs asynchronous evaluation and inference jobs, and exposes the web UI/API under `/middleware`.
+FedMORE is a Django service for OHDSI Patient Level Prediction (PLP) workflows, developed within the PREPARE Rehab project. It imports and reviews PLP model submissions, stores use cases/scenarios/models, runs asynchronous evaluation and inference jobs, and exposes the web UI/API under `/fedmore`.
 
 The Django project package is `FedMORE/` (settings, URLs, WSGI/ASGI, Celery app).
 
@@ -10,7 +10,7 @@ The Django project package is `FedMORE/` (settings, URLs, WSGI/ASGI, Celery app)
 
 - Backend: Python 3.11, Django 4.2, Django REST Framework, Celery, Redis, PostgreSQL, Gunicorn
 - Frontend: Django templates, Bootstrap 5.3.8, static CSS/JS, Plotly
-- DevOps: Docker, Docker Compose, Nginx, GitHub Actions, HADES/R container
+- DevOps: Docker, Docker Compose, Traefik, Nginx, GitHub Actions, HADES/R container
 
 ## Local Development
 
@@ -20,7 +20,7 @@ Create an environment file first:
 cp .env.example .env
 ```
 
-Fill in the required credentials and ports in `.env`, then run:
+Fill in the required credentials in `.env`. The stack joins the external `traefik_net` network, so a Traefik instance must be running locally (see the BHVResearchGroup/Traefik-Host repository). Then run:
 
 ```sh
 make dev-build
@@ -29,7 +29,7 @@ make dev-migrate
 make dev-collectstatic
 ```
 
-Open `http://localhost:<ITI_SERVER_PORT>/middleware/` using the port from `.env`.
+Open `http://localhost:8080/fedmore/`.
 
 Useful dev commands:
 
@@ -56,7 +56,16 @@ Stop it with:
 make prod-down
 ```
 
-Production images and ports are controlled by `.env` values such as `APP_VERSION`, `DOCKER_REGISTRY_TAG`, `ITI_SERVER_PORT`, and `ITI_SERVER_PORT_SSL`.
+Production images are controlled by `.env` values such as `APP_VERSION` and `DOCKER_REGISTRY_TAG`.
+
+## Docker Compose & Traefik
+
+- `docker-compose.dev.yml` is the local development stack (`make dev-*`), with the source folder mounted for live reload.
+- `docker-compose.prod.yml` builds and runs production images outside the CI/CD flow (`make prod-*`).
+- `docker-compose.yml` is the deployment stack used by the GitHub Actions pipeline. It pulls prebuilt images from the registry.
+- `docker-compose.traefik.yml` is the Traefik routing overlay used with all three stacks. It routes `/fedmore/static` and `/fedmore/media` to nginx and everything else under `/fedmore` to Django. Traefik strips the prefix and Django adds it back to the URLs it builds (`FORCE_SCRIPT_NAME`).
+
+Containers, volumes and the network are named after `APP_PREFIX` (`fedmore_web`, `fedmore_celery_worker`, `fedmore_hades`, `fedmore_pgdata`, …). `APP_PREFIX` is also the URL path, and `URL_PREFIX` must match it (`/fedmore`).
 
 ## Branding & Theme
 

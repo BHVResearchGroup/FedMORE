@@ -22,16 +22,16 @@
         <ul class="navbar-nav fm-nav me-lg-auto">
           <li class="nav-item">
             {% if url_name == 'studies' or url_name == 'login' or url_name == 'preview-submission-results' or url_name == 'review-analysis' %}
-            <a class="nav-link active" aria-current="page" href="{% url 'studies' %}"><i class="bi bi-journal-medical d-lg-none" aria-hidden="true"></i>Studies</a>
+            <a class="nav-link active" aria-current="page" href="{% url 'studies' %}"><i class="bi bi-journal-medical d-lg-none" aria-hidden="true"></i>Network Studies</a>
             {% else %}
-            <a class="nav-link" href="{% url 'studies' %}"><i class="bi bi-journal-medical d-lg-none" aria-hidden="true"></i>Studies</a>
+            <a class="nav-link" href="{% url 'studies' %}"><i class="bi bi-journal-medical d-lg-none" aria-hidden="true"></i>Network Studies</a>
             {% endif %}
           </li>
           <li class="nav-item">
             {% if url_name == 'imported-models' or url_name == 'use-case-models' or url_name == 'saved-models-review-analysis' %}
-            <a class="nav-link active" aria-current="page" href="{% url 'imported-models' %}"><i class="bi bi-diagram-3 d-lg-none" aria-hidden="true"></i>Models</a>
+            <a class="nav-link active" aria-current="page" href="{% url 'imported-models' %}"><i class="bi bi-diagram-3 d-lg-none" aria-hidden="true"></i>Model Registry</a>
             {% else %}
-            <a class="nav-link" href="{% url 'imported-models' %}"><i class="bi bi-diagram-3 d-lg-none" aria-hidden="true"></i>Models</a>
+            <a class="nav-link" href="{% url 'imported-models' %}"><i class="bi bi-diagram-3 d-lg-none" aria-hidden="true"></i>Model Registry</a>
             {% endif %}
           </li>
           <li class="nav-item">

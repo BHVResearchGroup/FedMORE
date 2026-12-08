@@ -1,0 +1,30 @@
+services:
+  web:
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik_net"
+      # Django: UI pages, API and admin. The prefix is stripped; Django adds it back via FORCE_SCRIPT_NAME.
+      - 'traefik.http.routers.${APP_PREFIX}-web.rule=Host(`${DOMAIN_NAME}`) && PathRegexp("^/${APP_PREFIX}(/.*|$$)")'
+      - "traefik.http.routers.${APP_PREFIX}-web.entrypoints=${TRAEFIK_ENTRYPOINTS}"
+      - "traefik.http.routers.${APP_PREFIX}-web.priority=100"
+      - "traefik.http.routers.${APP_PREFIX}-web.middlewares=${APP_PREFIX}-web-strip"
+      - "traefik.http.routers.${APP_PREFIX}-web.service=${APP_PREFIX}-web"
+      - "traefik.http.middlewares.${APP_PREFIX}-web-strip.stripprefix.prefixes=/${APP_PREFIX}"
+      - "traefik.http.services.${APP_PREFIX}-web.loadbalancer.server.port=8000"
+
+  nginx:
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik_net"
+      # Static
+      - 'traefik.http.routers.${APP_PREFIX}-static.rule=Host(`${DOMAIN_NAME}`) && PathRegexp("^/${APP_PREFIX}/static(/|$$)")'
+      - "traefik.http.routers.${APP_PREFIX}-static.entrypoints=${TRAEFIK_ENTRYPOINTS}"
+      - "traefik.http.routers.${APP_PREFIX}-static.priority=200"
+      - "traefik.http.routers.${APP_PREFIX}-static.service=${APP_PREFIX}-static"
+      - "traefik.http.services.${APP_PREFIX}-static.loadbalancer.server.port=80"
+      # Media
+      - 'traefik.http.routers.${APP_PREFIX}-media.rule=Host(`${DOMAIN_NAME}`) && PathRegexp("^/${APP_PREFIX}/media(/|$$)")'
+      - "traefik.http.routers.${APP_PREFIX}-media.entrypoints=${TRAEFIK_ENTRYPOINTS}"
+      - "traefik.http.routers.${APP_PREFIX}-media.priority=200"
+      - "traefik.http.routers.${APP_PREFIX}-media.service=${APP_PREFIX}-media"
+      - "traefik.http.services.${APP_PREFIX}-media.loadbalancer.server.port=80"

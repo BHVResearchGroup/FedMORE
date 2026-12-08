@@ -1,14 +1,15 @@
-version: '3'
-
 networks:
-  prepare-middleware-net:
-    name: prepare-middleware-net
+  fedmore_net:
+    name: ${APP_PREFIX}_net
     driver: bridge
+  traefik_net:
+    external: true
+    name: traefik_net
 
 services:
-  pgdb: 
+  pgdb:
     image: postgres:14.21
-    container_name: prepare_middleware_pgdb
+    container_name: ${APP_PREFIX}_pgdb
     restart: always
     env_file:
       - .env
@@ -16,16 +17,25 @@ services:
       - POSTGRES_USER=${DB_USER}
       - POSTGRES_PASSWORD=${DB_PASSWORD}
     volumes:
-      - prepare_middleware_postgres_data:/var/lib/postgresql/data
+      - pgdata:/var/lib/postgresql/data
     networks:
-      - prepare-middleware-net
-      
+      - fedmore_net
+
+  redis:
+    image: redis:8.6.0
+    container_name: ${APP_PREFIX}_redis
+    restart: always
+    expose:
+      - "6379"
+    networks:
+      - fedmore_net
+
   web:
-    image: prepare_middleware_web:${APP_VERSION}-dev
-    build: 
+    image: ${APP_PREFIX}_web:${APP_VERSION}-dev
+    build:
       context: .
       dockerfile: Dockerfile
-    container_name: prepare_middleware_web
+    container_name: ${APP_PREFIX}_web
     restart: always
     entrypoint: ["/app/entrypoint.dev.sh"]
     command: ["web"]
@@ -36,75 +46,71 @@ services:
     depends_on:
       - pgdb
       - redis
+      - hades
     volumes:
       - .:/app
       - /var/run/docker.sock:/var/run/docker.sock
     networks:
-      - prepare-middleware-net
+      - fedmore_net
+      - traefik_net
 
-  nginx:
-    image: nginx:1.28.2-alpine3.23
-    container_name: prepare_middleware_nginx
-    restart: always
-    env_file:
-      - .env
-    ports:
-      - "${ITI_SERVER_PORT_SSL}:443"
-      - "${ITI_SERVER_PORT}:80"
-    depends_on:
-      - web
-    volumes:
-      - ./nginx/nginx.dev.conf:/etc/nginx/conf.d/default.conf:ro
-      - ./staticfiles:/app/staticfiles:ro
-      - ./media:/app/media:ro
-    networks:
-      - prepare-middleware-net
-
-  redis:
-    image: redis:8.6.0
-    container_name: prepare_middleware_redis
-    restart: always
-    expose:
-    - "6379"
-    networks:
-      - prepare-middleware-net
-    
-  celery:
-    image: prepare_middleware_web:${APP_VERSION}-dev
-    container_name: prepare_middleware_celery
+  celery_worker:
+    image: ${APP_PREFIX}_web:${APP_VERSION}-dev
+    container_name: ${APP_PREFIX}_celery_worker
     restart: always
     entrypoint: ["/app/entrypoint.dev.sh"]
-    command: ['celery']
+    command: ["celery"]
     env_file:
       - .env
     depends_on:
       - redis
       - web
+      - hades
     volumes:
       - .:/app
       - /var/run/docker.sock:/var/run/docker.sock
     networks:
-      - prepare-middleware-net
+      - fedmore_net
 
   hades:
     image: health.bhv.iti.gr/hades-prepare:1.0.0
-    container_name: prepare_middleware_hades
+    container_name: ${APP_PREFIX}_hades
     platform: "linux/amd64"
     restart: always
     expose:
       - "8787"
       - "6811"
     volumes:
-      - rstudio-home-data:/home
+      - rstudio_home:/home
       - ./media:/home/ohdsi/media
-      - rstudio-tmp-data:/tmp
+      - rstudio_tmp:/tmp
     networks:
-      - prepare-middleware-net
+      - fedmore_net
+
+  nginx:
+    image: health.bhv.iti.gr/custom_nginx:1.0.1
+    container_name: ${APP_PREFIX}_nginx
+    restart: always
+    env_file:
+      - .env
+    expose:
+      - "80"
+    depends_on:
+      - web
+    volumes:
+      - ./staticfiles:/code/staticfiles:ro
+      - ./media:/code/media:ro
+    networks:
+      - fedmore_net
+      - traefik_net
 
 volumes:
-  prepare_middleware_postgres_data:
+  pgdata:
+    name: ${APP_PREFIX}_pgdata
     driver: local
-  rstudio-home-data:
+  rstudio_home:
+    name: ${APP_PREFIX}_rstudio_home
     driver: local
-  rstudio-tmp-data:
+  rstudio_tmp:
+    name: ${APP_PREFIX}_rstudio_tmp
     driver: local

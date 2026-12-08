@@ -7,15 +7,16 @@
 
 {% block content %}
 <script src="https://cdn.plot.ly/plotly-3.3.0.min.js" charset="utf-8"></script>
-<header class="fm-page-header{% if is_saved_model %} has-tabs{% endif %}">
+{# Bias & Fairness disabled. With it enabled the header carries the tabs: class="fm-page-header{% if is_saved_model %} has-tabs{% endif %}" #}
+<header class="fm-page-header">
     <div class="container-fluid fm-container fm-page-header-inner">
         <nav aria-label="breadcrumb">
             <ol class="breadcrumb">
                 {% if is_saved_model %}
-                <li class="breadcrumb-item"><a href="{% url 'imported-models' %}">Models</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'imported-models' %}">Model Registry</a></li>
                 <li class="breadcrumb-item"><a href="{% url 'use-case-models' use_case_owner %}">{{ use_case_owner }}</a></li>
                 {% else %}
-                <li class="breadcrumb-item"><a href="{% url 'studies' %}">Studies</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'studies' %}">Network Studies</a></li>
                 <li class="breadcrumb-item" aria-current="page">{{ study_title }}</li>
                 <li class="breadcrumb-item" aria-current="page">{{ analysis_title }}</li>
                 {% endif %}
@@ -33,6 +34,7 @@
             </div>
         </div>
 
+        {% comment "Bias & Fairness disabled: uncomment these tabs together with the tab panes below" %}
         {% if is_saved_model %}
         <ul class="nav fm-tabs" role="tablist">
             <li class="nav-item" role="presentation">
@@ -53,10 +55,13 @@
             </li>
         </ul>
         {% endif %}
+        {% endcomment %}
     </div>
 </header>
 
 <div class="container-fluid fm-container">
+    {% include "middleware_partials/_performance_review.html" %}
+    {% comment "Bias & Fairness disabled: restore this block (and the tabs above) in place of the include above" %}
     {% if is_saved_model %}
     <div class="tab-content mb-3">
         <div class="tab-pane fade show active" id="performance" role="tabpanel">
@@ -69,6 +74,7 @@
     {% else %}
         {% include "middleware_partials/_performance_review.html" %}
     {% endif %}
+    {% endcomment %}
 </div>
 {% endblock %}  
 

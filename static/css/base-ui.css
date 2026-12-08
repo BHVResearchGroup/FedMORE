@@ -223,13 +223,13 @@ h1, h2, h3 {
   }
   .fm-nav {
     gap: .25rem;
-    align-self: stretch;
+    align-items: center;
   }
-  .fm-nav .nav-item {
-    display: flex;
-  }
+  /* Fixed-height links: the active underline always sits just below the text,
+     whatever else is in the navbar (signed in or not). */
   .fm-nav .nav-link {
     position: relative;
+    height: 40px;
     padding: 0 .9rem !important;
   }
   .fm-nav .nav-link::after {
@@ -237,9 +237,9 @@ h1, h2, h3 {
     position: absolute;
     left: .9rem;
     right: .9rem;
-    bottom: -1px;
+    bottom: 0;
     height: 2px;
-    border-radius: 2px 2px 0 0;
+    border-radius: 2px;
     background: transparent;
     transition: background-color .15s ease;
   }
@@ -352,6 +352,37 @@ h1, h2, h3 {
 .fm-page-lead .badge {
   font-weight: 600;
   vertical-align: .1em;
+}
+/* Key facts under the page lead: "label  value" pairs */
+.fm-page-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem 2rem;
+  margin: .9rem 0 0;
+}
+.fm-page-meta-item {
+  display: flex;
+  align-items: baseline;
+  gap: .6rem;
+  min-width: 0;
+  font-size: .9rem;
+}
+.fm-page-meta dt {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  flex-shrink: 0;
+  font-weight: 500;
+  color: var(--fm-muted);
+}
+.fm-page-meta dt > i {
+  color: var(--fm-purple);
+}
+.fm-page-meta dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--fm-navy);
+  overflow-wrap: anywhere;
 }
 @media (max-width: 575.98px) {
   .fm-page-header-inner {
@@ -668,6 +699,131 @@ a.fm-chip-data:hover {
   color: #fff !important;
 }
 
+/* ---------- Action buttons (create / review / edit / save / delete) ----------
+   One shape for every action: a soft-rounded rectangle with icon + label.
+   Default size for dialogs, .fm-btn-sm for toolbars and table rows. */
+.fm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  height: 38px;
+  padding: 0 1rem;
+  border: 1px solid transparent;
+  border-radius: .6rem;
+  background: transparent;
+  font-size: .875rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.fm-btn > i {
+  font-size: 1em;
+  line-height: 1;
+}
+.fm-btn-sm {
+  height: 32px;
+  padding: 0 .75rem;
+  gap: .4rem;
+  border-radius: .55rem;
+  font-size: .8125rem;
+}
+.fm-btn:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 .2rem rgba(var(--fm-purple-rgb), .25);
+}
+.fm-btn:disabled,
+.fm-btn.disabled {
+  opacity: .45;
+  cursor: default;
+  pointer-events: none;
+}
+/* Main action of a view or dialog */
+.fm-btn-primary {
+  background: var(--fm-purple);
+  color: #fff;
+}
+.fm-btn-primary:hover {
+  background: var(--fm-purple-dark);
+  color: #fff;
+}
+/* Frequent row action (Review): tinted, fills on hover */
+.fm-btn-soft {
+  background: rgba(var(--fm-purple-rgb), .08);
+  color: var(--fm-purple);
+}
+.fm-btn-soft:hover {
+  background: var(--fm-purple);
+  color: #fff;
+}
+/* Secondary action (Edit, Cancel) */
+.fm-btn-neutral {
+  background: #fff;
+  border-color: var(--fm-border);
+  color: var(--fm-navy);
+}
+.fm-btn-neutral:hover {
+  background: var(--fm-surface-soft);
+  border-color: rgba(var(--fm-purple-rgb), .4);
+  color: var(--fm-purple);
+}
+/* Destructive, in the brand navy: soft in toolbars, solid to confirm */
+.fm-btn-danger-soft {
+  background: rgba(var(--fm-navy-rgb), .07);
+  color: var(--fm-navy);
+}
+.fm-btn-danger-soft:hover {
+  background: var(--fm-navy);
+  color: #fff;
+}
+.fm-btn-danger {
+  background: var(--fm-navy);
+  color: #fff;
+}
+.fm-btn-danger:hover {
+  background: var(--fm-navy-deep);
+  color: #fff;
+}
+/* Selected-items count inside a button */
+.fm-btn-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.3rem;
+  height: 1.3rem;
+  padding: 0 .35rem;
+  border-radius: 999px;
+  font-size: .72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--fm-purple);
+  color: #fff;
+}
+.fm-btn-danger-soft:hover .fm-btn-count {
+  background: #fff;
+  color: var(--fm-navy);
+}
+/* Completed state (e.g. an imported item) */
+.fm-text-done {
+  color: var(--fm-sky-deep) !important;
+}
+.fm-btn .spinner-border {
+  width: .9rem;
+  height: .9rem;
+  border-width: .15em;
+}
+/* Row actions: one tidy line */
+.fm-row-actions {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  flex-wrap: nowrap;
+}
+
 /* ---------- Tables ---------- */
 .fm-table-card {
   background: #fff;
@@ -935,6 +1091,35 @@ a.fm-chip-data:hover {
 .fm-modal-body {
   background: var(--fm-surface-soft);
 }
+.btn-close:focus:not(:focus-visible) {
+  box-shadow: none;
+}
+/* Icon tile beside a dialog title */
+.fm-modal-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: .6rem;
+  background: rgba(var(--fm-purple-rgb), .08);
+  color: var(--fm-purple);
+  font-size: 1rem;
+}
+/* Short caution line inside a dialog */
+.fm-modal-note {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  margin: .85rem 0 0;
+  font-size: .875rem;
+  font-weight: 500;
+  color: var(--fm-text-soft);
+}
+.fm-modal-note > i {
+  color: var(--fm-purple);
+}
 .modal-footer {
   background: #fff;
   border-top: 1px solid var(--fm-border);
@@ -988,7 +1173,18 @@ a.fm-chip-data:hover {
   padding: clamp(2.25rem, 5vw, 4.5rem) 0;
 }
 .fm-hero-logo {
-  margin: 0 0 1.5rem;
+  margin: 0 0 1.1rem;
+}
+/* Short tricolor bar under the logo, as in the primary brand logo (navy / purple / sky) */
+.fm-brand-bar {
+  display: block;
+  width: 76px;
+  height: 4px;
+  margin-bottom: 1.5rem;
+  background: linear-gradient(90deg,
+    var(--fm-navy) 0 40.7%,
+    var(--fm-purple) 40.7% 70.4%,
+    var(--fm-sky) 70.4% 100%);
 }
 .fm-hero-logo img {
   display: block;

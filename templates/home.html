@@ -10,6 +10,7 @@
         <h1 class="fm-hero-logo">
           <img src="{% static 'images/fedmore-logo.png' %}" alt="FedMORE" width="282" height="44">
         </h1>
+        <span class="fm-brand-bar" aria-hidden="true"></span>
         <p class="fm-hero-title">
           Model Orchestration, Review &amp; Execution in Federated Health Data Networks
         </p>
@@ -18,10 +19,10 @@
         </p>
         <div class="d-flex flex-wrap gap-2 mt-4">
           <a href="{% url 'imported-models' %}" class="btn btn-primary px-4 py-2">
-            Models <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
+            Model Registry <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
           </a>
-          <a href="{% url 'demoUI:patient-stratification' %}" class="btn fm-btn-ghost px-4 py-2">
-            Demo UI
+          <a href="{% url 'studies' %}" class="btn fm-btn-ghost px-4 py-2">
+            Network Studies
           </a>
         </div>
       </div>
@@ -70,7 +71,7 @@
       <a href="{% url 'studies' %}" class="fm-quick-card">
         <span class="fm-icon-chip" aria-hidden="true"><i class="bi bi-journal-medical"></i></span>
         <div class="fm-quick-card-body">
-          <h5>Studies <i class="bi bi-arrow-right fm-quick-arrow" aria-hidden="true"></i></h5>
+          <h5>Network Studies <i class="bi bi-arrow-right fm-quick-arrow" aria-hidden="true"></i></h5>
           <p>
             Retrieves all studies available in Arachne Central, including their analyses and data sources.
             Provides a staff-only interface for quick review of prediction models and allows importing them into FedMORE’s internal database.
@@ -82,7 +83,7 @@
       <a href="{% url 'imported-models' %}" class="fm-quick-card">
         <span class="fm-icon-chip" aria-hidden="true"><i class="bi bi-diagram-3"></i></span>
         <div class="fm-quick-card-body">
-          <h5>Models <i class="bi bi-arrow-right fm-quick-arrow" aria-hidden="true"></i></h5>
+          <h5>Model Registry <i class="bi bi-arrow-right fm-quick-arrow" aria-hidden="true"></i></h5>
           <p>
             Presents all imported models organized by use case. Provides an overview of each model along with
             performance metrics, offering insights into their effectiveness and reliability.

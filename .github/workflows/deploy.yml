@@ -15,7 +15,7 @@ on:
       - "entrypoint*.sh"
       - "manage.py"
       - "requirements.txt"
-      - "nginx/nginx.prod.conf"
+      - "docker-compose.traefik.yml"
       - ".github/workflows/deploy.yml"
 
 env:
@@ -75,7 +75,7 @@ jobs:
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
-          source: "docker-compose.yml,nginx/nginx.prod.conf"
+          source: "docker-compose.yml,docker-compose.traefik.yml"
           target: ${{ env.DEPLOY_DIR }}
 
       - name: Deploy via SSH
@@ -95,9 +95,9 @@ jobs:
 
             cd "$DEPLOY_DIR"
 
-            # Keep .env server-managed, but update compose/nginx files from CI artifacts.
-            cp -f nginx/nginx.prod.conf nginx.conf
-            rm -rf nginx
+            compose() {
+              docker-compose -f docker-compose.yml -f docker-compose.traefik.yml "$@"
+            }
 
             echo "🔐 Logging in to registry..."
             echo "$REGISTRY_PASSWORD" | docker login "$REGISTRY_NAME" -u "$REGISTRY_USER" --password-stdin
@@ -105,18 +105,18 @@ jobs:
             # docker-compose v1 can fail during recreate on newer Docker engines.
             # A down/up cycle avoids that recreate path.
             echo "🧽 Resetting existing containers for docker-compose v1 compatibility..."
-            docker-compose -f docker-compose.yml down --remove-orphans || true
+            compose down --remove-orphans || true
 
             echo "📥 Pulling latest images..."
-            docker-compose -f docker-compose.yml pull
+            compose pull
 
             echo "🧹 Cleaning dangling images..."
             docker image prune -f
 
             echo "🚀 Starting containers..."
-            docker-compose -f docker-compose.yml up -d --remove-orphans
+            compose up -d --remove-orphans
 
             echo "🔎 Deployment status..."
-            docker-compose -f docker-compose.yml ps
+            compose ps
 
             echo "✅ Deployment completed!"

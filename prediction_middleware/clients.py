@@ -382,9 +382,10 @@ class ArachneClient:
             self.review_submission_analysis(datasource, submission_id, submission_analysis_id, model_pk=model.pk)
 
             # 7. Get and store Bias Assessment results zip for saved model
-            saved_model_dir = os.path.join(MEDIA_ROOT, 'saved_model_evaluation', f"model_{model.pk}")
-            extract_prediction_dataset(saved_model_dir)
-            bias_client_instance.get_fairness_assessment(saved_model_dir)
+            # Bias & Fairness assessment is disconnected for now; uncomment to re-enable.
+            # saved_model_dir = os.path.join(MEDIA_ROOT, 'saved_model_evaluation', f"model_{model.pk}")
+            # extract_prediction_dataset(saved_model_dir)
+            # bias_client_instance.get_fairness_assessment(saved_model_dir)
 
             logger.info(f"Saved PLP model for analysis {submission_analysis_id} (submission {submission_id}) to DB.")
             return {"status": "ok", "message": f"Model saved successfully for analysis {submission_analysis_id}"}
@@ -974,4 +975,5 @@ class BiasAssessmentClient:
         }
 
     
-bias_client_instance = BiasAssessmentClient()
+# Bias & Fairness assessment is disconnected for now; uncomment to re-enable.
+# bias_client_instance = BiasAssessmentClient()
