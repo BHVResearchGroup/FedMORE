@@ -81,11 +81,11 @@
   <!-- Tabs Content -->
   <div class="tab-content" id="myTabContent">
     <div class="tab-pane fade {% if not user.is_authenticated %}show active{% endif %}" id="models-tab-pane" role="tabpanel">
-      {% include 'middleware_partials/_use_case_tab_models.html' %}
+      {% include 'partials/_use_case_tab_models.html' %}
     </div>
 
     <div class="tab-pane fade" id="scenarios-tab-pane" role="tabpanel">
-      {% include 'middleware_partials/_use_case_tab_scenarios.html' %}
+      {% include 'partials/_use_case_tab_scenarios.html' %}
     </div>
   </div>
 
@@ -153,7 +153,7 @@
       },
       load: (cohortId) => {
           const credentials = btoa("{{ CERTH_API_USER }}:{{ CERTH_API_PASS }}");
-          const url = "{% url 'prediction_middleware:webapi-cohort-definition' 'cohort_id' %}".replace('cohort_id', cohortId);
+          const url = "{% url 'core:webapi-cohort-definition' 'cohort_id' %}".replace('cohort_id', cohortId);
           
           fetch(url, { headers: { 'Authorization': `Basic ${credentials}` } })
           .then(r => r.json())
@@ -197,7 +197,7 @@ document.addEventListener("DOMContentLoaded", () => {
       nameGetter: row => row.querySelector(".analysis-id")?.textContent || row.dataset.id,
       selectAllId: "select-all",
       deleteButtonId: "delete-selected",
-      apiEndpoint: "{% url 'prediction_middleware:delete-models' %}",
+      apiEndpoint: "{% url 'core:delete-models' %}",
       reloadUrl: window.location.pathname,
       checkboxClass: "row-check"
     },
@@ -212,7 +212,7 @@ document.addEventListener("DOMContentLoaded", () => {
         || "Unnamed",
       selectAllId: "select-all-scenarios",
       deleteButtonId: "delete-selected-scenarios",
-      apiEndpoint: "{% url 'prediction_middleware:delete-scenarios' %}",
+      apiEndpoint: "{% url 'core:delete-scenarios' %}",
       reloadUrl: window.location.pathname + '?activeTab=scenarios-tab-pane',
       checkboxClass: "scenario-row-check"
     }
@@ -262,7 +262,7 @@ document.addEventListener("DOMContentLoaded", () => {
       saveBtn.disabled = true;
       row.querySelector('.cancel-btn')?.setAttribute('disabled', '');
       saveBtn.innerHTML = '<span class="spinner-border" aria-hidden="true"></span>Saving…';
-      fetch(`{% url 'prediction_middleware:list-all-imported-models' %}${row.dataset.id}/update/`, {
+      fetch(`{% url 'core:list-all-imported-models' %}${row.dataset.id}/update/`, {
         method: 'PATCH',
         headers: { 'X-CSRFToken': csrftoken, 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -401,7 +401,7 @@ document.addEventListener("DOMContentLoaded", () => {
       data.tar_end = getFieldValue('scenarioTarEnd');
     }
     
-    fetch("{% url 'prediction_middleware:update-scenario' pk='__pk__' %}".replace('__pk__', getFieldValue('scenarioId')), {
+    fetch("{% url 'core:update-scenario' pk='__pk__' %}".replace('__pk__', getFieldValue('scenarioId')), {
       method: 'PATCH',
       headers: { 'X-CSRFToken': csrftoken, 'Content-Type': 'application/json' },
       body: JSON.stringify(data)
@@ -443,7 +443,7 @@ document.addEventListener("DOMContentLoaded", () => {
       use_case_id: useCaseId
     };
     
-    fetch("{% url 'prediction_middleware:create-scenario' %}", {
+    fetch("{% url 'core:create-scenario' %}", {
       method: 'POST',
       headers: { 'X-CSRFToken': csrftoken, 'Content-Type': 'application/json' },
       body: JSON.stringify(data)

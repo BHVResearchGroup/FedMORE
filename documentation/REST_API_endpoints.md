@@ -102,7 +102,7 @@ This workflow includes three coordinated steps to generate a **prediction score
 
 ---
 
-## **Step 1: Retrieve Model PLP Data from Middleware**
+## **Step 1: Retrieve Model PLP Data from FedMORE**
 
 - **API:**  
     `GET {{base_url}}/fedmore/api/models/{{model_pk}}/plpData/download?patient_id={{patient_id}}`
@@ -123,7 +123,7 @@ This workflow includes three coordinated steps to generate a **prediction score
 
 ---
 
-## **Step 3: Get Patient Prediction Score via Middleware**
+## **Step 3: Get Patient Prediction Score via FedMORE**
 
 - **APIs:**
     - `POST {{base_url}}/fedmore/api/models/{{model_pk}}/inference/predict/` — Upload `features.zip`.

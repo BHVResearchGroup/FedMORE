@@ -6,7 +6,7 @@ class Migration(migrations.Migration):
     """Use cases are no longer limited to the built-in codes: they can be created in the UI."""
 
     dependencies = [
-        ("prediction_middleware", "0002_remove_plpmodel_subcategory_model_and_more"),
+        ("core", "0002_remove_plpmodel_subcategory_model_and_more"),
     ]
 
     operations = [

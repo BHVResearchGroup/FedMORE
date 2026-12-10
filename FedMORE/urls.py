@@ -4,7 +4,7 @@ from django.contrib import admin
 from django.views.generic import TemplateView
 from django.conf.urls.static import static
 from FedMORE import settings
-from prediction_middleware import views
+from core import views
 
 admin.site.site_header = "FedMORE Administration"
 admin.site.site_title = "FedMORE Admin"
@@ -23,7 +23,7 @@ urlpatterns = [
     path('models/<str:use_case_owner>/', views.use_case_models, name='use-case-models'),
     path('models/<str:use_case_owner>/review/<int:model_pk>/', views.saved_models_review_analysis, name='saved-models-review-analysis'),
 
-    path('api/', include('prediction_middleware.urls'), name='middleware-api'),
+    path('api/', include('core.urls'), name='api'),
     path('demo/', include('demoUI.urls'), name='demo'),
 
 ] + static(settings.STATIC_URL, document_root=settings.STATIC_ROOT) \

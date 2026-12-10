@@ -83,27 +83,27 @@
     {% if key_predictors %}
     <div class="tab-content mb-3">
         <div class="tab-pane fade show active" id="performance" role="tabpanel" aria-labelledby="performance-tab">
-            {% include "middleware_partials/_performance_review.html" %}
+            {% include "partials/_performance_review.html" %}
         </div>
         <div class="tab-pane fade" id="predictors" role="tabpanel" aria-labelledby="predictors-tab">
-            {% include "middleware_partials/_key_predictors.html" %}
+            {% include "partials/_key_predictors.html" %}
         </div>
     </div>
     {% else %}
-    {% include "middleware_partials/_performance_review.html" %}
+    {% include "partials/_performance_review.html" %}
     {% endif %}
     {% comment "Bias & Fairness disabled: its tab pane, as it was before Key Predictors" %}
     {% if is_saved_model %}
     <div class="tab-content mb-3">
         <div class="tab-pane fade show active" id="performance" role="tabpanel">
-            {% include "middleware_partials/_performance_review.html" %}
+            {% include "partials/_performance_review.html" %}
         </div>
         <div class="tab-pane fade" id="bias" role="tabpanel">
-            {% include "middleware_partials/_bias_assessment_review.html" %}
+            {% include "partials/_bias_assessment_review.html" %}
         </div>
     </div>
     {% else %}
-        {% include "middleware_partials/_performance_review.html" %}
+        {% include "partials/_performance_review.html" %}
     {% endif %}
     {% endcomment %}
 </div>

@@ -8,7 +8,7 @@ import uuid
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('prediction_middleware', '0001_initial'),
+        ('core', '0001_initial'),
     ]
 
     operations = [
@@ -90,9 +90,9 @@ class Migration(migrations.Migration):
                 ('outcome_cohort', models.CharField()),
                 ('tar_start', models.IntegerField()),
                 ('tar_end', models.IntegerField()),
-                ('parent_scenario', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='sub_scenarios', to='prediction_middleware.scenario')),
-                ('plp_model', models.OneToOneField(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='scenario', to='prediction_middleware.plpmodel')),
-                ('use_case', models.ManyToManyField(blank=True, related_name='scenarios', to='prediction_middleware.usecase')),
+                ('parent_scenario', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='sub_scenarios', to='core.scenario')),
+                ('plp_model', models.OneToOneField(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='scenario', to='core.plpmodel')),
+                ('use_case', models.ManyToManyField(blank=True, related_name='scenarios', to='core.usecase')),
             ],
         ),
     ]

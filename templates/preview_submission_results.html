@@ -186,7 +186,7 @@
         </fieldset>
 
         <div class="fm-new-use-case" id="importNewUseCase" hidden>
-          {% include "middleware_partials/_use_case_fields.html" with prefix="import-uc" %}
+          {% include "partials/_use_case_fields.html" with prefix="import-uc" %}
         </div>
 
         <p class="fm-modal-note"><i class="bi bi-info-circle" aria-hidden="true"></i><span data-import-note></span></p>
@@ -356,7 +356,7 @@ $(document).ready(function() {
         if (choice.value === 'new') {
             setImportBusy(true, 'Creating use case…');
             useCase = FedMORE.useCases.create(newUseCaseFields, {
-                url: "{% url 'prediction_middleware:create-use-case' %}",
+                url: "{% url 'core:create-use-case' %}",
                 csrfToken: "{{ csrf_token }}"
             }).then(function (created) {
                 addUseCaseChoice(created);
@@ -414,7 +414,7 @@ $(document).ready(function() {
 
         if (job.kind === 'model') {
             $.ajax({
-                url: "{% url 'prediction_middleware:import-submission-result' 'datasource' 'submission_id' 'result_id' %}"
+                url: "{% url 'core:import-submission-result' 'datasource' 'submission_id' 'result_id' %}"
                     .replace('datasource', '{{ datasource }}')
                     .replace('submission_id', '{{ submission_id }}')
                     .replace('result_id', job.analysisId) + params,
@@ -433,7 +433,7 @@ $(document).ready(function() {
         } else {
             const cells = $link.closest('tr').find('td');
             $.ajax({
-                url: "{% url 'prediction_middleware:import-submission-scenario' 'datasource' 'submission_id' 'result_id' %}"
+                url: "{% url 'core:import-submission-scenario' 'datasource' 'submission_id' 'result_id' %}"
                     .replace('datasource', '{{ datasource }}')
                     .replace('submission_id', '{{ submission_id }}')
                     .replace('result_id', job.analysisId) + params
@@ -471,7 +471,7 @@ $(document).ready(function() {
         $icon.removeClass().addClass('bi bi-arrow-clockwise spinning text-warning'); // add CSS spinning class
 
         $.ajax({
-          url: "{% url 'prediction_middleware:review-submission-result' 'datasource' 'submission_id' 'result_id' %}"
+          url: "{% url 'core:review-submission-result' 'datasource' 'submission_id' 'result_id' %}"
               .replace('datasource', '{{ datasource }}')
               .replace('submission_id', '{{ submission_id }}')
               .replace('result_id', analysisId),
@@ -549,7 +549,7 @@ $(document).ready(function() {
         const cohortId = $(this).closest('td').attr('cohort_id');
         const request = ++cohortRequest;
         $.ajax({
-          url: "{% url 'prediction_middleware:webapi-cohort-definition' 'cohort_id' %}".replace('cohort_id', cohortId),
+          url: "{% url 'core:webapi-cohort-definition' 'cohort_id' %}".replace('cohort_id', cohortId),
           method: 'GET',
           success: function(response) {
             if (request !== cohortRequest) return;  // a newer cohort was opened meanwhile

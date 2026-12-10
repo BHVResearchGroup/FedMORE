@@ -80,7 +80,7 @@
 {% else %}
   <div class="container flex-grow-1 d-flex align-items-center">
       <div class="d-flex flex-row justify-content-center w-100 my-5">
-          {% include 'middleware_partials/login.html' %}
+          {% include 'partials/login.html' %}
       </div>
   </div>
 {% endif %}
@@ -91,7 +91,7 @@
 <script>
   // Fetch studies and populate cards
   $.ajax({
-    url: "{% url 'prediction_middleware:get-studies' %}",
+    url: "{% url 'core:get-studies' %}",
     type: "GET",
     success: function(studies, status) {
       $('#study-cards-container').html('');
@@ -185,7 +185,7 @@
       $modalBody.html('<div class="text-center py-3"><div class="spinner-border text-primary" role="status"></div></div>');
 
       $.ajax({
-        url: "{% url 'prediction_middleware:get-analysis-submissions' 'study_id' 'analysis_id' %}".replace('study_id', studyId).replace('analysis_id', analysisId),
+        url: "{% url 'core:get-analysis-submissions' 'study_id' 'analysis_id' %}".replace('study_id', studyId).replace('analysis_id', analysisId),
         method: 'GET',
         success: function (submissions) {
           let html = '';

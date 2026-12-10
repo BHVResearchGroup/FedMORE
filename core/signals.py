@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 
 @receiver(post_migrate)
 def create_api_user(sender, **kwargs):
-    if sender.name == 'prediction_middleware':
+    if sender.name == 'core':
         user, created = User.objects.get_or_create(username=CERTH_API_USER)
         if created:
             user.set_password(CERTH_API_PASS)
@@ -25,7 +25,7 @@ def create_api_user(sender, **kwargs):
 
 @receiver(post_migrate)
 def populate_default_use_cases(sender, **kwargs):
-    if sender.name != 'prediction_middleware':
+    if sender.name != 'core':
         return
     for owner, defaults in DEFAULT_USE_CASES.items():
         obj, created = UseCase.objects.get_or_create(use_case_owner=owner, defaults=defaults)

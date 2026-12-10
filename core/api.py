@@ -111,7 +111,7 @@ def review_submission_result(request, datasource, submission_id, result_id):
     client = get_user_arachne_client(request)
     external_response = client.review_submission_analysis(datasource, submission_id, result_id)
 
-    status_link = reverse('prediction_middleware:get-task-status', args=[external_response['task_id']])
+    status_link = reverse('core:get-task-status', args=[external_response['task_id']])
 
     # Return task ID in response
     return Response({
@@ -333,7 +333,7 @@ class PLPModelViewSet(viewsets.ViewSet):
         results = save_features_zip(zip_file, model_pk)
         if "message" in results.keys():
             task = get_top_covariates.apply_async(args=[results['file_path'], model_pk, top_k])
-            status_link = reverse('prediction_middleware:get-task-status', args=[task.id])
+            status_link = reverse('core:get-task-status', args=[task.id])
             return Response({
                 'message': 'Top covariates extraction is running, use the status link to check progress',
                 'status_link': status_link
@@ -389,7 +389,7 @@ class PLPModelViewSet(viewsets.ViewSet):
         results = save_features_zip(zip_file, model_pk)
         if "message" in results.keys():
             task = get_modified_prediction.apply_async(args=[results['file_path'], model_pk, cleaned_modified_values, use_case_owner])
-            status_link = reverse('prediction_middleware:get-task-status', args=[task.id])
+            status_link = reverse('core:get-task-status', args=[task.id])
             return Response({
                 'message': 'Modified prediction is running, use the status link to check progress',
                 'status_link': status_link
@@ -417,7 +417,7 @@ class PLPModelViewSet(viewsets.ViewSet):
 
         if "message" in results.keys():
             task = get_prediction.apply_async(args=[results['file_path'], model_pk, use_case_owner])
-            status_link = reverse('prediction_middleware:get-task-status', args=[task.id])
+            status_link = reverse('core:get-task-status', args=[task.id])
             # Return task ID in response
             return Response({
                 'message': 'PLP is running, use the status link to check progress',

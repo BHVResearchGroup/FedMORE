@@ -5,7 +5,7 @@ on:
   push:
     branches: [FedMORE-main]
     paths:
-      - "prediction_middleware/**"
+      - "core/**"
       - "FedMORE/**"
       - "demoUI/**"
       - "templates/**"

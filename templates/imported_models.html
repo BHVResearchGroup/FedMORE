@@ -139,7 +139,7 @@
           A use case groups the models and scenarios for one clinical question. Once it exists, you can add
           models to it when you import them from Network Studies.
         </p>
-        {% include "middleware_partials/_use_case_fields.html" with prefix="new-uc" %}
+        {% include "partials/_use_case_fields.html" with prefix="new-uc" %}
       </div>
       <div class="modal-footer">
         <button type="button" class="fm-btn fm-btn-neutral" data-bs-dismiss="modal">Cancel</button>
@@ -177,7 +177,7 @@ document.addEventListener('DOMContentLoaded', function () {
       submit.disabled = true;
       submit.innerHTML = '<span class="spinner-border" aria-hidden="true"></span>Creating…';
       FedMORE.useCases.create(fields, {
-        url: "{% url 'prediction_middleware:create-use-case' %}",
+        url: "{% url 'core:create-use-case' %}",
         csrfToken: "{{ csrf_token }}"
       }).then(function (useCase) {
         // Reload with the new card in view (highlighted below)

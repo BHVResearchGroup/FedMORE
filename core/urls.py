@@ -1,7 +1,7 @@
 from django.urls import path
 from .api import *
 
-app_name = 'prediction_middleware' 
+app_name = 'core' 
 urlpatterns = [
     ### Internal Arachne API endpoints ###
     path('organizations/', get_organizations, name='get-organizations'),

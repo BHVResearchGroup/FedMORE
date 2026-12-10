@@ -53,26 +53,26 @@ class PLPModelSerializer(serializers.ModelSerializer):
 
     def get_retrieve_plp_data_url(self, obj):
         url = reverse(
-            'prediction_middleware:download-plp-data',
+            'core:download-plp-data',
             kwargs={'pk': obj.pk}
         )
         return f"{url}?patient_id={{patient_id}}"
 
     def get_prediction_score_url(self, obj):
         return reverse(
-            'prediction_middleware:extract-prediction-score',
+            'core:extract-prediction-score',
             kwargs={'model_pk': obj.pk}
         )
 
     def get_top_covariates_url(self, obj):
         return reverse(
-            'prediction_middleware:get-top-covariates',
+            'core:get-top-covariates',
             kwargs={'model_pk': obj.pk}
         )
 
     def get_modified_prediction_score_url(self, obj):
         return reverse(
-            'prediction_middleware:get-modified-prediction-score',
+            'core:get-modified-prediction-score',
             kwargs={'model_pk': obj.pk}
         )
 

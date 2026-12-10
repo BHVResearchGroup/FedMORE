@@ -48,7 +48,7 @@ INSTALLED_APPS = [
     'crispy_forms',
     'crispy_bootstrap5',
     # Local apps
-    'prediction_middleware.apps.PredictionMiddlewareConfig',
+    'core.apps.CoreConfig',
     'demoUI.apps.DemouiConfig',
 ]
 
@@ -226,7 +226,7 @@ LOGGING = {
             "propagate": False,
         },
         # Explicitly your project
-        "prediction_middleware": {
+        "core": {
             "handlers": ["console"],
             "level": "DEBUG",  # Show debug/info/warnings
             "propagate": False,
@@ -262,7 +262,7 @@ TRI_API_PASSWORD = os.getenv("TRI_API_PASSWORD")
 DATA_UPLOAD_MAX_MEMORY_SIZE = 10485760  # 10 MB, for example
 FILE_UPLOAD_MAX_MEMORY_SIZE = 10485760  # Same as above
 
-R_SCRIPT_DIR = os.path.join(BASE_DIR,'prediction_middleware','R-Scripts')
+R_SCRIPT_DIR = os.path.join(BASE_DIR,'core','R-Scripts')
 
 # =====================
 # I18N

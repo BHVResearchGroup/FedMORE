@@ -32,7 +32,7 @@ class Migration(migrations.Migration):
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('arachne_id', models.IntegerField(default=None)),
                 ('name', models.CharField(help_text='The name of the Datasource.', max_length=64, unique=True)),
-                ('datanode', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='datasources', to='prediction_middleware.datanode')),
+                ('datanode', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='datasources', to='core.datanode')),
             ],
             options={
                 'ordering': ['arachne_id'],
@@ -68,7 +68,7 @@ class Migration(migrations.Migration):
                 ('tar', models.CharField(max_length=255)),
                 ('datasource', models.CharField(blank=True, help_text='The datasource where we the model was trained on', max_length=64)),
                 ('uploaded_at', models.DateTimeField(help_text='When was the model uploaded to the platform')),
-                ('subcategory_model', models.ManyToManyField(blank=True, related_name='subcategories', to='prediction_middleware.plpmodel')),
+                ('subcategory_model', models.ManyToManyField(blank=True, related_name='subcategories', to='core.plpmodel')),
             ],
             options={
                 'unique_together': {('analysis_folder_name', 'submission_id')},
@@ -79,7 +79,7 @@ class Migration(migrations.Migration):
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('use_case_owner', models.CharField(choices=[('AUTH', 'AUTH'), ('ISICO', 'ISICO'), ('EMC', 'EMC'), ('RAD', 'RAD'), ('EUROSPINE', 'EUROSPINE'), ('UNIVPN', 'UNIVPN')], max_length=50, unique=True)),
-                ('plp_models', models.ManyToManyField(blank=True, related_name='use_cases', to='prediction_middleware.plpmodel')),
+                ('plp_models', models.ManyToManyField(blank=True, related_name='use_cases', to='core.plpmodel')),
             ],
         ),
         migrations.CreateModel(
@@ -88,12 +88,12 @@ class Migration(migrations.Migration):
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('arachne_id', models.IntegerField(default=None)),
                 ('title', models.CharField(help_text='The name of the Datasource.', max_length=64, unique=True)),
-                ('datasources', models.ManyToManyField(related_name='studies', to='prediction_middleware.datasource')),
+                ('datasources', models.ManyToManyField(related_name='studies', to='core.datasource')),
             ],
         ),
         migrations.AddField(
             model_name='datanode',
             name='organization',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='datanodes', to='prediction_middleware.organization'),
+            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='datanodes', to='core.organization'),
         ),
     ]

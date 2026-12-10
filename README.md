@@ -94,7 +94,7 @@ flowchart LR
 |---|---|
 | `web` | Django 4.2 and Django REST Framework (Gunicorn in production): web UI, REST API and model registry. |
 | `celery_worker` | Runs long jobs: result evaluation, prediction, covariate analysis and what-if prediction. |
-| `hades` | R runtime with OHDSI HADES and PatientLevelPrediction. It runs the scripts in [`prediction_middleware/R-Scripts/`](prediction_middleware/R-Scripts) against the stored models. |
+| `hades` | R runtime with OHDSI HADES and PatientLevelPrediction. It runs the scripts in [`core/R-Scripts/`](core/R-Scripts) against the stored models. |
 | `pgdb` | PostgreSQL 14: use cases, scenarios, models and their metadata. |
 | `redis` | Celery broker and result backend. |
 | `nginx` | Serves static and media files. |
@@ -178,7 +178,7 @@ Use `make dev-logs-web` and `make dev-logs-celery` to follow the logs, and `make
 
 ### Default use cases
 
-Each `migrate` makes sure the use cases defined in [`prediction_middleware/default_use_cases.py`](prediction_middleware/default_use_cases.py) exist. These are the nine PREPARE use cases. To run FedMORE for a different network, replace or empty that dictionary, then create your use cases from the Model Registry.
+Each `migrate` makes sure the use cases defined in [`core/default_use_cases.py`](core/default_use_cases.py) exist. These are the nine PREPARE use cases. To run FedMORE for a different network, replace or empty that dictionary, then create your use cases from the Model Registry.
 
 ### Production
 
@@ -256,7 +256,7 @@ The full request and response reference is in [`documentation/REST_API_endpoints
 ```text
 .
 ├── FedMORE/                   Django project: settings, URLs, Celery app
-├── prediction_middleware/     Core app: models, REST API, Arachne and WebAPI clients,
+├── core/                      Core app: models, REST API, Arachne and WebAPI clients,
 │   │                          Celery tasks, performance chart builders
 │   ├── R-Scripts/             R scripts run in the HADES container (evaluation,
 │   │                          inference, feature extraction, custom cohorts)

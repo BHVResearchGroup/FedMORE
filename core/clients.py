@@ -4,7 +4,7 @@ from django.utils import timezone
 from django.core.files import File
 from django.core.files.storage import default_storage
 from FedMORE.settings import MEDIA_ROOT, ARACHNE_USERNAME, ARACHNE_PASSWORD, ARACHNE_URL, WEBAPI_LDAP_PASSWORD, WEBAPI_LDAP_USERNAME, WEBAPI_HOST, TRI_API_HOST, TRI_API_USERNAME, TRI_API_PASSWORD
-from prediction_middleware.models import PLPModel, Scenario, UseCase
+from core.models import PLPModel, Scenario, UseCase
 from .tasks import save_model_results_evaluation
 from .helpers import copy_tmp_file_to_media, extract_prediction_dataset
 import plotly.express as px
