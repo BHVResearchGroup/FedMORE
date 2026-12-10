@@ -46,7 +46,7 @@ FedMORE was developed in the EU-funded [**PREPARE**](https://prepare-rehab.eu/) 
 > G. Giannios et al. *Manuscript in preparation.*
 
 > [!NOTE]
-> **Scope of this repository.** This repository contains the central FedMORE service: the web interface, REST API, model registry, performance review and central inference. The Local Prediction node that extracts features at each data partner is a separate service, to be released in a companion repository. The federated-training experiments described in the paper are not part of this repository.
+> **Scope of this repository.** This repository contains the central FedMORE service: the web interface, REST API, model registry, performance review and central inference. The Local Prediction node that extracts features at each data partner is a separate service, in the companion repository [FedMORE_Local_Prediction_Node](https://github.com/BHVResearchGroup/FedMORE_Local_Prediction_Node). The federated-training experiments described in the paper are not part of this repository.
 
 ## Key features
 
@@ -140,6 +140,8 @@ The Local Prediction node is a small Django REST, Celery and R/HADES service tha
 | `POST` | `/api/retrieve_patient_covariate_values` | Upload `plpData.zip` (`file`) and a `patient_id` (multipart form). Starts extraction and returns a status link. |
 | `GET` | `/api/tasks/{task_id}` | Task status: `pending`, `processing`, `complete` or `failed`. |
 | `GET` | `/api/tasks/{task_id}/download-results` | Download `features.zip`. |
+
+Its source code, setup instructions and site deployment guide are in the [FedMORE_Local_Prediction_Node](https://github.com/BHVResearchGroup/FedMORE_Local_Prediction_Node) repository.
 
 ## Getting started
 

@@ -56,6 +56,13 @@ jobs:
           docker push $IMAGE_NAME:latest
           docker push $IMAGE_NAME:${{ github.sha }}
 
+      # The commit tag lives on in the registry (for rollbacks). Locally it would
+      # keep every old build alive: once :latest moves on, an image that still has
+      # its commit tag is not "dangling", so the deploy's image prune never removes it.
+      - name: Remove local commit tag
+        if: always()
+        run: docker rmi "$IMAGE_NAME:${{ github.sha }}" || true
+
   # DEPLOY JOB
   deploy:
     name: Deploy to Server
