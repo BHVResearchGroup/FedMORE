@@ -42,7 +42,7 @@ FedMORE adds the operational layer that turns those results into models people c
 
 FedMORE was developed in the EU-funded [**PREPARE**](https://prepare-rehab.eu/) project, where it manages prediction models for rehabilitation use cases across nine clinical sites. This repository accompanies the publication:
 
-> **FedMORE: An MLOps Framework for Model Orchestration, Review, and Execution in Federated Health Data Networks.**<br>
+> **FedMORE: A Framework for Machine Learning Model Orchestration, Review, and Execution in Federated Health Data Networks.**<br>
 > G. Giannios et al. *Manuscript in preparation.*
 
 > [!NOTE]
@@ -301,9 +301,9 @@ If you use FedMORE in your research, please cite:
 
 ```bibtex
 @unpublished{giannios_fedmore,
-  title  = {FedMORE: An MLOps Framework for Model Orchestration, Review, and Execution in Federated Health Data Networks},
+  title  = {FedMORE: A Framework for Machine Learning Model Orchestration, Review, and Execution in Federated Health Data Networks},
   author = {Giannios, Giorgos and others},
-  note   = {Manuscript in preparation}
+  note   = {Manuscript in review}
 }
 ```
 
